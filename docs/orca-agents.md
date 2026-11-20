@@ -48,6 +48,33 @@ curl -s -X POST http://127.0.0.1:8000/api/skills/run \
 - **One run per agent.** A second run for the same agent, or for the same card, gets 409 while one is running. `cv-base` and `cv-tailor` share the agent and cannot overlap.
 - **Definition check.** Every run hashes `.opencode/agents/<id>.md` and compares it with OpenCode's resolved agent before launch. A mismatch fails the run and launches nothing.
 
+## Writing application status
+
+Bots never edit `interviews/job-applications.yml` directly. They write through the dashboard's tracker endpoints, which edit only the lines they own, re-parse the file as a guard, and write atomically under the file lock. The dashboard must be running at `127.0.0.1:8000` (`routes/interviews.py`, editor in `core/interview_editor.py`).
+
+Every write endpoint needs:
+
+- Header `X-Requested-With: XMLHttpRequest` (else 403 `Missing CSRF header`).
+- JSON body with `company` and `role`. They must exactly match one entry's `company` and `role` in `interviews/job-applications.yml`; no match → 400 `application not found in the tracker`; duplicates → 400 `application is ambiguous`. Blank → 400 `Company and role are required`.
+- Success: `200 {"ok": true, "row": {...}, "counts": {...}}`, where `row` is the rebuilt tracker row. Errors: `{"error": "..."}` with 400 (invalid value), 403, 404 (tracker file missing), or 500 (write failed).
+
+Endpoints:
+
+- `POST /api/interviews/field` `{company, role, field, value}`: `field` is `status`, `priority`, `location` or `salary_range`. `status` must be one of `new_lead, applied, screening, assessment, interviewing, onsite, offer, waiting, rejected, withdrawn`; `priority` one of `high, medium, low`. Other fields → 400 `that field cannot be edited here`.
+- `POST /api/interviews/timeline` `{company, role, date, stage, notes?}`: appends a dated signal; `date` is `YYYY-MM-DD`.
+- `POST /api/interviews/text` `{company, role, field, text}`: `field` is `interview_notes`, `interview_questions` or `interview_preparation` (hand-written `notes:` is not touched). Unknown field → 400 `Unknown field`.
+- `POST /api/interviews/next-step` `{company, role, task, date?}`: replaces the first next action.
+- `POST /api/interviews/applied` `{company, role}`: only from `new_lead`; sets `applied` timeline entry (today), status `waiting`, follow-up next step a week out.
+- `POST /api/interviews/create` `{company, role, status?=new_lead, priority?=medium, location?, salary_range?, job_url?, next_step?, date?}`: adds a missing row; duplicate → 400 `that application is already in the tracker`. Create only when Roosevelt asked or the row is genuinely missing.
+
+```sh
+curl -s -X POST http://127.0.0.1:8000/api/interviews/field \
+-H 'X-Requested-With: XMLHttpRequest' -H 'Content-Type: application/json' \
+-d '{"company":"Acme","role":"IT Analyst","field":"status","value":"waiting"}'
+```
+
+Rule: agents never edit `job-applications.yml` by hand, never bypass these endpoints, and never create or change rows the owner did not ask for.
+
 ## Never run unattended
 
 - `job-reader` and `cv-adapter tailor`: only after Roosevelt names the job.
