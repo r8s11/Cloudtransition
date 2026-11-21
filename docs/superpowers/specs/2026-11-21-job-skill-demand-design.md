@@ -8,11 +8,11 @@ Roosevelt wants each job he reads to inform what he learns next. Give him two in
 
 ## Goals and boundaries
 
-- Add an automatic local Skill gaps step after Job Reader publishes a posting and before CV tailoring in the workflow. It is advisory and does not gate tailoring.
+- Add a separate local **Skill Gaps** run after Job Reader publishes a posting and before CV tailoring in the workflow. It starts automatically for new reads, can be run again from the dashboard, and never gates tailoring.
 - On Skills, separate **Role prep** from **Demand across postings**. Link findings to the role, source requirement, and matching inventory entry or learning target when one exists. Provide a readable workspace report from the same analysis.
 - Include all valid published readings, including earlier readings and roles later applied to, rejected, or withdrawn. Unread leads and failed reads do not count. The denominator is postings read, not the job market.
 - A posting is demand evidence. A recorded interview question or explicit feedback can inform role prep, but application status and generic rejection cannot diagnose a gap. Interview occurrences do not increase posting counts.
-- No separate model run, Jev request, new agent, automatic résumé claim, proficiency edit, learning task creation, or tracker status change. Preserve the existing CV Adapter input and truth boundary.
+- No separate model run, Jev request, new agent, automatic résumé claim, proficiency edit, learning task creation, or tracker status change. Preserve the existing CV Adapter input and truth boundary. Editing the base résumé from the dashboard is a separate design.
 
 ## Approaches
 
@@ -46,8 +46,9 @@ Where labels overlap, show the learning or practice action first and keep the r�
 ## Local job and workspace output
 
 - Use one local analysis shared by the Skills view and the report writer. Project the Skills view from current sources when it loads, so corrections to the inventory or interview notes do not require rereading a posting. Do not launch providers from a view.
-- After Job Reader publishes a valid reading, run a local report refresh and atomically replace `skills/job-skill-demand.generated.md`. Keep the last good report if refresh fails and surface the refresh failure independently of the valid reading. Report the generation time, coverage, ranked gaps, and source references. Keep the generated report out of Git and shared indexes; do not duplicate résumé text or private interview notes in it. Supply one local refresh command using the same analysis for workspace-only users and for inventory edits between posting reads.
-- Expose **Skill gaps** as an advisory step beside existing Read and Tailor states. A report failure is visible in the existing run output and does not mark the reading failed. Do not start CV Adapter automatically.
+- Job Reader publishes independently and queues the local **Skill Gaps** run. The dashboard's Skills tab also has a **Run Skill Gaps** action that uses the same job to refresh from the current inputs. The run never refetches postings, changes the selected role, or starts CV Adapter. Show its own running, succeeded, and failed states. Run one refresh at a time; if new input arrives during a refresh, coalesce requests into one fresh pass after it.
+- Skill Gaps reads published requirements, the inventory, and recorded résumé evidence. Neither model receives the gap output: Job Reader sees only the posting as job input, and CV Adapter still receives only the published reading and base CV as evidence. Show the advisory result beside the existing Read and Tailor states in Interviews. A failed gap run does not mark the reading failed or block tailoring.
+- On success, atomically replace `skills/job-skill-demand.generated.md`. Keep the last good report if refresh fails. Include generation time, coverage, ranked gaps, and source references. Keep the generated report out of Git and shared indexes. Do not duplicate résumé text or private interview notes in it. Supply one local refresh command for workspace-only use.
 
 ## Acceptance
 
@@ -55,5 +56,6 @@ Where labels overlap, show the learning or practice action first and keep the r�
 2. A compound requirement separates its tools. “Meraki or equivalent” is not a hard Meraki requirement. An unknown literal technology in a new reading appears as **Not recorded**, without editing the inventory.
 3. The same skill can be urgent in role prep and uncommon overall. A generic rejection contributes no prep finding. A question about a named skill appears only under its role.
 4. A missing inventory, an invalid reading, and a refresh write failure have distinct visible outcomes. Tailoring remains available when it was already available before the new stage.
-5. An inventory correction changes the dashboard on reload. The workspace refresh command updates the readable report from the same data. No provider calls or source-file edits occur during either refresh.
-6. Verify with local fixtures and a browser on desktop and narrow widths. No live job scan, Gmail read, or model request is needed.
+5. An inventory correction changes the dashboard on reload. The **Run Skill Gaps** action and the workspace refresh command update the readable report from current data without refetching a posting. A dashboard rerun has its own visible outcome and cannot start a provider call or modify any input file.
+6. A new read published during a refresh is included in the next pass. A manual rerun during a refresh cannot overwrite a newer report with stale results.
+7. Verify with local fixtures and a browser on desktop and narrow widths. No live job scan, Gmail read, or model request is needed.
