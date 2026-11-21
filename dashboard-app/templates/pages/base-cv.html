@@ -1,0 +1,19 @@
+<div class="page" id="page-base-cv" role="tabpanel" aria-labelledby="tab-base-cv" data-base-cv>
+  <div class="page-header hud-header">
+    <div class="hud-title">
+      <h2>Base CV</h2>
+      <p>Edits save to resume/master.md first. Then you choose which ready-to-send résumés get each change.</p>
+    </div>
+  </div>
+  <p class="run-status" data-bcv-status role="status" aria-live="polite"></p>
+  <section class="card bcv-updates" data-bcv-updates aria-labelledby="bcv-updates-title" hidden>
+    <h3 class="card-title" id="bcv-updates-title">Résumé updates</h3>
+    <p class="bcv-meta" data-bcv-rebuild></p>
+    <div data-bcv-previews></div>
+    <button class="action-btn" type="button" data-bcv-apply>Apply ticked</button>
+  </section>
+  <div data-bcv-body>
+    {% if base_cv %}{% include "_base_cv_sections.html" %}
+    {% else %}<p class="empty-state">resume/master.md was not found.</p>{% endif %}
+  </div>
+</div>

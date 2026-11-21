@@ -13,7 +13,7 @@ Career, resume, job search, freelance, consulting, and finance tracking.
 
 | Path | Target role |
 | --- | --- |
-| `resume/master.md` | Single source of truth — every role, bullet, and skill |
+| `resume/master.md` | Single source of truth — every role, bullet, and skill. Edit it from the dashboard's **Base CV** tab, which then offers each change to the four standard variants below |
 | `resume/it-support-tech/` | IT Support Technician / Desktop Support |
 | `resume/service-desk/` | Service Desk L2/L3 |
 | `resume/systems-infra/` | Systems / Infrastructure |

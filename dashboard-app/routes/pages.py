@@ -28,6 +28,7 @@ from core.today import (
 )
 from core import views
 from routes import calendar
+from routes import base_cv as base_cv_routes
 from routes import runs as run_routes
 from routes.common import templates
 
@@ -84,6 +85,7 @@ def build_context(*, skill_job: str | None = None) -> dict:
         "realm_tasks": realm_tasks,
         "realms": config.REALMS,
         **views.build_skills_view(skills_data or {}),
+        "base_cv": base_cv_routes.load_view(),
         "skill_gaps": skill_gaps.select_gaps_role(
             skill_gaps.load_current(inventory=skills_data, jobs=jobs_data), skill_job,
         ) if skill_job is not None else None,

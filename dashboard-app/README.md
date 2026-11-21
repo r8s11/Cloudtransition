@@ -72,6 +72,14 @@ Citations in the form `[file:symbol]` name the source boundary supporting a cont
 | POST | `/api/interviews/create` | `interview_create(InterviewCreateRequest)` adds an application; defaults to `new_lead`, `medium`. |
 | GET | `/api/career/work-search?start=YYYY-MM-DD` | Returns a seven-day report with completed activities, missing fields, and copy-ready text. Defaults to the current Monday; the user can choose any claim-week start. |
 | POST | `/api/career/work-search` | Upserts a completed activity by UUID in the tracker's `work_search_activities` section. Requires the CSRF header and a nonfuture activity date. |
+| GET | `/api/base-cv` | Returns `resume/master.md`'s content hash and parsed sections (`core/master_resume.parse`). |
+| GET | `/base-cv/sections` | Renders the Base CV sections fragment; sections the parser cannot read show a banner and no edit controls. |
+| POST | `/api/base-cv/save` | Applies one typed `edit` to master.md when `base_hash` still matches (409 otherwise), rebuilds `workspace/agents/cv-adapter/outputs/base-cv.json`, and returns per-variant `previews`. Requires the CSRF header. |
+| POST | `/api/base-cv/preview` | Recomputes one variant's proposal for a different `choice` (skills row). Requires the CSRF header. |
+| POST | `/api/base-cv/apply` | Writes the change to one ticked variant when its `variant_hash` still matches, then exports PDF/DOCX to `resume/YYYY-MM/`. Over two pages, or unmeasurable, returns `needs_confirmation` until `confirm_pages` is true. Requires the CSRF header. |
+| POST | `/api/base-cv/export` | Re-exports one variant's PDF/DOCX. Requires the CSRF header. |
+| POST | `/api/base-cv/facts` | Stages typed facts and returns a token for the optional `cv-wording` run. Requires the CSRF header. |
+| GET | `/api/base-cv/wording/{run_id}` | Returns the validated suggested bullet or the reason it was rejected. |
 | GET | `/api/skills/catalog` | `api_skill_catalog()` returns provider/model availability and runner metadata. |
 | POST | `/api/skills/catalog/refresh` | `api_skill_catalog_refresh()` rebuilds the catalogue; unlike write/run endpoints, it does not check the CSRF header. |
 | POST | `/api/skills/run` | `api_skill_run(RunRequest)` admits `skill`, optional `model`, `effort`, `input`; returns a run record before background execution. |

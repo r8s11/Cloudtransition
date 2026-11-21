@@ -10,14 +10,15 @@ import re
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Header
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Header, Request
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
 from core import agents, config, cv_wording, resume_export
 from core import master_resume as mr
 from core import resume_variants as rv
 from core.store import _FILE_WRITE_LOCK, _atomic_write
+from routes.common import templates
 
 router = APIRouter()
 BUILDER = Path(__file__).resolve().parents[2] / "workspace/agents/cv-adapter/scripts/build_base_cv.py"
@@ -43,6 +44,12 @@ class ExportRequest(BaseModel):
 
 class FactsRequest(BaseModel):
     facts: dict
+
+
+class PreviewRequest(BaseModel):
+    variant: str
+    change: dict
+    choice: dict = {}
 
 
 def _resume_dir() -> Path:
@@ -184,3 +191,37 @@ def base_cv_facts(req: FactsRequest, x_requested_with: str = Header(default=""))
 def base_cv_wording(run_id: str):
     result = cv_wording.load_result(run_id)
     return result if result is not None else _error("No result yet.", 404)
+
+
+def load_view() -> dict | None:
+    """Template context for the tab: the master's hash and parsed sections."""
+    try:
+        text = _master().read_text(encoding="utf-8")
+    except OSError:
+        return None
+    return {"hash": mr.content_hash(text), "doc": mr.parse(text)}
+
+
+@router.get("/base-cv/sections", response_class=HTMLResponse)
+def base_cv_sections(request: Request):
+    view = load_view()
+    if view is None:
+        return HTMLResponse("<p class=\"empty-state\">resume/master.md was not found.</p>", status_code=404)
+    return templates.TemplateResponse(request, "_base_cv_sections.html", {"base_cv": view}, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/api/base-cv/preview")
+def base_cv_preview(req: PreviewRequest, x_requested_with: str = Header(default="")):
+    """Recompute one résumé's proposal for a different row choice."""
+    if x_requested_with != "XMLHttpRequest":
+        return _error("Missing CSRF header", 403)
+    path = _variant_path(req.variant)
+    if path is None:
+        return _error("Unknown résumé.", 400)
+    text, master_text = path.read_text(encoding="utf-8"), _master().read_text(encoding="utf-8")
+    try:
+        proposal = rv.propose(text, rv.normalize_change(req.change, master_text), master_text, req.choice)
+    except rv.VariantEditError as exc:
+        return _error(str(exc), 422)
+    proposal.pop("op", None)
+    return {**proposal, "variant_hash": mr.content_hash(text)}

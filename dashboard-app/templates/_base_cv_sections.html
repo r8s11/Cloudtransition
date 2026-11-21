@@ -1,0 +1,171 @@
+{# Base CV sections, rendered from resume/master.md. data-bcv-edit holds one typed edit;
+   forms add their named fields to it. A section the parser cannot read is shown without controls. #}
+{% set doc = base_cv.doc %}
+{% set blocked = doc.errors | map(attribute="section") | list %}
+<div class="bcv-sections" data-bcv-sections data-hash="{{ base_cv.hash }}">
+  {% if doc.errors %}
+  <div class="bcv-banner" role="alert">
+    <strong>Some of master.md cannot be edited here.</strong> The editor cannot read these lines; fix them in the file, then reload.
+    <ul>{% for e in doc.errors %}<li>{{ e.section|capitalize }} · line {{ e.line }}: <code>{{ e.text|trim }}</code></li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <div class="bcv-grid">
+    <section class="card" data-bcv-section="skills" aria-labelledby="bcv-skills-title">
+      <h3 class="card-title" id="bcv-skills-title">Skills</h3>
+      {% for row in doc.skills %}
+      <div class="bcv-row">
+        <h4>{{ row.category }}</h4>
+        <ul class="bcv-chips" aria-label="{{ row.category }} skills">
+          {% for item in row["items"] if item != row.note %}
+          <li class="bcv-chip"><span>{{ item }}</span>
+            {% if "skills" not in blocked %}<button type="button" class="bcv-chip-btn" aria-label="Remove {{ item }}" data-bcv-confirm="Remove {{ item }} from the master?"
+              data-bcv-edit='{{ {"type": "skill_remove", "category": row.category, "item": item}|tojson }}'>Remove</button>{% endif %}
+          </li>
+          {% endfor %}
+          {% if row.note %}<li class="bcv-chip bcv-chip-note"><span>{{ row.note }}</span></li>{% endif %}
+          {% for item in row.building %}
+          <li class="bcv-chip bcv-chip-building"><span>{{ item }} <small>building</small></span>
+            {% if "skills" not in blocked %}
+            <button type="button" class="bcv-chip-btn" data-bcv-edit='{{ {"type": "skill_move", "category": row.category, "item": item, "to_building": false}|tojson }}'
+              aria-label="Mark {{ item }} learned">Mark learned</button>
+            <button type="button" class="bcv-chip-btn" aria-label="Remove {{ item }}" data-bcv-confirm="Remove {{ item }} from the master?"
+              data-bcv-edit='{{ {"type": "skill_remove", "category": row.category, "item": item}|tojson }}'>Remove</button>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% if "skills" not in blocked %}
+        <form class="bcv-inline" data-bcv-form data-bcv-edit='{{ {"type": "skill_add", "category": row.category}|tojson }}'>
+          <label><span class="bcv-sr">Add to {{ row.category }}</span><input class="run-input" name="item" required maxlength="80" placeholder="Add a skill"></label>
+          <label class="bcv-check"><input type="checkbox" name="building"> Currently building</label>
+          <button class="action-btn action-btn-ghost" type="submit">Add</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% if "skills" not in blocked %}
+      <details class="bcv-more"><summary>Add a skills row</summary>
+        <form class="bcv-form" data-bcv-form data-bcv-edit='{{ {"type": "skill_row_add"}|tojson }}'>
+          <label>Row name <input class="run-input" name="category" required maxlength="60"></label>
+          <label>First skill <input class="run-input" name="item" required maxlength="80"></label>
+          <label class="bcv-check"><input type="checkbox" name="building"> Currently building</label>
+          <button class="action-btn" type="submit">Add row</button>
+        </form>
+      </details>
+      {% endif %}
+    </section>
+
+    <section class="card" data-bcv-section="experience" aria-labelledby="bcv-work-title">
+      <h3 class="card-title" id="bcv-work-title">Work history</h3>
+      {% for role in doc.roles %}
+      <article class="bcv-role">
+        <h4>{{ role.title }}{% if role.master_only %} <span class="badge">Master only</span>{% endif %}</h4>
+        <p class="bcv-meta">{{ role.employer }} · {{ role.location }} · {{ role.start }} – {{ role.end }}</p>
+        <ul class="bcv-bullets">
+          {% for b in role.bullets %}
+          <li>
+            <span{% if b.bold %} class="bcv-bold"{% endif %}>{{ b.text }}</span>
+            {% if "experience" not in blocked %}
+            <details class="bcv-more"><summary>Edit</summary>
+              <form class="bcv-form" data-bcv-form data-bcv-edit='{{ {"type": "bullet_edit", "role_key": role.key, "index": loop.index0, "old_text": b.text}|tojson }}'>
+                <label>Bullet <textarea class="run-input" name="text" rows="3" required maxlength="400">{{ b.text }}</textarea></label>
+                <label class="bcv-check"><input type="checkbox" name="bold"{% if b.bold %} checked{% endif %}> Bold</label>
+                <button class="action-btn" type="submit">Save bullet</button>
+              </form>
+            </details>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% if "experience" not in blocked %}
+        <details class="bcv-more"><summary>Add bullet</summary>
+          <form class="bcv-form" data-bcv-form data-bcv-bullet data-bcv-edit='{{ {"type": "bullet_add", "role_key": role.key}|tojson }}'>
+            <fieldset class="bcv-facts">
+              <legend>Facts for a suggested wording (optional)</legend>
+              <label>What you did <input class="run-input" name="did" maxlength="600"></label>
+              <label>Tools, comma-separated <input class="run-input" name="tools" maxlength="400"></label>
+              <label>Numbers, comma-separated <input class="run-input" name="numbers" maxlength="200"></label>
+              <label>Outcome <input class="run-input" name="outcome" maxlength="300"></label>
+              <button class="action-btn action-btn-ghost" type="button" data-bcv-suggest>Suggest wording</button>
+              <span class="run-status" data-bcv-suggest-status role="status" aria-live="polite"></span>
+            </fieldset>
+            <label>Bullet <textarea class="run-input" name="text" rows="3" required maxlength="400"></textarea></label>
+            <label class="bcv-check"><input type="checkbox" name="bold"> Bold</label>
+            <label>Position
+              <select class="run-select" name="position">
+                <option value="">At the end</option>
+                {% for b in role.bullets %}<option value="{{ loop.index0 }}">Before “{{ b.text|truncate(40) }}”</option>{% endfor %}
+              </select>
+            </label>
+            <button class="action-btn" type="submit">Add bullet</button>
+          </form>
+        </details>
+        <details class="bcv-more"><summary>Edit role</summary>
+          <form class="bcv-form" data-bcv-form data-bcv-edit='{{ {"type": "role_edit", "role_key": role.key}|tojson }}'>
+            <label>Title <input class="run-input" name="title" value="{{ role.title }}" required maxlength="120"></label>
+            <label>Employer <input class="run-input" name="employer" value="{{ role.employer }}" required maxlength="160"></label>
+            <label>Location <input class="run-input" name="location" value="{{ role.location }}" required maxlength="120"></label>
+            <label>Start <input class="run-input" name="start" value="{{ role.start }}" required maxlength="20"></label>
+            <label>End <input class="run-input" name="end" value="{{ role.end }}" required maxlength="20"></label>
+            <button class="action-btn" type="submit">Save role</button>
+          </form>
+        </details>
+        {% endif %}
+      </article>
+      {% endfor %}
+      {% if "experience" not in blocked %}
+      <details class="bcv-more"><summary>Add role</summary>
+        <form class="bcv-form" data-bcv-form data-bcv-edit='{{ {"type": "role_add"}|tojson }}'>
+          <label>Title <input class="run-input" name="title" required maxlength="120"></label>
+          <label>Employer <input class="run-input" name="employer" required maxlength="160"></label>
+          <label>Location <input class="run-input" name="location" required maxlength="120"></label>
+          <label>Start <input class="run-input" name="start" required maxlength="20" placeholder="Jun 2026"></label>
+          <label>End <input class="run-input" name="end" required maxlength="20" placeholder="Present"></label>
+          <label class="bcv-check"><input type="checkbox" name="master_only"> Master only (never on ready-to-send résumés)</label>
+          <button class="action-btn" type="submit">Add role</button>
+        </form>
+      </details>
+      {% endif %}
+    </section>
+
+    <section class="card" data-bcv-section="certifications" aria-labelledby="bcv-certs-title">
+      <h3 class="card-title" id="bcv-certs-title">Certifications</h3>
+      <ul class="bcv-bullets">{% for c in doc.certifications %}<li>{{ c.name }} — {{ c.issuer }} ({{ c.date }})</li>{% endfor %}</ul>
+      {% if "certifications" not in blocked %}
+      <details class="bcv-more"><summary>Add certification</summary>
+        <form class="bcv-form" data-bcv-form data-bcv-edit='{{ {"type": "cert_add"}|tojson }}'>
+          <label>Name <input class="run-input" name="name" required maxlength="160"></label>
+          <label>Issuer <input class="run-input" name="issuer" required maxlength="120"></label>
+          <label>Date earned <input class="run-input" name="date" required maxlength="20" placeholder="Jan 2027"></label>
+          <button class="action-btn" type="submit">Add certification</button>
+        </form>
+      </details>
+      {% endif %}
+    </section>
+
+    <section class="card" data-bcv-section="projects" aria-labelledby="bcv-projects-title">
+      <h3 class="card-title" id="bcv-projects-title">Projects</h3>
+      <ul class="bcv-bullets">{% for p in doc.projects %}<li><strong>{{ p.name }}</strong>{% if p.master_only %} <span class="badge">Master only</span>{% endif %} — {{ p.text }}</li>{% endfor %}</ul>
+      {% if "projects" not in blocked %}
+      <details class="bcv-more"><summary>Add project</summary>
+        <form class="bcv-form" data-bcv-form data-bcv-edit='{{ {"type": "project_add"}|tojson }}'>
+          <label>Name <input class="run-input" name="name" required maxlength="160"></label>
+          <label>Description <textarea class="run-input" name="text" rows="2" required maxlength="400"></textarea></label>
+          <label class="bcv-check"><input type="checkbox" name="master_only"> Master only</label>
+          <button class="action-btn" type="submit">Add project</button>
+        </form>
+      </details>
+      {% endif %}
+    </section>
+
+    {% if doc.military %}
+    <section class="card" aria-labelledby="bcv-military-title">
+      <h3 class="card-title" id="bcv-military-title">Military service</h3>
+      <p class="bcv-meta">{{ doc.military.title }} · {{ doc.military.employer }} · {{ doc.military.start }} – {{ doc.military.end }}</p>
+      <ul class="bcv-bullets">{% for b in doc.military.bullets %}<li>{{ b.text }}</li>{% endfor %}</ul>
+      <p class="bcv-meta">Edit military service in master.md directly.</p>
+    </section>
+    {% endif %}
+  </div>
+</div>
