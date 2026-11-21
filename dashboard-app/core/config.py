@@ -310,6 +310,13 @@ SKILL_RUNNERS = {
         "kind": "shell",
         "argv": ["trail", "build"],
     },
+    "skill-gaps": {
+        "label": "Run Skill Gaps",
+        "blurb": "Refresh role prep and ranked demand from saved postings and skills evidence.",
+        "icon": "▤",
+        "kind": "shell",
+        "argv": [sys.executable, "dashboard-app/scripts/skill_gaps.py"],
+    },
     "resume-build": {
         "label": "Build résumés",
         "blurb": "Export the four variants and tailored copies to .docx and .pdf.",

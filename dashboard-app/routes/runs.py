@@ -365,6 +365,8 @@ def _warm_skill_catalog() -> None:
 
 _RUNS: dict[str, dict] = {}
 _RUNS_LOCK = threading.Lock()
+_SKILL_GAPS = "skill-gaps"
+_skill_gaps_pending = False
 
 
 class RunRequest(BaseModel):
@@ -387,6 +389,57 @@ def _log_run(entry: dict) -> None:
             )
             + "\n"
         )
+
+
+def _record_run_locked(entry: dict) -> None:
+    _log_run(entry)
+    _RUNS[entry["id"]] = entry
+    completed = sorted(
+        (key for key, run in _RUNS.items() if run["status"] != "running"),
+        key=lambda key: _RUNS[key]["started"],
+    )
+    for stale in completed[:-MAX_RUNS_KEPT]:
+        _RUNS.pop(stale, None)
+
+
+def _reserve_skill_gaps_locked() -> tuple[dict, dict]:
+    cfg = config.SKILL_RUNNERS[_SKILL_GAPS]
+    spec, command = _resolve_run(cfg, RunRequest(skill=_SKILL_GAPS))
+    run = {
+        "id": uuid4().hex, "skill": _SKILL_GAPS, "label": cfg["label"],
+        "provider": None, "model": None, "effort": "default", "status": "running",
+        "started": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "command": command,
+        "output": None, "duration": None, "preview": None,
+    }
+    _record_run_locked(run)
+    return run.copy(), spec
+
+
+def _launch_skill_gaps(run: dict, spec: dict) -> None:
+    global _skill_gaps_pending
+    try:
+        threading.Thread(target=_execute_run, args=(run["id"], spec), daemon=True).start()
+    except RuntimeError:
+        with _RUNS_LOCK:
+            _skill_gaps_pending = False
+            active = _RUNS[run["id"]]
+            active.update(status="failed", duration="0.0s", exit_code=-1,
+                          finished=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                          preview="Could not start the local Skill Gaps worker. Run again.")
+            _log_run(active)
+        raise
+
+
+def _queue_skill_gaps() -> tuple[dict, bool]:
+    global _skill_gaps_pending
+    with _RUNS_LOCK:
+        for run in _RUNS.values():
+            if run["skill"] == _SKILL_GAPS and run["status"] == "running":
+                _skill_gaps_pending = True
+                return run.copy(), True
+        run, spec = _reserve_skill_gaps_locked()
+    _launch_skill_gaps(run, spec)
+    return run, False
 
 
 def _build_update_sheet_prompt() -> str:
@@ -823,6 +876,11 @@ def _finish_job_reading(run_id: str, job: dict, result: dict, launched_at: datet
     )
     if extras:
         check += f" (ignored other staged files: {', '.join(extras)})"
+    if final:
+        try:
+            _queue_skill_gaps()
+        except (OSError, RuntimeError):
+            check += "\nSkill Gaps could not start; rerun it on Skills."
     memory = memory_error or f"Memory event recorded: {event['event']}"
     status = result["status"] if final and not memory_error else "failed"
     with _RUNS_LOCK:
@@ -837,10 +895,11 @@ def _execute_run(run_id: str, run_spec: dict) -> None:
     run_spec["kind"] is "shell"/"claude"/"codex"/"opencode" (subprocess via
     run_spec["argv"]) or "openrouter" (HTTP via run_spec["model"]/prompt).
     """
-    config.RUNS_DIR.mkdir(exist_ok=True)
+    global _skill_gaps_pending
     out_path = config.RUNS_DIR / f"{run_id}.txt"
     started = time.time()
     try:
+        config.RUNS_DIR.mkdir(exist_ok=True)
         if run_spec["kind"] == "error":
             result = {
                 "status": "failed",
@@ -900,9 +959,15 @@ def _execute_run(run_id: str, run_spec: dict) -> None:
     except OSError as exc:
         result = {"status": "failed", "exit_code": -1, "body": f"Failed to start: {exc}"}
 
-    out_path.write_text(result["body"])
+    output = None
+    try:
+        out_path.write_text(result["body"], encoding="utf-8")
+        output = str(out_path.relative_to(config.WORKSPACE))
+    except OSError:
+        result = {"status": "failed", "exit_code": -1, "body": "Could not save run output."}
     duration = f"{time.time() - started:.1f}s"
 
+    successor = None
     with _RUNS_LOCK:
         entry = _RUNS.get(run_id)
         if entry is not None:
@@ -911,10 +976,26 @@ def _execute_run(run_id: str, run_spec: dict) -> None:
                 exit_code=result["exit_code"],
                 duration=duration,
                 finished=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                output=str(out_path.relative_to(config.WORKSPACE)),
+                output=output,
                 preview=result["body"].strip()[-400:],
             )
-            _log_run(entry)
+            try:
+                _log_run(entry)
+            except OSError:
+                entry.update(status="failed", exit_code=-1, preview="Could not record run completion.")
+            if _skill_gaps_pending and entry.get("skill") == _SKILL_GAPS:
+                _skill_gaps_pending = False
+                try:
+                    successor = _reserve_skill_gaps_locked()
+                except OSError:
+                    entry.update(status="failed", exit_code=-1,
+                                 preview="Could not queue fresh Skill Gaps results. Run again.")
+    if successor:
+        try:
+            _launch_skill_gaps(*successor)
+        except (OSError, RuntimeError):
+            # The failed successor already has its own visible run state.
+            pass
 
 
 @router.get("/api/skills/catalog")
@@ -1001,6 +1082,13 @@ def api_skill_run(req: RunRequest, x_requested_with: str = Header(default="")):
         else:
             req.input = value
 
+    if req.skill == _SKILL_GAPS:
+        try:
+            run, coalesced = _queue_skill_gaps()
+        except (OSError, RuntimeError):
+            return JSONResponse({"error": "Could not start the local Skill Gaps job. Run again."}, status_code=503)
+        return JSONResponse({"ok": True, "run": run, "coalesced": coalesced})
+
     run_id = uuid4().hex
     # Job Reader writes only to this run's staging folder; the server picks it.
     staging = f"workspace/agents/job-reader/staging/{run_id}" if cfg.get("post_run") == "job-reading" else ""
@@ -1062,18 +1150,11 @@ def api_skill_run(req: RunRequest, x_requested_with: str = Header(default="")):
                     {"error": f"{agent_id} is already running {r['label']}"}, status_code=409
                 )
         try:
-            _log_run(entry)
+            _record_run_locked(entry)
         except OSError:
             return JSONResponse(
                 {"error": "Cannot write runs.log; run not started"}, status_code=503
             )
-        _RUNS[run_id] = entry
-        completed = sorted(
-            (key for key, run in _RUNS.items() if run["status"] != "running"),
-            key=lambda key: _RUNS[key]["started"],
-        )
-        for stale in completed[:-MAX_RUNS_KEPT]:
-            _RUNS.pop(stale, None)
 
     threading.Thread(target=_execute_run, args=(run_id, run_spec), daemon=True).start()
     return JSONResponse({"ok": True, "run": entry})
@@ -1083,5 +1164,5 @@ def api_skill_run(req: RunRequest, x_requested_with: str = Header(default="")):
 def api_skill_runs():
     """Current status of every tracked run, newest first."""
     with _RUNS_LOCK:
-        runs = sorted(_RUNS.values(), key=lambda r: r["started"], reverse=True)
+        runs = sorted(reversed(_RUNS.values()), key=lambda r: r["started"], reverse=True)
     return JSONResponse({"runs": runs})

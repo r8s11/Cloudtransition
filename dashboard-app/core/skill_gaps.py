@@ -1,18 +1,21 @@
 """Local evidence for role prep and demand across saved job readings."""
 
+import fcntl
 import hashlib
 import json
 import re
 from collections import defaultdict
 from datetime import datetime, timezone
+from html import escape
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import quote, urlsplit, urlunsplit
 
 import yaml
 
 from core import agents, config
 from core.interview_view import INTERVIEW_STATUS_ORDER
 from core.skill_gap_aliases import ALIASES, TARGETS
+from core.store import _atomic_write
 
 JOB_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
 SECTIONS = ("required_skills", "preferred_skills")
@@ -357,3 +360,55 @@ def analyze(*, readings_dir: Path, inventory: dict | None, base_cv: dict | None,
                 coverage=dict(readings=len(postings) - len(aliases), invalid=invalid, unresolved=unresolved,
                               inventory_available=inventory is not None, base_cv_available=base_cv is not None,
                               readings_available=available))
+
+
+def report_path() -> Path:
+    return config.SKILLS_FILE.with_name("job-skill-demand.generated.md")
+
+
+def _markdown(text: str) -> str:
+    return re.sub(r"([\\`*_\[\]|])", r"\\\1", escape(" ".join(text.split()), quote=False))
+
+
+def render_report(analysis: dict, generated_at: datetime) -> str:
+    coverage = analysis["coverage"]
+    lines = [
+        "# Job skill demand",
+        "",
+        f"Generated {generated_at.isoformat(timespec='seconds')} from {coverage['readings']} distinct saved postings.",
+        f"Skipped readings: {coverage['invalid']}. Readings with unresolved requirements: {coverage['unresolved']}.",
+        f"Skills inventory: {'available' if coverage['inventory_available'] else 'unavailable'}. "
+        f"Current base CV: {'available' if coverage['base_cv_available'] else 'unavailable'}.",
+        "",
+        "Counts reflect postings read, not the job market. Unrecorded skills are not confirmed gaps.",
+        "",
+    ]
+    if not analysis["ranking"]:
+        return "\n".join([*lines, "No learning gaps ranked from the available evidence.", ""])
+    lines.extend(["| Skill | Required | Preferred only | Alternative | Evidence |", "| --- | ---: | ---: | ---: | --- |"])
+    for row in analysis["ranking"]:
+        skill = _markdown(row["skill"])
+        note = "Not recorded; verify" if row["unverified"] else "Learn or practice"
+        lines.append(f"| {skill} | {row['required']} | {row['preferred']} | {row['alternative']} | {note} |")
+    lines.extend(["", "## Source postings", ""])
+    for row in analysis["ranking"]:
+        lines.extend([f"### {_markdown(row['skill'])}", ""])
+        for source in row["source_roles"]:
+            label = _markdown(f"{source['company']} — {source['title']}")
+            url = quote(source["source_url"], safe=":/?&=%#[]+@,;~!$*-_.")
+            lines.append(f"- [{label}]({url}) ({source['kind']})")
+        lines.append("")
+    return "\n".join(lines)
+
+
+def refresh_report(output: Path) -> dict:
+    """Serialize snapshots across CLI and dashboard runs before atomically publishing."""
+    with output.with_name(".job-skill-demand.lock").open("a", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        analysis = load_current()
+        coverage = analysis["coverage"]
+        if (not coverage["readings_available"] or not (coverage["inventory_available"] or coverage["base_cv_available"])
+                or (coverage["invalid"] and not coverage["readings"])):
+            raise ValueError("Source data unavailable; the previous report was kept.")
+        _atomic_write(output, render_report(analysis, datetime.now(timezone.utc)))
+    return analysis

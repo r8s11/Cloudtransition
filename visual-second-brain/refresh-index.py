@@ -70,6 +70,7 @@ EXCLUDE_PATHS = {
     "shared": "synced_folder",
     "tools/arms/data": "runtime_data",
     "artifacts/index.html": "generated_catalog",
+    "skills/job-skill-demand.generated.md": "generated_skill_demand",
     "visual-second-brain/workspace-index.json": "own_output",
 }
 

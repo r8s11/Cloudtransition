@@ -348,6 +348,7 @@ def reader_state(tmp_path, monkeypatch):
     (state / "job-reader" / "outputs").mkdir(parents=True)
     monkeypatch.setattr(agents, "WORKSPACE", tmp_path)
     monkeypatch.setattr(agents, "AGENT_STATE", state)
+    monkeypatch.setattr(run_routes, "_queue_skill_gaps", lambda: None)
     run_routes._RUNS["r2"] = {
         "id": "r2", "status": "running", "provider": "opencode", "model": "opencode/beam-free",
         "definition": {"version": "abcd1234"},
