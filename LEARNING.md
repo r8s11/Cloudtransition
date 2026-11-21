@@ -21,13 +21,16 @@ Degree track, study plans, certifications, books, and the skills inventory.
 
 | Path | Track |
 | --- | --- |
-| [`MISSION.md`](MISSION.md), [`RESOURCES.md`](RESOURCES.md), [`lessons/`](lessons/), [`reference/`](reference/), [`assets/`](assets/) | Personal Pydantic AI agents: Gmail search, smart-home control, NYC domain specialist, testing, and safe composition. Phone access: dashboard `/learn/pydantic-ai/` |
+| [`MISSION.md`](MISSION.md), [`RESOURCES.md`](RESOURCES.md), [`lessons/`](lessons/), [`reference/`](reference/), [`assets/`](assets/) | Personal Pydantic AI agents: Gmail search, smart-home control, NYC domain specialist, testing, and safe composition. Phone access: dashboard `/learn/pydantic-ai/`; the dashboard Education tab lists every lesson, read live from `lessons/*.html` |
+| [`lessons/0000-python-for-this-course.html`](lessons/0000-python-for-this-course.html) | Python primer for the course: which Python runs your code (`uv run python` in `lessons/personal-agent/`, not the Mac's `python3`), then type hints, dataclasses, `Literal`, Pydantic models, decorators, errors, `with`, `async`. Each lesson's "Python in this lesson" box links back to it |
+| [`lessons/personal-agent/`](lessons/personal-agent/) | The course's runnable project: Python 3.11 and pydantic-ai, managed by `uv`. Put scratch examples here |
 
 ## Skills, Books, Degree
 
 | Path | What |
 | --- | --- |
 | `skills/skills-inventory.yml` | Skill levels and years — drives the dashboard Skills tab |
+| [Job skill demand design](docs/superpowers/specs/2026-11-21-job-skill-demand-design.md) | Proposed role prep and ranked learning gaps from postings read |
 | `Books/books-data.yml` | Reading list with status and category |
 | `Books/oreilly-reading-list.md` | O'Reilly queue |
 | `College Planning/education-data.yml` | Program, credits, phases — drives the dashboard Education tab |
