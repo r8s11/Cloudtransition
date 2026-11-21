@@ -432,23 +432,14 @@ SKILL_RUNNERS = {
     },
     "cv-base": {
         "label": "Build base CV",
-        "blurb": "CV Adapter turns resume/master.md into workspace/agents/cv-adapter/outputs/base-cv.json. Run once, and again when the master resume changes.",
+        "blurb": "Rebuild workspace/agents/cv-adapter/outputs/base-cv.json from resume/master.md locally. No model. The Base CV tab runs this after every save.",
         "icon": "▣",
-        "kind": "opencode-agent",
-        "agent": "cv-adapter",
-        "prompt": (
-            "Today is {today}. You are CV Adapter. Read "
-            "workspace/agents/cv-adapter/memory/index.md first. BUILD the structured base "
-            "CV from resume/master.md: capture only what that document states, with no "
-            "added skills, dates, employers or numbers. Write it to "
-            "workspace/agents/cv-adapter/outputs/base-cv.json. Do not edit "
-            "resume/master.md. Update your memory index and append one event to "
-            "workspace/agents/cv-adapter/memory/log.jsonl. Finish by listing the sections "
-            "and how many facts each holds."
-        ),
-        "options": True,
-        "providers": ["opencode"],
-        "read_only": False,
+        "kind": "shell",
+        "argv": [
+            sys.executable,
+            "workspace/agents/cv-adapter/scripts/build_base_cv.py",
+            "workspace/agents/cv-adapter/outputs/base-cv.json",
+        ],
     },
     "cv-tailor": {
         "label": "Tailor CV to a job",
