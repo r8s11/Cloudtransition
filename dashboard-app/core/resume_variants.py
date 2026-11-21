@@ -242,9 +242,54 @@ def check(variant_text: str, master_text: str) -> list[str]:
     return sorted(set(problems))
 
 
+def normalize_change(change: dict, master_text: str) -> dict:
+    """Return the change with master-only flags from the master; raise unless the master already holds it.
+
+    The browser echoes the change back for step 2. Only content the saved master
+    contains may reach a ready-to-send résumé.
+    """
+    if not isinstance(change, dict) or not isinstance(change.get("type"), str):
+        raise VariantEditError("Missing change.")
+    stale = VariantEditError("The master does not hold this change; reload.")
+    doc = mr.parse(master_text)
+    kind = change["type"]
+    if kind.startswith("skill_"):
+        row = next((r for r in doc["skills"] if r["category"] == change.get("category")), None)
+        item = change.get("new") if kind == "skill_rename" else change.get("item")
+        if row is None or not isinstance(item, str):
+            raise stale
+        building = change.get("to_building") if kind == "skill_move" else change.get("building")
+        held = item not in row["items"] + row["building"] if kind == "skill_remove" else item in (row["building"] if building else row["items"])
+        if not held:
+            raise stale
+        return dict(change)
+    if kind.startswith(("role_", "bullet_")):
+        title = change.get("new_title") if kind == "role_edit" else change.get("title")
+        employer = change.get("new_employer") if kind == "role_edit" else change.get("employer")
+        role = next((r for r in doc["roles"] if r["title"] == title and r["employer"] == employer), None)
+        if role is None:
+            raise stale
+        if kind.startswith("bullet_") and change.get("after") not in [b["text"] for b in role["bullets"]]:
+            raise stale
+        if kind.startswith("role_") and (role["location"], role["end"]) != (change.get("location"), change.get("end")):
+            raise stale
+        return {**change, "master_only": role["master_only"]}
+    if kind.startswith("cert_"):
+        if change.get("after") not in master_text.splitlines():
+            raise stale
+        return dict(change)
+    if kind.startswith("project_"):
+        project = next((p for p in doc["projects"] if p["name"] == change.get("name") and p["text"] == change.get("after")), None)
+        if project is None:
+            raise stale
+        return {**change, "master_only": project["master_only"]}
+    raise VariantEditError("Unknown change type.")
+
+
 def apply(variant_text: str, change: dict, master_text: str, choice: dict, *, variant_hash: str) -> str:
     if mr.content_hash(variant_text) != variant_hash:
         raise VariantEditError("This résumé changed since the preview; reload.")
+    change = normalize_change(change, master_text)
     proposal = propose(variant_text, change, master_text, choice)
     if proposal["status"] != "applicable":
         raise VariantEditError(proposal["reason"] or "Nothing to apply to this résumé.")

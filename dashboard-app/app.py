@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 
 from core import config
 from core import workspace_content as wc
-from routes import calendar, files, interviews, metrics, pages, tasks
+from routes import base_cv, calendar, files, interviews, metrics, pages, tasks
 from routes import runs as run_routes
 
 
@@ -84,6 +84,7 @@ app.mount(
 app.include_router(metrics.router)
 app.include_router(calendar.router)
 app.include_router(interviews.router)
+app.include_router(base_cv.router)
 app.include_router(run_routes.router)
 app.include_router(files.router)
 app.include_router(tasks.router)

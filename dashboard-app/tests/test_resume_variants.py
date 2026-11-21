@@ -107,3 +107,15 @@ def test_real_variants_pass_their_own_check():
         path = rv.newest_variant(root, variant)
         if path:
             assert rv.check(path.read_text(encoding="utf-8"), master) == [], path.name
+
+
+def test_forged_changes_cannot_reach_a_resume():
+    master, change = save({"type": "bullet_add", "role_key": ROSS, "text": "Shipped a status dashboard", "bold": False})
+    with pytest.raises(rv.VariantEditError):
+        apply(SUPPORT, {**change, "after": "Led a 50-person team"}, master)
+    two_sigma = {**change, "title": "Desktop Support Engineer", "employer": "Two Sigma", "master_only": False,
+                 "after": "Provided white-glove support to 1,700+ end users at all levels including C-suite"}
+    with pytest.raises(rv.VariantEditError):
+        apply(SYSTEMS, two_sigma, master)  # master says Two Sigma is master-only, whatever the browser sent
+    with pytest.raises(rv.VariantEditError):
+        apply(SYSTEMS, {"type": "skill_add", "category": "Cloud", "item": "Kubernetes", "building": False}, master)
