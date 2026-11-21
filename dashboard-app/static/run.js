@@ -8,7 +8,7 @@
 	const dialog = document.getElementById("runOutputDialog");
 	let pollTimer = null;
 	let pollFailCount = 0;
-	let prevStatus = {}; // skill -> last announced status, for start/finish announcements
+	let prevStatus = {}; // skill -> last announced run and status
 	let historyRows = new Map(); // run id -> history row element, for in-place diff updates
 
 	// Page-level live region that announces only run start/finish transitions,
@@ -203,7 +203,7 @@
 		}
 
 		const foot = el("div", "run-item-foot");
-		const btn = el("button", "action-btn", "Run");
+		const btn = el("button", "action-btn", s.id === "skill-gaps" ? "Run Skill Gaps" : "Run");
 		btn.type = "button";
 		btn.setAttribute("aria-label", `Run ${s.label}`);
 		btn.dataset.run = s.id;
@@ -457,9 +457,9 @@
 					});
 
 					// Announce start/finish transitions once from the page-level region.
-					const before = prevStatus[skill];
-					if (before !== run.status) {
-						prevStatus[skill] = run.status;
+					const current = `${run.id}:${run.status}`;
+					if (prevStatus[skill] !== current) {
+						prevStatus[skill] = current;
 						const label = document.querySelector(`[data-run="${sel}"]`)?.closest(".run-item")?.querySelector("h4")?.textContent || skill;
 						if (running) {
 							announce(`Starting ${label}`);
@@ -468,6 +468,7 @@
 						} else if (run.status === "failed") {
 							announce(`${label} failed`);
 						}
+						document.dispatchEvent(new CustomEvent(running ? "runner:started" : "runner:finished", { detail: run }));
 					}
 				}
 

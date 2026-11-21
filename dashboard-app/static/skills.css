@@ -1,4 +1,113 @@
 /* Skills and Certifications tab (templates/pages/skills.html), moved from style.css. */
+
+.skill-gap-surface {
+	margin-bottom: 24px;
+}
+
+.skill-gap-surface .run-grid {
+	grid-template-columns: minmax(0, 1fr);
+	margin-bottom: 12px;
+}
+
+.skill-gap-columns {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	align-items: start;
+	gap: 16px;
+}
+
+.skill-gap-note {
+	color: var(--text-muted);
+	font-size: 13px;
+}
+
+.skill-gap-columns :is(p, a, summary, strong) {
+	overflow-wrap: anywhere;
+}
+
+.skill-gap-role {
+	display: grid;
+	gap: 6px;
+	margin-bottom: 8px;
+	font-size: 13px;
+}
+
+.skill-gap-role select {
+	width: 100%;
+	min-width: 0;
+	min-height: 44px;
+}
+
+.skill-gap-list {
+	margin: 10px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.skill-gap-list > li {
+	border-top: 1px solid var(--border-light);
+	padding: 8px 0;
+}
+
+.skill-gap-list summary {
+	min-height: 44px;
+	padding-block: 10px;
+	cursor: pointer;
+}
+
+.skill-gap-list summary > span {
+	display: block;
+	margin-left: 16px;
+}
+
+.skill-gap-list summary:hover,
+.skill-gap-columns a {
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.skill-gap-columns a {
+	color: var(--ember-text);
+}
+
+.skill-gap-quote,
+.skill-gap-subhead {
+	margin: 8px 0;
+}
+
+.skill-gap-counts {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: 14px;
+	row-gap: 4px;
+	margin: 5px 0 0;
+	font-size: 13px;
+}
+
+.skill-gap-counts div {
+	display: flex;
+	gap: 5px;
+}
+
+.skill-gap-counts dt {
+	color: var(--text-muted);
+}
+
+.skill-gap-counts dd {
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+}
+
+.skill-gap-sources {
+	padding-left: 18px;
+}
+
+@media (max-width: 760px) {
+	.skill-gap-columns {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
 /* ── Skills ────────────────────────────────────────────────── */
 .skill-row {
 	padding: 10px 0;

@@ -311,7 +311,7 @@ SKILL_RUNNERS = {
         "argv": ["trail", "build"],
     },
     "skill-gaps": {
-        "label": "Run Skill Gaps",
+        "label": "Skill Gaps",
         "blurb": "Refresh role prep and ranked demand from saved postings and skills evidence.",
         "icon": "▤",
         "kind": "shell",

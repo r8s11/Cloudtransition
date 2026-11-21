@@ -30,6 +30,7 @@ Degree track, study plans, certifications, books, and the skills inventory.
 | Path | What |
 | --- | --- |
 | `skills/skills-inventory.yml` | Skill levels and years — drives the dashboard Skills tab |
+| `skills/job-skill-demand.generated.md` | Local report from **Skills → Run Skill Gaps** or `dashboard-app/venv/bin/python dashboard-app/scripts/skill_gaps.py`; refreshed after each published reading |
 | [Job skill demand design](docs/superpowers/specs/2026-11-21-job-skill-demand-design.md) · [Implementation plan](docs/superpowers/plans/2026-11-21-job-skill-demand.md) | Role prep and ranked learning gaps from postings read |
 | `Books/books-data.yml` | Reading list with status and category |
 | `Books/oreilly-reading-list.md` | O'Reilly queue |

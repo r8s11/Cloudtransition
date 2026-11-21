@@ -1,0 +1,93 @@
+{% set coverage = skill_gaps.analysis.coverage %}
+{% set role = skill_gaps.role %}
+{% set kinds = {"required": "Required", "preferred": "Preferred", "alternative": "Alternative"} %}
+{% set sections = {"technical_skills": "Technical skills", "soft_skills": "Soft skills", "certifications": "Certifications", "skills_to_develop": "Skills to develop"} %}
+<div class="skill-gap-columns">
+  <section class="card" aria-labelledby="skill-gap-prep-title">
+    <h3 class="card-title" id="skill-gap-prep-title">Role prep</h3>
+    {% if skill_gaps.unknown_role %}<p class="skill-gap-note">Requested role not found. Showing the default role if available.</p>{% endif %}
+    {% if role %}
+    <label class="skill-gap-role">
+      <span>Which role are you preparing for?</span>
+      <select class="run-select" data-skill-gap-role>
+        {% for job_id, option in skill_gaps.analysis.roles.items() %}
+        <option value="{{ job_id }}"{% if role.job_id == job_id %} selected{% endif %}>{{ option.company }} · {{ option.title }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% if role.has_reading %}
+      {% if role.source_url %}<p class="skill-gap-note"><a href="{{ role.source_url }}" target="_blank" rel="noopener noreferrer">Source posting</a></p>{% endif %}
+      {% if role.requirements %}
+      <ul class="skill-gap-list">
+        {% for item in role.requirements %}
+        <li>
+          <details>
+            <summary>
+              <strong>{{ item.skill or "Unresolved requirement" }}</strong>
+              <span class="skill-gap-note">{{ kinds.get(item.kind, "Required" if item.section == "required_skills" else "Preferred") }} · {{ item.label }}</span>
+            </summary>
+            <p class="skill-gap-quote">{{ item.text }}</p>
+            {% if item.evidence is defined %}
+              {% for ref in [item.evidence.inventory, item.evidence.target] if ref %}
+              <p class="skill-gap-note">Inventory · {{ sections[ref.section] }} · {{ ref.name }}{% if ref.proficiency %} ({{ ref.proficiency }}){% endif %}</p>
+              {% endfor %}
+              {% if item.evidence.cv %}
+              <p class="skill-gap-note">Base CV · {{ item.evidence.cv.name }}{% if item.evidence.cv.lines %} · master lines {{ item.evidence.cv.lines|join(', ') }}{% endif %}</p>
+              {% elif item.evidence.in_progress %}
+              <p class="skill-gap-note">Base CV · {{ item.evidence.in_progress.name }} (in progress)</p>
+              {% endif %}
+            {% endif %}
+          </details>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="skill-gap-note">No skill requirements were identified in this reading.</p>{% endif %}
+    {% else %}
+      <p class="skill-gap-note">No saved reading for this role. <a href="/#interviews">Read posting in Interviews</a>.</p>
+    {% endif %}
+    {% if role.interview_prompts %}
+    <h4 class="skill-gap-subhead">Practice from your interviews</h4>
+    <ul class="skill-gap-list">
+      {% for prompt in role.interview_prompts %}<li><strong>{{ prompt.skill }}</strong><p class="skill-gap-quote">{{ prompt.text }}</p></li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% else %}
+    <p class="skill-gap-note">No roles to prepare for yet. <a href="/#interviews">Read a posting in Interviews</a>.</p>
+    {% endif %}
+  </section>
+  <section class="card" aria-labelledby="skill-gap-demand-title">
+    <h3 class="card-title" id="skill-gap-demand-title">Demand across postings</h3>
+    {% if coverage.readings_available %}
+    <p class="skill-gap-note"><strong>{{ coverage.readings }} distinct saved {{ "posting" if coverage.readings == 1 else "postings" }}</strong> · Ranked by required mentions, then preferred.</p>
+    {% else %}<p class="skill-gap-note">Saved readings unavailable. Check the workspace and run again.</p>{% endif %}
+    {% if not coverage.inventory_available %}<p class="skill-gap-note">Skills inventory unavailable. Missing evidence does not prove a gap.</p>{% endif %}
+    {% if not coverage.base_cv_available %}<p class="skill-gap-note">Current base CV unavailable. Rebuild it if the master résumé changed.</p>{% endif %}
+    {% if coverage.invalid or coverage.unresolved %}
+    <p class="skill-gap-note">Partial coverage · {{ coverage.invalid }} skipped · {{ coverage.unresolved }} with unresolved requirements.</p>
+    {% endif %}
+    {% if skill_gaps.analysis.ranking %}
+    <ol class="skill-gap-list skill-gap-ranking">
+      {% for row in skill_gaps.analysis.ranking %}
+      <li>
+        <strong>{{ row.skill }}</strong>
+        {% if row.unverified %}<span class="skill-gap-note">· Unverified gap</span>{% endif %}
+        <dl class="skill-gap-counts">
+          <div><dt>Required</dt><dd>{{ row.required }}</dd></div>
+          <div><dt>Preferred only</dt><dd>{{ row.preferred }}</dd></div>
+          <div><dt>Alternative</dt><dd>{{ row.alternative }}</dd></div>
+        </dl>
+        <details>
+          <summary>Source postings</summary>
+          <ul class="skill-gap-sources">
+            {% for source in row.source_roles %}
+            <li><a href="{{ source.source_url }}" target="_blank" rel="noopener noreferrer">{{ source.company }} · {{ source.title }}</a> <span class="skill-gap-note">{{ kinds[source.kind] }}</span></li>
+            {% endfor %}
+          </ul>
+        </details>
+      </li>
+      {% endfor %}
+    </ol>
+    {% elif coverage.readings %}<p class="skill-gap-note">No learning priorities ranked from the available evidence.</p>
+    {% elif coverage.readings_available %}<p class="skill-gap-note">Read a posting to start tracking demand.</p>{% endif %}
+  </section>
+</div>

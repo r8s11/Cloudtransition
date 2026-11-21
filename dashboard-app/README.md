@@ -6,6 +6,20 @@ Command Center is a FastAPI application that renders workspace Markdown and YAML
 
 The browser handles tabs, task edits, interview preparation, runner controls, and telemetry rendering. The backend mediates workspace access, subprocess execution, and upstream HTTP requests. [routes/tasks.py:toggle_task] [routes/interviews.py:interview_text] [routes/runs.py:_execute_run] [routes/metrics.py:api_metrics]
 
+### Job skill demand
+
+**Interviews → Skill Gaps → Open role prep** shows evidence and practice prompts
+for that role. **Skills → Demand across postings** ranks possible learning gaps
+by distinct saved Job Reader outputs. Required and preferred counts stay separate;
+a rejection alone is not skill evidence.
+
+Job Reader queues a separate local run after publishing. Use **Run Skill Gaps** on
+Skills to refresh after editing the inventory or rebuilding the base CV. Tailoring
+does not wait for the analysis. From the workspace root, the equivalent local command is
+`dashboard-app/venv/bin/python dashboard-app/scripts/skill_gaps.py`.
+It updates `skills/job-skill-demand.generated.md` atomically and leaves the last
+good report in place on failure. Neither refresh uses a model or changes input files.
+
 ## Interface
 
 ### Local Interface & Invariants

@@ -16,6 +16,24 @@
     ]) }}
   </div>
 
+  <section class="skill-gap-surface" aria-label="Skill Gaps">
+    <div class="run-grid" data-run-grid data-skills="skill-gaps" aria-busy="true">
+      <p class="run-empty">Loading Skill Gaps runner…</p>
+    </div>
+    {% if skill_gap_last %}
+    <p class="skill-gap-note" data-skill-gap-last>
+      Last run: {{ "Completed" if skill_gap_last.status == "done" else "Failed" }}
+      {% if skill_gap_last.finished %} · {{ skill_gap_last.finished }}{% endif %}
+      {% if skill_gap_last.status == "failed" and skill_gap_last.preview %} · {{ skill_gap_last.preview }}{% endif %}
+    </p>
+    {% endif %}
+    <p class="skill-gap-note" data-skill-gap-feedback role="status" hidden></p>
+    <div data-skill-gaps{% if skill_gaps %} data-loaded{% endif %}>
+      {% if skill_gaps %}{% include "_skill_gaps.html" %}
+      {% else %}<p class="skill-gap-note">Loading role prep and posting demand…</p>{% endif %}
+    </div>
+  </section>
+
   {% set prof_pct   = {"beginner": 25, "intermediate": 50, "advanced": 75, "expert": 100} %}
   {# One-hue ladder: proficiency is a magnitude, not a verdict, so no red/green. #}
   {% set prof_color = {"beginner": "var(--level-1)", "intermediate": "var(--level-2)", "advanced": "var(--level-3)", "expert": "var(--level-4)"} %}

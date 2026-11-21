@@ -13,6 +13,7 @@ from core import agents as forge_agents
 from core import config
 from core import now as now_engine
 from core import skills as skill_reg
+from core import skill_gaps
 from core.agents import build_agents_view
 from core.interview_view import attach_agents, build_interview_view, next_interview_action
 from core.store import load_yaml
@@ -34,9 +35,9 @@ router = APIRouter()
 
 
 # ── Build Context ─────────────────────────────────────────────
-def build_context() -> dict:
+def build_context(*, skill_job: str | None = None) -> dict:
     """Read the workspace once and compose every tab's template data."""
-    skills_data = load_yaml(config.SKILLS_FILE)
+    skills_data = skill_gaps.load_skill_inventory()
     goals_data = load_yaml(config.GOALS_FILE)
     jobs_data = load_yaml(config.JOBS_FILE)
     network_data = load_yaml(config.NETWORK_FILE)
@@ -82,7 +83,11 @@ def build_context() -> dict:
         **views.build_progress_view(current_week),
         "realm_tasks": realm_tasks,
         "realms": config.REALMS,
-        **views.build_skills_view(skills_data),
+        **views.build_skills_view(skills_data or {}),
+        "skill_gaps": skill_gaps.select_gaps_role(
+            skill_gaps.load_current(inventory=skills_data, jobs=jobs_data), skill_job,
+        ) if skill_job is not None else None,
+        "skill_gap_last": run_routes._last_finished_run("skill-gaps"),
         **views.build_career_view(jobs_data, goals_data, network_data),
         **interview_view,
         **views.build_projects_view(),
@@ -99,13 +104,21 @@ def build_context() -> dict:
 
 # ── Routes ────────────────────────────────────────────────────
 @router.get("/", response_class=HTMLResponse)
-def dashboard(request: Request):
+def dashboard(request: Request, skill_job: str | None = None):
     # The Run tab reads this catalogue; build it while the page renders.
     run_routes._warm_skill_catalog()
-    ctx = build_context()
+    ctx = build_context(skill_job=skill_job)
     # Tailscale serve arrives with the tailnet Host; Mission links are Mac-only.
     ctx["is_local"] = request.url.hostname in {"127.0.0.1", "localhost"}
     return templates.TemplateResponse(request, "index.html", ctx)
+
+
+@router.get("/skills/gaps", response_class=HTMLResponse)
+def skill_gaps_fragment(request: Request, skill_job: str | None = None):
+    gaps = skill_gaps.select_gaps_role(skill_gaps.load_current(), skill_job)
+    return templates.TemplateResponse(
+        request, "_skill_gaps.html", {"skill_gaps": gaps}, headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.get("/agents/skills", response_class=HTMLResponse)

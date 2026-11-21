@@ -13,7 +13,6 @@ from urllib.parse import quote, urlsplit, urlunsplit
 import yaml
 
 from core import agents, config
-from core.interview_view import INTERVIEW_STATUS_ORDER
 from core.skill_gap_aliases import ALIASES, TARGETS
 from core.store import _atomic_write
 
@@ -21,6 +20,7 @@ JOB_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
 SECTIONS = ("required_skills", "preferred_skills")
 STRENGTH = {"required": 3, "preferred": 2, "alternative": 1}
 LEARNING = {"Learn or improve", "Practice or verify", "Not recorded"}
+PREP_STATUS_ORDER = ("offer", "onsite", "interviewing", "assessment", "screening")
 EXAMPLE = re.compile(r"\b(?:e\.g\.|such as\b|for example\b|ideally\b|like\b)")
 ALTERNATIVE = re.compile(r"\bor\b|\b(?:one|any|several) of\b|\s/\s")
 PARENTHETICAL = re.compile(r"\([^()]*\)")
@@ -58,7 +58,18 @@ def _mapping(path: Path, load) -> dict | None:
 
 
 def load_skill_inventory() -> dict | None:
-    return _mapping(config.SKILLS_FILE, yaml.safe_load)
+    data = _mapping(config.SKILLS_FILE, yaml.safe_load)
+    if data is None:
+        return None
+    for section in ("technical_skills", "soft_skills", "certifications", "skills_to_develop"):
+        entries = data.get(section, [])
+        if not isinstance(entries, list) or any(not isinstance(row, dict) for row in entries):
+            return None
+    for group in _rows(data, "technical_skills"):
+        skills = group.get("skills", [])
+        if not isinstance(skills, list) or any(not isinstance(row, dict) for row in skills):
+            return None
+    return data
 
 
 def _load_base_cv() -> dict | None:
@@ -353,13 +364,23 @@ def analyze(*, readings_dir: Path, inventory: dict | None, base_cv: dict | None,
                     interview_prompts=_interview_prompts(entry, names, matcher, role["requirements"]))
 
     ordered = sorted(roles, key=lambda jid: (_key(roles[jid]["company"]), _key(roles[jid]["title"]), jid))
-    active = [jid for jid in ordered if roles[jid]["status"] in {"offer", "onsite", "interviewing", "assessment", "screening"}]
-    default = (min(active, key=lambda jid: INTERVIEW_STATUS_ORDER[roles[jid]["status"]]) if active
-               else next((jid for jid in ordered if roles[jid]["has_reading"] and jid not in aliases), next(iter(ordered), "")))
+    default = next((jid for status in PREP_STATUS_ORDER for jid in ordered if roles[jid]["status"] == status), "")
+    if not default:
+        default = next((jid for jid in ordered if roles[jid]["has_reading"] and jid not in aliases), next(iter(ordered), ""))
     return dict(roles={jid: roles[jid] for jid in ordered}, ranking=ranking, role_aliases=aliases, default_job_id=default,
                 coverage=dict(readings=len(postings) - len(aliases), invalid=invalid, unresolved=unresolved,
                               inventory_available=inventory is not None, base_cv_available=base_cv is not None,
                               readings_available=available))
+
+
+def select_gaps_role(analysis: dict, requested: str | None) -> dict:
+    roles = analysis["roles"]
+    selected = requested if requested and JOB_ID.fullmatch(requested) and requested in roles else None
+    return {
+        "analysis": analysis,
+        "role": roles.get(selected or analysis["default_job_id"]),
+        "unknown_role": bool(requested and not selected),
+    }
 
 
 def report_path() -> Path:
