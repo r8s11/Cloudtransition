@@ -1,6 +1,6 @@
 # Base CV editor — design
 
-_Status: ready for Roosevelt's approval · approach 1 (form editor over `resume/master.md`) selected by Roosevelt_
+_Status: approved by Roosevelt · [implementation plan](../plans/2026-11-21-base-cv-editor.md)_
 
 ## Intent
 
