@@ -20,6 +20,7 @@ from pydantic import BaseModel
 
 from core import agents as forge_agents
 from core import config
+from core import cv_wording
 from core import workspace_content as wc
 from core.store import _FILE_WRITE_LOCK, _atomic_write
 from core.today import current_week_of_year
@@ -914,7 +915,8 @@ def _execute_run(run_id: str, run_spec: dict) -> None:
             result = refused
         else:
             job = run_spec.get("job_reading")
-            staging_error = _stage_job_reading(job) if job else None
+            wording = run_spec.get("cv_wording")
+            staging_error = _stage_job_reading(job) if job else cv_wording.prepare(wording["run_id"]) if wording else None
             if staging_error:
                 result = {"status": "failed", "exit_code": -1, "body": f"Not started: {staging_error}"}
             else:
@@ -944,6 +946,10 @@ def _execute_run(run_id: str, run_spec: dict) -> None:
                 }
                 if job:
                     result = _finish_job_reading(run_id, job, result, launched_at, datetime.now().astimezone())
+                if wording:
+                    check = cv_wording.finish(wording["run_id"], wording["token"], result["status"] == "done")
+                    run_spec["cv_wording"] = None
+                    result = {**result, "body": f"{result['body']}\n\n--- dashboard check ---\n{check}\n"}
     except subprocess.TimeoutExpired:
         result = {
             "status": "failed",
@@ -958,6 +964,10 @@ def _execute_run(run_id: str, run_spec: dict) -> None:
         }
     except OSError as exc:
         result = {"status": "failed", "exit_code": -1, "body": f"Failed to start: {exc}"}
+    if wording := run_spec.get("cv_wording"):
+        # Refused, timed out or failed to start: publish the failure and drop the staged facts.
+        check = cv_wording.finish(wording["run_id"], wording["token"], False)
+        result = {**result, "body": f"{result['body']}\n\n--- dashboard check ---\n{check}\n"}
 
     output = None
     try:
@@ -1091,7 +1101,8 @@ def api_skill_run(req: RunRequest, x_requested_with: str = Header(default="")):
 
     run_id = uuid4().hex
     # Job Reader writes only to this run's staging folder; the server picks it.
-    staging = f"workspace/agents/job-reader/staging/{run_id}" if cfg.get("post_run") == "job-reading" else ""
+    staging_agent = {"job-reading": "job-reader", "cv-wording": "cv-adapter"}.get(cfg.get("post_run"))
+    staging = f"workspace/agents/{staging_agent}/staging/{run_id}" if staging_agent else ""
     try:
         run_spec, shown = _resolve_run(cfg, req, staging)
     except ValueError as exc:
@@ -1137,6 +1148,9 @@ def api_skill_run(req: RunRequest, x_requested_with: str = Header(default="")):
             # input_pattern already guarantees "<job id> <http(s) URL>".
             jid, url = req.input.split(" ", 1)
             run_spec["job_reading"] = {"job_id": jid, "url": url, "run_id": run_id}
+        if cfg.get("post_run") == "cv-wording":
+            # input_pattern already guarantees a 32-hex facts token.
+            run_spec["cv_wording"] = {"run_id": run_id, "token": req.input}
     with _RUNS_LOCK:
         # Check and reserve together: double-clicks must not start two processes,
         # and one agent runs one task at a time (its memory has one writer).

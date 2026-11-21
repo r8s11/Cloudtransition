@@ -14,7 +14,7 @@ from fastapi import APIRouter, Header
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from core import agents, config, resume_export
+from core import agents, config, cv_wording, resume_export
 from core import master_resume as mr
 from core import resume_variants as rv
 from core.store import _FILE_WRITE_LOCK, _atomic_write
@@ -39,6 +39,10 @@ class ApplyRequest(BaseModel):
 
 class ExportRequest(BaseModel):
     variant: str
+
+
+class FactsRequest(BaseModel):
+    facts: dict
 
 
 def _resume_dir() -> Path:
@@ -161,3 +165,22 @@ def base_cv_export(req: ExportRequest, x_requested_with: str = Header(default=""
     if path is None:
         return _error("Unknown résumé.", 400)
     return {"ok": True, "export": _publish(path, path.read_text(encoding="utf-8"))}
+
+
+@router.post("/api/base-cv/facts")
+def base_cv_facts(req: FactsRequest, x_requested_with: str = Header(default="")):
+    """Stage facts for one wording run; the browser then starts `cv-wording` with the token."""
+    if x_requested_with != "XMLHttpRequest":
+        return _error("Missing CSRF header", 403)
+    try:
+        return {"token": cv_wording.stage_facts(req.facts)}
+    except cv_wording.WordingError as exc:
+        return _error(str(exc), 400)
+    except OSError:
+        return _error("Could not stage the facts. Check workspace access.", 500)
+
+
+@router.get("/api/base-cv/wording/{run_id}")
+def base_cv_wording(run_id: str):
+    result = cv_wording.load_result(run_id)
+    return result if result is not None else _error("No result yet.", 404)
