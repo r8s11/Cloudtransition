@@ -692,6 +692,45 @@ def load_job_reading(jid: str) -> dict | None:
     return {"path": _rel(path), "sections": sections}
 
 
+def reading_type_errors(data: dict) -> list[str]:
+    """Required publication fields whose JSON types are missing or invalid."""
+    return [k for k in READING_STRINGS if not isinstance(data.get(k), str)] + [
+        k for k, _ in READING_FIELDS
+        if not (isinstance(data.get(k), list) and all(isinstance(item, str) for item in data[k]))
+    ]
+
+
+def skill_literal_pattern(name: str) -> str:
+    """Whole skill names, with support for C#, C++, and dotted tool names."""
+    return rf"(?<![\w+#])(?<!\w[.-]){re.escape(name)}(?![\w+#]|[.-]\w)"
+
+
+def normalize_skill_mentions(data: dict) -> list[dict]:
+    """Keep only bounded skill mentions backed by their cited requirement."""
+    mentions = data.get("skill_mentions")
+    if not isinstance(mentions, list):
+        return []
+    valid = []
+    for item in mentions[:240]:
+        if not isinstance(item, dict):
+            continue
+        section, index, kind, name = (item.get(key) for key in ("section", "index", "kind", "name"))
+        if section not in ("required_skills", "preferred_skills") or kind not in ("direct", "alternative", "context"):
+            continue
+        requirements = data.get(section)
+        if not isinstance(requirements, list) or type(index) is not int or not 0 <= index < len(requirements):
+            continue
+        if not isinstance(name, str) or not isinstance(requirements[index], str):
+            continue
+        name = " ".join(name.split())
+        if not 1 <= len(name) <= 96 or not any(ch.isalnum() for ch in name):
+            continue
+        source = " ".join(requirements[index].casefold().split())
+        if re.search(skill_literal_pattern(name.casefold()), source):
+            valid.append({"name": name, "section": section, "index": index, "kind": kind})
+    return valid
+
+
 def validate_staged_reading(staged: Path, jid: str) -> tuple[dict | None, str | None]:
     """Check the file a Job Reader run left in its staging folder: (data, None) or (None, why).
 
@@ -712,11 +751,7 @@ def validate_staged_reading(staged: Path, jid: str) -> tuple[dict | None, str | 
         return None, f"{rel} is not readable JSON."
     if not isinstance(data, dict):
         return None, f"{rel} is not a JSON object."
-    bad = [k for k in READING_STRINGS if not isinstance(data.get(k), str)]
-    bad += [
-        k for k, _ in READING_FIELDS
-        if not (isinstance(data.get(k), list) and all(isinstance(i, str) for i in data[k]))
-    ]
+    bad = reading_type_errors(data)
     if bad:
         return None, f"{rel} is missing or mistypes: {', '.join(bad)}."
     if data["job_id"] != jid:
@@ -732,6 +767,8 @@ def finalize_reading(data: dict, run: dict, launched_at: datetime, exited_at: da
     the fetch happened between `launched_at` and `exited_at`.
     """
     final = {k: v for k, v in data.items() if k not in MODEL_SUPPLIED_DROP}
+    if "skill_mentions" in final:
+        final["skill_mentions"] = normalize_skill_mentions(data)
     final["fetched_at"] = exited_at.isoformat(timespec="seconds")
     final["provenance"] = {
         "run_id": run.get("id"),
