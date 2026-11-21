@@ -1,6 +1,6 @@
 # Job skill demand and interview prep — design
 
-_Status: proposed · local matching selected; design approval pending_
+_Status: approved by Roosevelt · [implementation plan](../plans/2026-11-21-job-skill-demand.md)_
 
 ## Intent
 
