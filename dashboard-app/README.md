@@ -80,6 +80,8 @@ Citations in the form `[file:symbol]` name the source boundary supporting a cont
 | POST | `/api/base-cv/export` | Re-exports one variant's PDF/DOCX. Requires the CSRF header. |
 | POST | `/api/base-cv/facts` | Stages typed facts and returns a token for the optional `cv-wording` run. Requires the CSRF header. |
 | GET | `/api/base-cv/wording/{run_id}` | Returns the validated suggested bullet or the reason it was rejected. |
+| GET | `/api/jobs/{job_id}/a2ui` | Returns `{"messages": [createSurface]}`: an A2UI v1.0 Basic-catalog card built from `workspace/agents/job-reader/outputs/<job id>.json` (no model). Posting text sits in the data model and is bound with `@path`; the card is validated with `a2ui-agent-sdk` before it is sent. 400 for an invalid id, 404 when no readable output exists. |
+| POST | `/api/jobs/a2ui` | Accepts one A2UI v1.0 renderer-to-agent message from a job card. `tailor_cv` starts the `cv-tailor` run and replies with `updateDataModel` on `/status`; `skip_job` replies with `deleteSurface` (nothing is saved). Rejects actions whose `surfaceId` and `context.jobId` disagree. Requires the CSRF header. |
 | GET | `/api/skills/catalog` | `api_skill_catalog()` returns provider/model availability and runner metadata. |
 | POST | `/api/skills/catalog/refresh` | `api_skill_catalog_refresh()` rebuilds the catalogue; unlike write/run endpoints, it does not check the CSRF header. |
 | POST | `/api/skills/run` | `api_skill_run(RunRequest)` admits `skill`, optional `model`, `effort`, `input`; returns a run record before background execution. |

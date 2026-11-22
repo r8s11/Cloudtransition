@@ -18,6 +18,7 @@ from core import config
 from core import workspace_content as wc
 from routes import base_cv, calendar, files, interviews, metrics, pages, tasks
 from routes import runs as run_routes
+from routes import job_cards
 
 
 def _load_env_file(path: Path, environ: dict[str, str] | None = None) -> None:
@@ -85,6 +86,7 @@ app.include_router(metrics.router)
 app.include_router(calendar.router)
 app.include_router(interviews.router)
 app.include_router(base_cv.router)
+app.include_router(job_cards.router)
 app.include_router(run_routes.router)
 app.include_router(files.router)
 app.include_router(tasks.router)

@@ -6,3 +6,6 @@ pyyaml>=6.0
 # Design-contract regression tests (tests/test_design_contracts.py)
 pytest>=8.0
 httpx2
+
+# A2UI v1.0 Job Reader cards (core/job_card.py, routes/job_cards.py); pinned: the protocol SDK is pre-1.0
+a2ui-agent-sdk==0.12.0
