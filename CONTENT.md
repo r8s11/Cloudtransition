@@ -20,6 +20,7 @@ Editable artifacts, drafts, prompts, reference material, and searchable image de
 | `resources/architecture-diagrams/` | Architecture diagrams | Explaining technical structure |
 | `resources/templates/` | Reusable source templates | Starting from an existing pattern |
 | `resources/guides/`, `resources/cheat-sheets/` | Guides and quick references | Looking up a procedure |
+| [Mitsubishi MHK2 RedLINK evidence](resources/guides/mhk2-redlink.md) | MRCH2 label, FCC findings, project and manual references, and encryption evidence limits | Checking which RedLINK claims apply to this controller |
 | `dashboard-app/static/` | Dashboard-owned icons and assets | Reusing existing product visuals |
 | `la chispa.avif`, `la chispa.avif.md` | Loose root flyer and searchable description, kept in place | Finding the original asset or its visible text |
 
