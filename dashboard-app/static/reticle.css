@@ -1,0 +1,88 @@
+/* Shared viewport origin for the dashboard and standalone viewers. */
+.neon-canvas {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background:
+		linear-gradient(90deg, transparent, rgba(106, 169, 255, 0.20), transparent) center / min(70vw, 760px) 1px no-repeat,
+		radial-gradient(circle closest-side, transparent 63%, rgba(106, 169, 255, 0.21) 64%, transparent 65%) center / min(76vw, 76vh) min(76vw, 76vh) no-repeat,
+		radial-gradient(ellipse at center, rgba(28, 68, 119, 0.28), var(--void) 75%);
+}
+.neon-canvas canvas {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100% !important;
+	height: 100% !important;
+	mix-blend-mode: screen;
+}
+/* TypeGPU polar under the Three.js mesh canvas. */
+.neon-canvas canvas.tgpu-atmosphere {
+	z-index: 0;
+}
+.neon-canvas canvas:not(.tgpu-atmosphere) {
+	z-index: 1;
+}
+body:has(#page-today):not(:has(#page-today.active)) .neon-canvas canvas {
+	opacity: 0.3;
+}
+.reticle-links {
+	position: fixed;
+	inset: 0;
+	z-index: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	fill: none;
+	stroke: var(--blue);
+	stroke-width: 1;
+	opacity: 0.46;
+}
+.reticle-core {
+	position: fixed;
+	top: 50%;
+	left: 50%;
+	z-index: -1;
+	width: 54px;
+	height: auto;
+	transform: translate(-50%, -50%);
+	fill: none;
+	pointer-events: none;
+	opacity: 0.35;
+}
+body.neon-stage:has(#page-today.active) .reticle-core {
+	z-index: 2;
+	width: clamp(136px, 19vh, 260px);
+}
+.neon-canvas:has(canvas) ~ .reticle-core .reticle-seed {
+	transform: rotate(31deg) scale(0.38);
+}
+.reticle-ignition {
+	display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.reticle-core {
+		transition: opacity 320ms var(--ease);
+	}
+	.reticle-ignition {
+		display: block;
+		position: fixed;
+		top: 50%;
+		left: 50%;
+		width: min(64vw, 680px);
+		height: 2px;
+		z-index: 2;
+		pointer-events: none;
+		background: linear-gradient(90deg, transparent, var(--ember) 44%, var(--ember-core) 50%, var(--ember) 56%, transparent);
+		animation: reticle-ignition 720ms var(--ease) both;
+	}
+}
+@keyframes reticle-ignition {
+	0% { opacity: 0; transform: translate(-50%, -50%) scaleX(0.04); }
+	24% { opacity: 0.85; }
+	100% { opacity: 0; transform: translate(-50%, -50%) scaleX(1); visibility: hidden; }
+}
+@media print {
+	.neon-canvas, .reticle-links, .reticle-core, .reticle-ignition { display: none; }
+}
