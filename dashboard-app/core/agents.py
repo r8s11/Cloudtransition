@@ -746,13 +746,16 @@ def finalize_reading(data: dict, run: dict, launched_at: datetime, exited_at: da
     return final
 
 
-def job_reader_event(run: dict, jid: str, url: str, data: dict | None, error: str | None) -> dict:
+def job_reader_event(
+    run: dict, jid: str, url: str, data: dict | None, error: str | None, *, source_type: str = "url"
+) -> dict:
     """The one memory event the runner records for a Job Reader run."""
     event = {
         "ts": datetime.now().astimezone().isoformat(timespec="seconds"),
         "event": "jd_read" if data else "jd_read_failed",
         "job_id": jid,
-        "source_url": url,
+        "source_url": url or None,
+        "source_type": source_type,
         "run_id": run.get("id"),
         "provider": run.get("provider"),
         "model": run.get("model"),

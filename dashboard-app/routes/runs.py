@@ -311,6 +311,7 @@ def _skill_catalog_payload() -> dict:
                 "options": cfg.get("options", cfg["kind"] == "claude"),
                 "input_label": cfg.get("input_label"),
                 "input_type": cfg.get("input_type", "url"),
+                "input_help": cfg.get("input_help"),
                 "providers": cfg.get("providers"),
                 "engine": runner_engine(cfg),
             }
@@ -372,6 +373,20 @@ class RunRequest(BaseModel):
     model: str | None = None
     effort: str | None = None
     input: str | None = None
+
+
+def _parse_job_reader_input(value: str) -> dict | None:
+    """Accept the legacy job-id/URL line or a bounded pasted description."""
+    if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79} https?://\S{1,2000}", value):
+        jid, url = value.split(" ", 1)
+        return {"job_id": jid, "url": url, "source_type": "url"}
+    match = re.fullmatch(r"([a-z0-9][a-z0-9-]{0,79})\n\n(.+)", value, re.DOTALL)
+    if not match:
+        return None
+    description = match.group(2).strip()
+    if len(description) < 100 or len(description) > 50_000 or "\x00" in description:
+        return None
+    return {"job_id": match.group(1), "url": "", "source_type": "pasted"}
 
 
 def _log_run(entry: dict) -> None:
@@ -814,7 +829,9 @@ def _finish_job_reading(run_id: str, job: dict, result: dict, launched_at: datet
         except OSError as exc:
             final, error = None, f"Could not publish the output: {exc}"
     _discard_staging(job)
-    event = forge_agents.job_reader_event(run, job["job_id"], job["url"], final, error)
+    event = forge_agents.job_reader_event(
+        run, job["job_id"], job["url"], final, error, source_type=job.get("source_type", "url")
+    )
     memory_error = _append_agent_event("job-reader", event)
     check = (
         f"Output published: workspace/agents/job-reader/outputs/{job['job_id']}.json"
@@ -986,6 +1003,7 @@ def api_skill_run(req: RunRequest, x_requested_with: str = Header(default="")):
             status_code=400,
         )
 
+    job_reading_input = None
     if cfg.get("input_label"):
         value = (req.input or "").strip()
         if not value and cfg.get("input_optional"):
@@ -994,6 +1012,14 @@ def api_skill_run(req: RunRequest, x_requested_with: str = Header(default="")):
             return JSONResponse(
                 {"error": f"{cfg['input_label']} is required"}, status_code=400
             )
+        elif cfg.get("post_run") == "job-reading":
+            job_reading_input = _parse_job_reader_input(value)
+            if not job_reading_input:
+                return JSONResponse(
+                    {"error": "Enter a job id and URL, or a job id, blank line, and pasted description (100–50000 characters)."},
+                    status_code=400,
+                )
+            req.input = value
         elif not re.match(cfg["input_pattern"], value):
             return JSONResponse(
                 {"error": f"Not a valid {cfg['input_label']}"}, status_code=400
@@ -1008,6 +1034,8 @@ def api_skill_run(req: RunRequest, x_requested_with: str = Header(default="")):
         run_spec, shown = _resolve_run(cfg, req, staging)
     except ValueError as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
+    if job_reading_input and job_reading_input["source_type"] == "pasted":
+        shown = "opencode run --standalone --agent job-reader [pasted job description]"
 
     # Agent cards: hash the definition OpenCode should load before anything runs.
     agent_id = cfg.get("agent") if cfg["kind"] == "opencode-agent" else None
@@ -1046,9 +1074,7 @@ def api_skill_run(req: RunRequest, x_requested_with: str = Header(default="")):
         )
         run_spec["verify_agent"] = {"agent": agent_id, "expected": definition, "policy": cfg.get("policy")}
         if cfg.get("post_run") == "job-reading":
-            # input_pattern already guarantees "<job id> <http(s) URL>".
-            jid, url = req.input.split(" ", 1)
-            run_spec["job_reading"] = {"job_id": jid, "url": url, "run_id": run_id}
+            run_spec["job_reading"] = {**job_reading_input, "run_id": run_id}
     with _RUNS_LOCK:
         # Check and reserve together: double-clicks must not start two processes,
         # and one agent runs one task at a time (its memory has one writer).
