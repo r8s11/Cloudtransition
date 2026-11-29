@@ -111,7 +111,7 @@ def test_scout_scan_is_single_flight(monkeypatch):
             "effort": "default",
         }
         first = client.post("/api/skills/run", headers=CSRF, json=body)
-        assert first.status_code == 200
+        assert first.status_code == 200, first.text
         second = client.post("/api/skills/run", headers=CSRF, json=body)
         assert second.status_code == 409
         runs = client.get("/api/skills/runs", headers=CSRF).json()["runs"]
@@ -166,11 +166,11 @@ def agent_home(tmp_path, monkeypatch):
     return path
 
 
-def _start_job_reader(monkeypatch, client, skill="job-reader"):
+def _start_job_reader(monkeypatch, client, skill="job-reader", input_value=JOB_INPUT):
     monkeypatch.setattr(run_routes, "_resolve_opencode_exe", lambda: "/fake/opencode")
     monkeypatch.setattr(run_routes, "_load_opencode_models", lambda: ([{"id": "opencode/beam-free", "efforts": ["default"]}], True, None))
     monkeypatch.setattr(run_routes, "_log_run", lambda entry: None)
-    body = {"skill": skill, "model": "opencode:opencode/beam-free", "effort": "default", "input": JOB_INPUT}
+    body = {"skill": skill, "model": "opencode:opencode/beam-free", "effort": "default", "input": input_value}
     return client.post("/api/skills/run", headers=CSRF, json=body)
 
 
@@ -370,9 +370,9 @@ def _stage(reader, text, name="acme-it.json"):
     (reader / "staging" / "r2" / name).write_text(text)
 
 
-def _finish(done=None):
+def _finish(done=None, job=JOB):
     done = done or {"status": "done", "exit_code": 0, "body": "agent said ok"}
-    return run_routes._finish_job_reading("r2", JOB, done, LAUNCHED, EXITED)
+    return run_routes._finish_job_reading("r2", job, done, LAUNCHED, EXITED)
 
 
 def _events(reader):
@@ -401,6 +401,20 @@ def test_staged_reading_is_published_with_runner_timestamps(reader_state):
     assert new["fetched_at"] == "2026-11-17T20:00:30-05:00"
     assert new["recorded_by"] == "dashboard" and new["definition_version"] == "abcd1234"
     assert (new["provider"], new["model"]) == ("opencode", "opencode/beam-free")
+
+
+def test_pasted_reading_publishes_and_records_source_without_a_url(reader_state):
+    job = {**JOB, "url": "", "source_type": "pasted"}
+    _stage(reader_state, json.dumps(_reading(source_url="")))
+
+    result = _finish(job=job)
+
+    assert result["status"] == "done"
+    published = json.loads((reader_state / "outputs" / "acme-it.json").read_text())
+    assert published["source_url"] == ""
+    (event,) = _events(reader_state)
+    assert event["event"] == "jd_read"
+    assert event["source_type"] == "pasted" and event["source_url"] is None
 
 
 def test_published_reading_still_feeds_the_interviews_tab(reader_state):
@@ -480,9 +494,40 @@ def test_job_reader_run_spec_carries_the_job_staging_and_policy(monkeypatch, age
     with TestClient(module.app) as client:
         assert _start_job_reader(monkeypatch, client).status_code == 200
     run_id, spec = started[0]
-    assert spec["job_reading"] == {"job_id": "acme-it-support", "url": "https://example.com/jobs/1", "run_id": run_id}
+    assert spec["job_reading"] == {"job_id": "acme-it-support", "url": "https://example.com/jobs/1", "source_type": "url", "run_id": run_id}
     assert f"workspace/agents/job-reader/staging/{run_id}/<job id>.json" in spec["argv"][-1]
     assert spec["verify_agent"]["policy"] is config.SKILL_RUNNERS["job-reader"]["policy"]
+
+
+def test_job_reader_catalog_exposes_multiline_input_help(monkeypatch):
+    monkeypatch.setattr(run_routes, "_fetch_skill_catalog", lambda: {})
+    reader = next(skill for skill in run_routes._skill_catalog_payload()["skills"] if skill["id"] == "job-reader")
+    assert reader["input_type"] == "textarea"
+    assert "blank line" in reader["input_help"]
+
+
+def test_job_reader_accepts_pasted_description_through_existing_gates(monkeypatch, agent_home):
+    text = "acme-it-support\n\n" + ("Responsibilities include supporting Windows devices. " * 4)
+    started = []
+    monkeypatch.setattr(run_routes, "_execute_run", lambda run_id, spec: started.append((run_id, spec)))
+    with TestClient(module.app) as client:
+        response = _start_job_reader(monkeypatch, client, input_value=text)
+    assert response.status_code == 200, response.text
+    run_id, spec = started[0]
+    assert spec["job_reading"] == {"job_id": "acme-it-support", "url": "", "source_type": "pasted", "run_id": run_id}
+    assert "Responsibilities include supporting Windows devices." in spec["argv"][-1]
+    assert text not in response.json()["run"].get("command", "")
+
+
+@pytest.mark.parametrize("value", [
+    "acme-it-support\n\nshort",
+    "bad/id\n\n" + ("description " * 30),
+    "acme-it-support\n\n" + ("x" * 50001),
+])
+def test_job_reader_rejects_invalid_pasted_description(monkeypatch, agent_home, value):
+    with TestClient(module.app) as client:
+        response = _start_job_reader(monkeypatch, client, input_value=value)
+    assert response.status_code == 400
 
 
 def test_launch_fails_cleanly_when_staging_cannot_be_created(monkeypatch, agent_home, tmp_path):

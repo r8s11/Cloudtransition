@@ -260,6 +260,19 @@ details.card:not([open]) > summary.card-title {
 	opacity: 1;
 }
 
+textarea.run-input {
+	min-height: 180px;
+	resize: vertical;
+	font: 13px/1.5 var(--mono);
+}
+
+.run-hint {
+	margin: 6px 0 0;
+	color: var(--text-muted);
+	font-size: 12px;
+	line-height: 1.5;
+}
+
 .run-input:focus-visible {
 	outline: 2px solid var(--gold);
 	outline-offset: 1px;
