@@ -1,6 +1,6 @@
 # Personal knowledge base
 
-Private local keyword search over eligible Claude Code sessions and read-only Gmail threads. Separate from `second-brain/brain.py`, which continues to index curated workspace documents. No vectors or embeddings.
+Private local keyword search over eligible Claude Code sessions, omp sessions and read-only Gmail threads. Separate from `second-brain/brain.py`, which continues to index curated workspace documents. No vectors or embeddings.
 
 ## Files
 
@@ -47,12 +47,17 @@ Schema 2 keeps exact row/item totals per source in `source_counts`, maintained b
 
 ```sh
 python3 "/Volumes/SANDISK USB/work/Cloudtransition/ingest_all.py" --source claude
+python3 "/Volumes/SANDISK USB/work/Cloudtransition/ingest_all.py" --source omp
 python3 "/Volumes/SANDISK USB/work/Cloudtransition/ingest_all.py"
 ```
 
-Default ingestion runs Claude and Gmail independently, stores complete sanitized raw chunks of at most 4,000 Python characters, and never implicitly spends money. Short items also receive a searchable short row. Long items stay pending until summary approval. Missing Gmail credentials give a nonzero partial-failure result while Claude can still succeed.
+Default ingestion runs Claude, omp and Gmail independently, stores complete sanitized raw chunks of at most 4,000 Python characters, and never implicitly spends money. Short items also receive a searchable short row. Long items stay pending until summary approval. Missing Gmail credentials give a nonzero partial-failure result while Claude can still succeed.
 
 Session originals are never edited. Per-file signatures avoid parsing unchanged sessions; changed sessions replace their own rows transactionally. Valid records survive a growing JSONL tail; deleted originals are retained in the archive. Parsing is one source item at a time, not the entire corpus in memory. Items too large for one model request remain complete raw evidence, pending a separately reviewed approach rather than silently truncated summaries.
+
+## omp sessions
+
+The `omp` source reads `~/.omp/agent/sessions` (override with `OMP_SESSIONS_DIR` or `--omp-root`): one item per top-level session JSONL, plus one per subagent transcript in a session subdirectory. Thinking, images and system notices are dropped; tool calls keep whitelisted fields and each tool result is bounded to 8,000 characters. Files are hashed in chunks, so a session is never loaded whole. Search with `--source omp`.
 
 ## Gmail setup — interactive, one step at a time
 

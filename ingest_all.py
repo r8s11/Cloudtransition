@@ -18,10 +18,10 @@ def timestamp():
 
 def run_all(conn, selected=None, *, runtime=RUNTIME):
     """Commit healthy sources even when another fails; log only safe counts/types."""
-    from connectors import ingest_claude, ingest_gmail
+    from connectors import ingest_claude, ingest_gmail, ingest_omp
     from kb_store import set_state
     selected = selected if selected is not None else {
-        "claude": ingest_claude, "gmail": ingest_gmail,
+        "claude": ingest_claude, "omp": ingest_omp, "gmail": ingest_gmail,
     }
     outcomes = {}
     with ingest_lock(Path(runtime)):
@@ -69,18 +69,21 @@ def run_all(conn, selected=None, *, runtime=RUNTIME):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, help="Explicit isolated database; default is workspace kb.sqlite")
-    parser.add_argument("--source", choices=["all", "claude", "gmail"], default="all")
+    parser.add_argument("--source", choices=["all", "claude", "omp", "gmail"], default="all")
     parser.add_argument("--claude-root", type=Path, help="Alternate local session directory")
+    parser.add_argument("--omp-root", type=Path, help="Alternate omp session directory")
     parser.add_argument("--runtime", type=Path, default=RUNTIME, help="Private operational directory")
     parser.add_argument("--gmail-login", action="store_true", help="Explicit interactive readonly OAuth setup; never used by the schedule")
     args = parser.parse_args(argv)
     if not ROOT.is_dir():
         parser.exit(1, "KB workspace unavailable; mount the USB volume\n")
     from kb_store import connect
-    from connectors import ingest_claude, ingest_gmail
+    from connectors import ingest_claude, ingest_gmail, ingest_omp
     functions = {}
     if args.source in {"all", "claude"}:
         functions["claude"] = lambda conn: ingest_claude(conn, root=args.claude_root)
+    if args.source in {"all", "omp"}:
+        functions["omp"] = lambda conn: ingest_omp(conn, root=args.omp_root)
     if args.gmail_login:
         from connectors import authorize_gmail_interactive
         try:

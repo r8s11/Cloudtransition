@@ -46,16 +46,16 @@ def ingest(source):
         kb_store.replace_rows(conn, source, 'item', [dict(kind='raw',ts='2026-11-04',title='fixture',content=source+' evidence',metadata={'path':'/synthetic'})])
         return {'processed':1}
     return call
-with patch.object(connectors,'ingest_claude',ingest('claude')), patch.object(connectors,'ingest_gmail',ingest('gmail')):
+with patch.object(connectors,'ingest_claude',ingest('claude')), patch.object(connectors,'ingest_omp',ingest('omp')), patch.object(connectors,'ingest_gmail',ingest('gmail')):
     sys.exit(ingest_all.main(['--db',str(folder/'kb.sqlite'),'--runtime',str(folder/'runtime')]))
 '''
         for _ in range(2):
             result = subprocess.run([sys.executable, "-c", program, str(self.root)], cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             logs = [json.loads(line) for line in result.stdout.splitlines()]
-            self.assertEqual({x["source"] for x in logs}, {"claude", "gmail"})
+            self.assertEqual({x["source"] for x in logs}, {"claude", "omp", "gmail"})
         with contextlib.closing(sqlite3.connect(self.root / "kb.sqlite")) as conn:
-            self.assertEqual(conn.execute("select count(*) from docs").fetchone()[0], 2)
+            self.assertEqual(conn.execute("select count(*) from docs").fetchone()[0], 3)
 
     def test_partial_connector_failure(self):
         import kb_store
