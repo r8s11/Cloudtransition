@@ -141,7 +141,7 @@ OpenCode's session database shows job-reader sessions only in this workspace and
 
 Outside this project the identical copy can only fetch pages. The workspace is an external directory there, and `* * deny` blocks it. `test_global_copy_matches_the_project_copy` fails if the two copies drift apart.
 
-**Per-run staging (Phase 2.2).** The agent cannot write `outputs/` at all. For each run:
+**Per-run staging (Phase 2.2).** The Job Reader card accepts either the existing `<job id> https://…` input or `<job id>`, a blank line, then pasted posting text (100–50,000 characters). The server validates both formats before launch; pasted text is treated as untrusted data and the prompt forbids fetching URLs from it. The run record stores a redacted command label rather than the pasted text. The model still receives the pasted text, so do not paste material you are not authorized to send to the configured provider. The agent cannot write `outputs/` at all. For each run:
 
 1. `api_skill_run` picks the run ID and puts the path `workspace/agents/job-reader/staging/<run id>/` into the prompt. The server creates that path; the user never supplies it.
 2. `_stage_job_reading()` creates that folder empty, just before launch. It works only under an existing `workspace/agents/job-reader/` and fails if the folder already exists.
@@ -155,7 +155,7 @@ One run per agent at a time means no other live run's staging folder exists whil
 2. Builds the published file with `finalize_reading()`. Any `fetched_at` or `provenance` the model wrote is dropped. `fetched_at` becomes the CLI exit time from the server clock; the fetch happened between launch and exit. A `provenance` block records the run ID, `launched_at`, `exited_at`, `published_at`, provider, model and definition version.
 3. Writes `outputs/<job id>.json` atomically (temp file, then `os.replace`) under `_FILE_WRITE_LOCK`. A rejected run never touches an existing published output.
 4. Deletes this run's staging folder only. Other files the agent staged are listed in the check and never published.
-5. Appends one event to `memory/log.jsonl`: `jd_read`, or `jd_read_failed` with the reason. The event carries the server-side `ts`, `fetched_at`, run ID, provider, model, definition version and `recorded_by: dashboard`. It adds a missing trailing newline first and never creates a missing memory folder.
+5. Appends one event to `memory/log.jsonl`: `jd_read`, or `jd_read_failed` with the reason. The event carries the server-side `ts`, `fetched_at`, run ID, provider, model, definition version, `source_type` (`url` or `pasted`) and `recorded_by: dashboard`; pasted input has a null `source_url`. It adds a missing trailing newline first and never creates a missing memory folder.
 6. Fails the run, with the reason in its output, when the staged file is missing or invalid, publishing fails or the event cannot be written.
 
 `memory/index.md` is not updated by dashboard runs. The log is the record. A Job Reader started some other way, such as by Forge, can now write only to `staging/`, so nothing it produces is published unless the dashboard runner finalizes it.

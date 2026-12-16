@@ -36,6 +36,7 @@
 	let providerModels = {};   // {claude: [...], codex: [...], opencode: [...], openrouter: [...]}
 	let providerAvailable = {}; // {claude: true, codex: true, ...}
 	let providerUnavailableReason = {};
+	let inputHelpIndex = 0;
 
 	/** Make an element with optional class and text. Text is always set via
 	 *  textContent, so no value can ever be parsed as markup. */
@@ -110,12 +111,18 @@
 		if (s.input_label) {
 			const field = el("label", "run-field");
 			field.appendChild(el("span", "run-field-label", s.input_label));
-			const input = el("input", "run-input");
-			input.type = s.input_type || "url";
-			// An example value, never a copy of the visible label.
-			input.placeholder = inputPlaceholder(s.input_label, input.type);
+			const input = el(s.input_type === "textarea" ? "textarea" : "input", "run-input");
+			if (input.tagName === "INPUT") input.type = s.input_type || "url";
+			if (input.tagName === "TEXTAREA") input.rows = 8;
+			input.placeholder = s.input_help || inputPlaceholder(s.input_label, input.type);
 			input.dataset.runInput = "";
 			field.appendChild(input);
+			if (s.input_help) {
+				const help = el("p", "run-hint", s.input_help);
+				help.id = `run-help-${s.id}-${++inputHelpIndex}`;
+				input.setAttribute("aria-describedby", help.id);
+				field.appendChild(help);
+			}
 			item.appendChild(field);
 		}
 		if (s.options) {
