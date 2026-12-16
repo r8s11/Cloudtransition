@@ -6,6 +6,20 @@ Command Center is a FastAPI application that renders workspace Markdown and YAML
 
 The browser handles tabs, task edits, interview preparation, runner controls, and telemetry rendering. The backend mediates workspace access, subprocess execution, and upstream HTTP requests. [routes/tasks.py:toggle_task] [routes/interviews.py:interview_text] [routes/runs.py:_execute_run] [routes/metrics.py:api_metrics]
 
+### Job skill demand
+
+**Interviews → Skill Gaps → Open role prep** shows evidence and practice prompts
+for that role. **Skills → Demand across postings** ranks possible learning gaps
+by distinct saved Job Reader outputs. Required and preferred counts stay separate;
+a rejection alone is not skill evidence.
+
+Job Reader queues a separate local run after publishing. Use **Run Skill Gaps** on
+Skills to refresh after editing the inventory or rebuilding the base CV. Tailoring
+does not wait for the analysis. From the workspace root, the equivalent local command is
+`dashboard-app/venv/bin/python dashboard-app/scripts/skill_gaps.py`.
+It updates `skills/job-skill-demand.generated.md` atomically and leaves the last
+good report in place on failure. Neither refresh uses a model or changes input files.
+
 ## Interface
 
 ### Local Interface & Invariants
@@ -58,6 +72,16 @@ Citations in the form `[file:symbol]` name the source boundary supporting a cont
 | POST | `/api/interviews/create` | `interview_create(InterviewCreateRequest)` adds an application; defaults to `new_lead`, `medium`. |
 | GET | `/api/career/work-search?start=YYYY-MM-DD` | Returns a seven-day report with completed activities, missing fields, and copy-ready text. Defaults to the current Monday; the user can choose any claim-week start. |
 | POST | `/api/career/work-search` | Upserts a completed activity by UUID in the tracker's `work_search_activities` section. Requires the CSRF header and a nonfuture activity date. |
+| GET | `/api/base-cv` | Returns `resume/master.md`'s content hash and parsed sections (`core/master_resume.parse`). |
+| GET | `/base-cv/sections` | Renders the Base CV sections fragment; sections the parser cannot read show a banner and no edit controls. |
+| POST | `/api/base-cv/save` | Applies one typed `edit` to master.md when `base_hash` still matches (409 otherwise), rebuilds `workspace/agents/cv-adapter/outputs/base-cv.json`, and returns per-variant `previews`. Requires the CSRF header. |
+| POST | `/api/base-cv/preview` | Recomputes one variant's proposal for a different `choice` (skills row). Requires the CSRF header. |
+| POST | `/api/base-cv/apply` | Writes the change to one ticked variant when its `variant_hash` still matches, then exports PDF/DOCX to `resume/YYYY-MM/`. Over two pages, or unmeasurable, returns `needs_confirmation` until `confirm_pages` is true. Requires the CSRF header. |
+| POST | `/api/base-cv/export` | Re-exports one variant's PDF/DOCX. Requires the CSRF header. |
+| POST | `/api/base-cv/facts` | Stages typed facts and returns a token for the optional `cv-wording` run. Requires the CSRF header. |
+| GET | `/api/base-cv/wording/{run_id}` | Returns the validated suggested bullet or the reason it was rejected. |
+| GET | `/api/jobs/{job_id}/a2ui` | Returns `{"messages": [createSurface]}`: an A2UI v1.0 Basic-catalog card built from `workspace/agents/job-reader/outputs/<job id>.json` (no model). Posting text sits in the data model and is bound with `@path`; the card is validated with `a2ui-agent-sdk` before it is sent. 400 for an invalid id, 404 when no readable output exists. |
+| POST | `/api/jobs/a2ui` | Accepts one A2UI v1.0 renderer-to-agent message from a job card. `tailor_cv` starts the `cv-tailor` run and replies with `updateDataModel` on `/status`; `skip_job` replies with `deleteSurface` (nothing is saved). Rejects actions whose `surfaceId` and `context.jobId` disagree. Requires the CSRF header. |
 | GET | `/api/skills/catalog` | `api_skill_catalog()` returns provider/model availability and runner metadata. |
 | POST | `/api/skills/catalog/refresh` | `api_skill_catalog_refresh()` rebuilds the catalogue; unlike write/run endpoints, it does not check the CSRF header. |
 | POST | `/api/skills/run` | `api_skill_run(RunRequest)` admits `skill`, optional `model`, `effort`, `input`; returns a run record before background execution. |

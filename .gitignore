@@ -19,3 +19,7 @@ Python/gsheets/*.json
 Python/gsheets/*
 Python/gsheets/*.json
 Python/gsheets/*.pickle
+
+# Local Skill Gaps output and process lock
+/skills/job-skill-demand.generated.md
+/skills/.job-skill-demand.lock

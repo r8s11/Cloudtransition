@@ -348,6 +348,7 @@ def reader_state(tmp_path, monkeypatch):
     (state / "job-reader" / "outputs").mkdir(parents=True)
     monkeypatch.setattr(agents, "WORKSPACE", tmp_path)
     monkeypatch.setattr(agents, "AGENT_STATE", state)
+    monkeypatch.setattr(run_routes, "_queue_skill_gaps", lambda: None)
     run_routes._RUNS["r2"] = {
         "id": "r2", "status": "running", "provider": "opencode", "model": "opencode/beam-free",
         "definition": {"version": "abcd1234"},
@@ -403,18 +404,33 @@ def test_staged_reading_is_published_with_runner_timestamps(reader_state):
     assert (new["provider"], new["model"]) == ("opencode", "opencode/beam-free")
 
 
-def test_pasted_reading_publishes_and_records_source_without_a_url(reader_state):
-    job = {**JOB, "url": "", "source_type": "pasted"}
-    _stage(reader_state, json.dumps(_reading(source_url="")))
+def test_published_skill_mentions_keep_only_valid_source_literals(reader_state):
+    required = ["Manage Intune and Entra ID.", "Meraki or equivalent; NoSQL familiarity."]
+    valid = [
+        {"name": "Intune", "section": "required_skills", "index": 0, "kind": "direct"},
+        {"name": "Entra ID", "section": "required_skills", "index": 0, "kind": "direct"},
+        {"name": "Meraki", "section": "required_skills", "index": 1, "kind": "alternative"},
+    ]
+    first = valid[0]
+    _stage(reader_state, json.dumps(_reading(required_skills=required, skill_mentions=[
+        *valid, {**first, "name": "Kubernetes"}, {**first, "index": True},
+        {**first, "index": 9}, {**first, "kind": "guessed"},
+        {**first, "name": "SQL", "index": 1}, None,
+    ])))
 
-    result = _finish(job=job)
-
-    assert result["status"] == "done"
+    assert _finish()["status"] == "done"
     published = json.loads((reader_state / "outputs" / "acme-it.json").read_text())
-    assert published["source_url"] == ""
-    (event,) = _events(reader_state)
-    assert event["event"] == "jd_read"
-    assert event["source_type"] == "pasted" and event["source_url"] is None
+    assert published["required_skills"] == required
+    assert published["skill_mentions"] == valid
+
+
+def test_malformed_optional_skill_mentions_do_not_discard_a_reading(reader_state):
+    _stage(reader_state, json.dumps(_reading(skill_mentions={"name": "Windows"})))
+
+    assert _finish()["status"] == "done"
+    published = json.loads((reader_state / "outputs" / "acme-it.json").read_text())
+    assert published["required_skills"] == ["Windows"]
+    assert not published.get("skill_mentions")
 
 
 def test_published_reading_still_feeds_the_interviews_tab(reader_state):

@@ -57,6 +57,14 @@
         <button class="action-btn action-btn-ghost" type="button" data-agent-fill="job-reader" data-agent-input="{{ a.agent.reader_input }}" aria-label="Read posting for {{ a.company }} with Job Reader">Read posting</button>
         {% endif %}
       </li>
+      <li class="iv-step">
+        <span class="iv-step-name">Skill Gaps</span>
+        <span class="iv-step-state">{% if a.agent.reading %}Advisory · does not block tailoring{% else %}After the posting is read{% endif %}</span>
+        {% if a.agent.job_id %}
+        <a class="action-btn action-btn-ghost" href="/?skill_job={{ a.agent.job_id|urlencode }}#skills"
+           aria-label="Open role prep for {{ a.company }} · {{ a.role }}">Open role prep</a>
+        {% endif %}
+      </li>
       <li class="iv-step" data-state="{% if a.agent.tailored %}done{% elif a.agent.reading %}ready{% else %}blocked{% endif %}">
         <span class="iv-step-name">Tailor CV</span>
         <span class="iv-step-state">{% if a.agent.tailored %}Tailored{% elif a.agent.reading %}Ready{% else %}After the posting is read{% endif %}</span>

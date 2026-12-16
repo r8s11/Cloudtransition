@@ -1,4 +1,4 @@
-"""Source connectors for the personal knowledge base: Claude Code sessions and Gmail.
+"""Source connectors for the personal knowledge base: Claude Code, omp and Gmail.
 
 Design rules (see docs/plans/personal-knowledge-base/):
 - Everything is sanitized (secret masking) BEFORE it is hashed, chunked or stored.
@@ -44,6 +44,7 @@ from kb_privacy import (
 )
 
 SOURCE_CLAUDE = "claude"
+SOURCE_OMP = "omp"
 SOURCE_GMAIL = "gmail"
 CHUNK_SIZE = 4000
 SHORT_LIMIT = CHUNK_SIZE
@@ -59,6 +60,7 @@ GMAIL_UNITS_PER_SECOND = 80.0  # 4,800/min, below Google's 6,000/user/min.
 GMAIL_LOGIN_HINT = "Run the interactive Gmail login once (ingest_all.py --gmail-login); scheduled runs never open a browser."
 
 MAX_WARNINGS = 20
+OMP_RESULT_LIMIT = 8000  # per tool result; omp sessions are far larger than Claude's
 
 
 # --------------------------------------------------------------------------------------
@@ -634,6 +636,299 @@ def ingest_claude(conn, root: str | os.PathLike[str] | None = None, *, exclude_p
     _finish_ok(conn, SOURCE_CLAUDE, now_iso, counts)
     return counts
 
+
+
+# --------------------------------------------------------------------------------------
+# omp sessions
+# --------------------------------------------------------------------------------------
+
+
+def default_omp_root() -> Path:
+    override = os.environ.get("OMP_SESSIONS_DIR")
+    return Path(override).expanduser() if override else Path.home() / ".omp" / "agent" / "sessions"
+
+
+def read_stable_stream(path: Path, attempts: int = 3) -> dict[str, Any]:
+    """Like read_stable, but hashes in chunks so a large omp session is never held in memory."""
+    last = None
+    for _ in range(attempts):
+        before = path.stat()
+        digest = hashlib.sha256()
+        size = 0
+        with open(path, "rb") as handle:
+            for block in iter(lambda: handle.read(1 << 20), b""):
+                digest.update(block)
+                size += len(block)
+        after = path.stat()
+        if before.st_size == after.st_size and before.st_mtime_ns == after.st_mtime_ns and size == after.st_size:
+            return {"size": size, "mtime_ns": after.st_mtime_ns, "sha256": digest.hexdigest()}
+        last = after
+    raise SourceChangedError("source file kept changing while being read; will retry on the next run")
+
+
+def parse_omp_session(path: Path) -> dict[str, Any]:
+    """Extract sanitized-later conversation text from one omp session JSONL.
+
+    Keeps user/assistant text, whitelisted tool-call fields and bounded tool outcomes.
+    Drops thinking, images, system notices (`custom_message`) and records holding private keys.
+    Malformed lines and an unfinished trailing line are tolerated."""
+    result: dict[str, Any] = {
+        "records": 0, "messages": 0, "malformed": 0, "incomplete_tail": False, "secret_records": 0,
+        "warnings": [], "session_id": None, "cwd": None, "summary": None, "first_user": None,
+    }
+    pieces: list[str] = []
+    stamps: list[str] = []
+    tools: dict[str, dict[str, Any]] = {}
+    seen: set[str] = set()
+
+    def warn(message: str) -> None:
+        if len(result["warnings"]) < MAX_WARNINGS:
+            result["warnings"].append(message)
+
+    def add(piece: str | None) -> None:
+        if piece is None:
+            return
+        if contains_private_key(piece):
+            result["secret_records"] += 1
+            return
+        pieces.append(piece)
+        result["messages"] += 1
+
+    with open(path, "r", encoding="utf-8", errors="replace") as handle:
+        for index, raw in enumerate(handle):
+            line = raw.strip()
+            if not line:
+                continue
+            try:
+                record = json.loads(line)
+            except ValueError:
+                if not raw.endswith("\n"):
+                    result["incomplete_tail"] = True
+                else:
+                    result["malformed"] += 1
+                    warn(f"line {index + 1}: malformed JSON record skipped")
+                continue
+            if not isinstance(record, dict):
+                result["malformed"] += 1
+                warn(f"line {index + 1}: unexpected JSON value skipped")
+                continue
+            result["records"] += 1
+            rid = record.get("id")
+            if isinstance(rid, str):
+                key = f"{record.get('type')}:{rid}"
+                if key in seen:
+                    continue
+                seen.add(key)
+            stamp = to_iso(record.get("timestamp"))
+            if stamp:
+                stamps.append(stamp)
+            kind = record.get("type")
+            if kind == "session":
+                if isinstance(record.get("sessionId"), str) and not result["session_id"]:
+                    result["session_id"] = record["sessionId"]
+                if isinstance(record.get("cwd"), str) and not result["cwd"]:
+                    result["cwd"] = record["cwd"]
+                if isinstance(record.get("title"), str) and not result["summary"]:
+                    result["summary"] = record["title"]
+                continue
+            if kind in ("title", "title_change"):
+                if isinstance(record.get("title"), str) and not result["summary"]:
+                    result["summary"] = record["title"]
+                continue
+            message = record.get("message")
+            if not isinstance(message, dict):
+                continue
+            role = message.get("role") if isinstance(message.get("role"), str) else kind
+            if role == "toolResult":
+                info = tools.get(message.get("toolCallId")) if isinstance(message.get("toolCallId"), str) else None
+                if info and info["secret"]:
+                    result["secret_records"] += 1
+                    continue
+                body = _result_text(message.get("content")).strip()
+                if not body:
+                    continue
+                if len(body) > OMP_RESULT_LIMIT:
+                    body = body[:OMP_RESULT_LIMIT] + f"\n… (+{len(body) - OMP_RESULT_LIMIT} chars)"
+                name = info["name"] if info else message.get("toolName")
+                add(f"[tool result{' ' + str(name) if name else ''}] {body}")
+                continue
+            if role not in ("user", "assistant"):
+                continue
+            content = message.get("content")
+            if isinstance(content, str):
+                if content.strip():
+                    if role == "user" and not result["first_user"]:
+                        result["first_user"] = content.strip()
+                    add(f"[{role}] {content.strip()}")
+                continue
+            if not isinstance(content, list):
+                continue
+            for block in content:
+                if not isinstance(block, dict):
+                    continue
+                btype = block.get("type")
+                if btype == "text" and isinstance(block.get("text"), str) and block["text"].strip():
+                    if role == "user" and not result["first_user"]:
+                        result["first_user"] = block["text"].strip()
+                    add(f"[{role}] {block['text'].strip()}")
+                elif btype == "toolCall":
+                    name = str(block.get("name") or "tool")
+                    line_text, secret = _tool_lines(name, block.get("arguments"))
+                    if isinstance(block.get("id"), str):
+                        tools[block["id"]] = {"name": name, "secret": secret}
+                    if secret:
+                        result["secret_records"] += 1
+                    else:
+                        add(line_text)
+    result["text"] = "\n\n".join(pieces)
+    result["first_ts"] = min(stamps) if stamps else None
+    result["last_ts"] = max(stamps) if stamps else None
+    return result
+
+
+def ingest_omp(conn, root: str | os.PathLike[str] | None = None, *, exclude_patterns: Iterable[str] | None = None) -> dict[str, Any]:
+    """Ingest omp session JSONL files under `root` (default ~/.omp/agent/sessions).
+
+    Top-level files are sessions; files in a session subdirectory are subagent transcripts.
+    Read-only on sources; memory is bounded by one line at a time."""
+    started = utcnow()
+    now_iso = to_iso(started)
+    base = Path(root).expanduser() if root else default_omp_root()
+    if not base.is_dir():
+        message = "omp sessions directory is not available"
+        _finish_error(conn, SOURCE_OMP, now_iso, SourceUnavailableError.category, message, {})
+        raise SourceUnavailableError(message)
+
+    patterns = load_exclusion_patterns(exclude_patterns)
+    fingerprint = STORE_VERSION + ":" + exclusion_fingerprint(patterns)
+    force = kb_store.get_state(conn, SOURCE_OMP, "exclusion_fingerprint", None) != fingerprint
+    known: dict[str, dict[str, Any]] = dict(kb_store.get_state(conn, SOURCE_OMP, "files", None) or {})
+    counts: dict[str, Any] = {
+        "files": 0, "parsed": 0, "unchanged_files": 0, "new": 0, "updated": 0, "unchanged_items": 0,
+        "empty": 0, "excluded": 0, "pending_summaries": 0, "malformed_records": 0, "incomplete_tails": 0,
+        "secret_records": 0, "missing_sources": 0, "errors": 0, "unstable": 0, "warnings": [],
+    }
+    skipped_add: dict[str, str] = {}
+    seen: set[str] = set()
+    failures: list[str] = []
+
+    def warn(message: str) -> None:
+        if len(counts["warnings"]) < MAX_WARNINGS:
+            counts["warnings"].append(redact(message))
+
+    for path in sorted(base.rglob("*.jsonl")):
+        if path.is_symlink() or not path.is_file():
+            continue
+        rel = path.relative_to(base).as_posix()
+        source_id = rel[: -len(".jsonl")]
+        seen.add(rel)
+        counts["files"] += 1
+        prior = known.get(rel) or {}
+        hid = _hid(rel)
+
+        def exclude(reason: str, signature: dict[str, Any] | None = None) -> None:
+            counts["excluded"] += 1
+            skipped_add[hid] = reason
+            if prior.get("status") == "ingested" or stored_hash(conn, SOURCE_OMP, source_id):
+                purge_item(conn, SOURCE_OMP, source_id)
+            entry = {"status": "excluded", "source_id": source_id}
+            if signature:
+                entry.update(signature)
+            known[rel] = entry
+
+        try:
+            if is_excluded_path(rel, patterns):
+                exclude("excluded_path")
+                continue
+            signature = read_stable_stream(path)
+            if (
+                not force
+                and prior.get("sha256") == signature["sha256"]
+                and prior.get("size") == signature["size"]
+                and prior.get("status") in ("ingested", "excluded", "empty")
+            ):
+                counts["unchanged_files"] += 1
+                known[rel] = {**prior, "mtime_ns": signature["mtime_ns"]}
+                continue
+            parsed = parse_omp_session(path)
+            counts["parsed"] += 1
+            counts["malformed_records"] += parsed["malformed"]
+            counts["incomplete_tails"] += 1 if parsed["incomplete_tail"] else 0
+            counts["secret_records"] += parsed["secret_records"]
+            for w in parsed["warnings"]:
+                warn(f"{hid}: {w}")
+            if is_excluded_path(parsed["cwd"], patterns):
+                exclude("excluded_cwd", signature)
+                continue
+            mtime_iso = to_iso(datetime.fromtimestamp(signature["mtime_ns"] / 1e9, tz=timezone.utc))
+            last_ts = parsed["last_ts"] or mtime_iso
+            parts = rel.split("/")
+            first_line = (parsed["first_user"] or "").strip().splitlines()
+            title = parsed["summary"] or (first_line[0][:100] if first_line else "") or f"omp session {parts[-1][:-6]}"
+            metadata = {
+                "path": str(path),
+                "pointer": str(path),
+                "relative_path": rel,
+                "project": parts[0],
+                "session_id": parsed["session_id"] or parts[-1][:-6],
+                "subagent": len(parts) > 2,
+                "first_ts": parsed["first_ts"] or mtime_iso,
+                "last_ts": last_ts,
+                "ts_source": "records" if parsed["last_ts"] else "file_mtime",
+                "message_count": parsed["messages"],
+                "malformed_records": parsed["malformed"],
+                "incomplete_tail": parsed["incomplete_tail"],
+                "original": "available",
+            }
+            outcome = store_item(conn, SOURCE_OMP, source_id, last_ts, title, parsed["text"], metadata)
+            del parsed
+            status = outcome["status"]
+            if status == "empty":
+                counts["empty"] += 1
+                known[rel] = {"status": "empty", "source_id": source_id, **signature}
+                continue
+            if status == "unchanged":
+                counts["unchanged_items"] += 1
+            else:
+                counts[status] += 1
+            if outcome["pending"]:
+                counts["pending_summaries"] += 1
+            known[rel] = {"status": "ingested", "source_id": source_id, **signature}
+        except SourceChangedError as exc:
+            counts["unstable"] += 1
+            counts["errors"] += 1
+            failures.append(f"{hid}: {safe_error(exc)}")
+        except Exception as exc:
+            counts["errors"] += 1
+            failures.append(f"{hid}: {safe_error(exc)}")
+
+    for rel, entry in list(known.items()):
+        if rel in seen or entry.get("status") != "ingested":
+            continue
+        source_id = entry.get("source_id") or rel[: -len(".jsonl")]
+
+        def mark(row: dict[str, Any], when=now_iso) -> None:
+            row["metadata"]["original"] = "missing"
+            row["metadata"]["original_missing_since"] = row["metadata"].get("original_missing_since") or when
+
+        try:
+            rewrite_item(conn, SOURCE_OMP, source_id, mark)
+            known[rel] = {**entry, "status": "missing"}
+            counts["missing_sources"] += 1
+        except Exception as exc:
+            counts["errors"] += 1
+            failures.append(f"{_hid(rel)}: {safe_error(exc)}")
+
+    kb_store.set_state(conn, SOURCE_OMP, "files", known)
+    kb_store.set_state(conn, SOURCE_OMP, "exclusion_fingerprint", fingerprint)
+    _merge_skipped(conn, SOURCE_OMP, skipped_add)
+    if failures:
+        counts["failures"] = failures[:MAX_WARNINGS]
+        message = f"{len(failures)} session file(s) failed: " + "; ".join(failures[:3])
+        _finish_error(conn, SOURCE_OMP, now_iso, "partial", message, counts)
+        raise ConnectorError(redact(message), category="partial", counts=counts)
+    _finish_ok(conn, SOURCE_OMP, now_iso, counts)
+    return counts
 
 # --------------------------------------------------------------------------------------
 # Gmail

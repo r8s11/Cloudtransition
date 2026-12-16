@@ -93,7 +93,7 @@ def test_scout_leads_skip_tracked_and_malformed_jobs():
     assert len(agents.scout_leads(many, set())) == agents.MAX_LEADS
 
 
-@pytest.mark.parametrize("skill,agent", [("job-reader", "job-reader"), ("cv-base", "cv-adapter"), ("cv-tailor", "cv-adapter")])
+@pytest.mark.parametrize("skill,agent", [("job-reader", "job-reader"), ("cv-tailor", "cv-adapter")])
 def test_agent_runners_are_opencode_only(skill, agent):
     cfg = config.SKILL_RUNNERS[skill]
     assert (cfg["kind"], cfg["agent"], cfg["providers"]) == ("opencode-agent", agent, ["opencode"])

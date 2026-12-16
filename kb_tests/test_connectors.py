@@ -1189,7 +1189,7 @@ class SessionEdgeCases(Base):
 
 class LargeItems(Base):
     def test_large_items_and_changed_reads(self):
-        self.assertIn("one source file", connectors.__doc__)  # documented bounded-memory strategy
+        self.assertIn("Memory use is bounded", connectors.__doc__)  # documented bounded-memory strategy
         body = ("é世界😀 pomodoro " * 2000)[:20000].strip()
         self.long_session("-p-a/huge", body)
         counts = self.ingest_claude()
@@ -1253,6 +1253,123 @@ class LargeItems(Base):
         self.assertIn("appended while reading 1", self.rows("claude", "short", "-p-a/changing")[0]["content"])
         self.assertEqual(self.state("claude", "last_error"), {})
 
+
+
+# ------------------------------------------------------------------ omp fixtures
+
+
+def omp_session(cwd="/work/public", sid="s1", title="Omp session"):
+    return {"type": "session", "version": 3, "id": sid, "timestamp": "2026-11-04T12:00:00Z",
+            "cwd": cwd, "title": title, "titleSource": "auto"}
+
+
+def omp_user(content, sec=0, sid="s1"):
+    return {"type": "message", "id": f"u{sec}", "timestamp": f"2026-11-04T12:00:{sec:02d}Z",
+            "message": {"role": "user", "content": [{"type": "text", "text": content}]}}
+
+
+def omp_assistant(blocks, sec=1, sid="s1"):
+    if isinstance(blocks, str):
+        blocks = [{"type": "text", "text": blocks}]
+    return {"type": "message", "id": f"a{sec}", "timestamp": f"2026-11-04T12:00:{sec:02d}Z",
+            "message": {"role": "assistant", "content": blocks}}
+
+
+def omp_tool_call(tid, name, **arguments):
+    return {"type": "toolCall", "id": tid, "name": name, "arguments": arguments}
+
+
+def omp_tool_result(tid, text, name="Bash"):
+    return {"type": "message", "id": f"r{tid}", "timestamp": "2026-11-04T12:00:03Z",
+            "message": {"role": "toolResult", "toolCallId": tid, "toolName": name,
+                        "content": [{"type": "text", "text": text}]}}
+
+
+class OmpIncremental(Base):
+    def setUp(self):
+        super().setUp()
+        self.omp = self.dir / "omp"
+        self.omp.mkdir()
+
+    def ingest_omp(self, **kw):
+        return connectors.ingest_omp(self.conn, self.omp, **kw)
+
+    def test_omp_incremental_ingest(self):
+        write_jsonl(self.omp / "-p-projA/s1.jsonl", [
+            omp_session(), omp_user("Ünïcode 世界: how do I render the reel?", 0),
+            omp_assistant([{"type": "text", "text": "Run node render.mjs"},
+                           omp_tool_call("t1", "Bash", command="node render.mjs")], 1),
+            omp_tool_result("t1", "Rendered 1080x1920"),
+            {"type": "message", "id": "th1", "message": {"role": "assistant", "content": [
+                {"type": "thinking", "thinking": "thinkingcanary secret plan"}]}},
+            {"type": "custom_message", "customType": "tool-command-mount-notice", "content": "noticecanary"},
+        ])
+        write_jsonl(self.omp / "-p-projA/s1/Scout.jsonl",
+                    [omp_session(sid="s1-scout"), omp_user("scout explores render", 0, sid="s1-scout")])
+        long_body = ("Ünïcode 世界 reel render " * 400).strip()
+        write_jsonl(self.omp / "-p-projB/long.jsonl", [omp_session(sid="long"), omp_user(long_body, 0, sid="long")])
+        before = tree_hashes(self.omp)
+
+        counts = self.ingest_omp()
+        self.assertEqual((counts["new"], counts["updated"], counts["errors"]), (3, 0, 0), counts)
+        self.assertEqual(counts["pending_summaries"], 1)
+        self.assertEqual(tree_hashes(self.omp), before, "ingest must never write to source files")
+
+        short = self.rows("omp", "short", "-p-projA/s1")[0]
+        self.assertEqual(self.raw_text("omp", "-p-projA/s1"), short["content"])
+        for needle in ("Ünïcode", "[user]", "[assistant] Run node render.mjs",
+                       "[tool Bash] command: node render.mjs", "[tool result Bash] Rendered 1080x1920"):
+            self.assertIn(needle, short["content"])
+        self.assertNotIn("thinkingcanary", short["content"])
+        self.assertNotIn("noticecanary", short["content"])
+        self.assertTrue(self.meta(self.rows("omp", "raw", "-p-projA/s1/Scout")[0])["subagent"])
+        self.assertFalse(self.meta(self.rows("omp", "short", "-p-projA/s1")[0])["subagent"])
+        self.assertEqual(self.meta(short)["session_id"], "s1")
+        self.assertEqual(short["ts"], "2026-11-04T12:00:03Z")
+        self.assertIn("short", self.fts_kinds("Rendered"))
+
+        self.assertEqual(self.raw_text("omp", "-p-projB/long"), "[user] " + long_body)
+        chunks = self.rows("omp", "raw", "-p-projB/long")
+        self.assertEqual([len(c["content"]) for c in chunks][:-1], [4000] * (len(chunks) - 1))
+        self.assertTrue(all(self.meta(c)["summary_status"] == "pending" for c in chunks))
+
+        snapshot = self.ids_by_item()
+        with mock.patch.object(connectors, "parse_omp_session", side_effect=AssertionError("re-parsed")):
+            again = self.ingest_omp()
+        self.assertEqual((again["parsed"], again["unchanged_files"], again["new"]), (0, 3, 0))
+        self.assertEqual(self.ids_by_item(), snapshot)
+
+        append_jsonl(self.omp / "-p-projA/s1.jsonl", [omp_user("Follow-up: which ratio?", 10)])
+        grown = self.ingest_omp()
+        self.assertEqual((grown["parsed"], grown["updated"], grown["unchanged_files"]), (1, 1, 2), grown)
+        self.assertIn("which ratio", self.rows("omp", "short", "-p-projA/s1")[0]["content"])
+        self.assertEqual(self.state("omp", "last_error"), {})
+
+    def test_omp_tool_result_is_bounded_and_secrets_dropped(self):
+        write_jsonl(self.omp / "-p-projC/s.jsonl", [
+            omp_session(sid="s"),
+            omp_assistant([omp_tool_call("t1", "Bash", command="cat .env")], 1),
+            omp_tool_result("t1", "tokencanary must not be stored"),
+            omp_assistant([omp_tool_call("t2", "Read", path="/work/public/notes.md")], 2),
+            omp_tool_result("t2", "x" * (connectors.OMP_RESULT_LIMIT + 500), name="Read"),
+        ])
+        counts = self.ingest_omp()
+        self.assertEqual(counts["new"], 1, counts)
+        text = self.raw_text("omp", "-p-projC/s")
+        self.assertNotIn("tokencanary", text)
+        self.assertIn("chars)", text)
+        self.assertNotIn("x" * (connectors.OMP_RESULT_LIMIT + 1), text)
+
+    def test_omp_unavailable_and_malformed_tail(self):
+        with self.assertRaises(connectors.SourceUnavailableError):
+            connectors.ingest_omp(self.conn, self.dir / "missing")
+        path = self.omp / "-p-projD/s.jsonl"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps(omp_session(sid="s")) + "\n"
+                        + json.dumps(omp_user("hi", 0, sid="s")) + "\n" + '{"type":"message"',
+                        encoding="utf-8")
+        counts = self.ingest_omp()
+        self.assertEqual((counts["new"], counts["incomplete_tails"], counts["errors"]), (1, 1, 0), counts)
 
 if __name__ == "__main__":
     unittest.main()

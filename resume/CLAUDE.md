@@ -43,6 +43,10 @@ When iterating on a variant within the same month, append `-v2`, `-v3`, etc. (e.
 - `github-profile-readme.md` — GitHub profile README draft
 - `jobrequierements.txt` — Job postings being actively targeted or considered (used for resume tailoring)
 
+## Editing master.md from the dashboard
+
+The dashboard's **Base CV** tab edits `master.md` one typed change at a time (skills, roles, bullets, certifications, projects), rebuilds CV Adapter's `base-cv.json`, then previews the change for each standard variant (`it-support-tech`, `service-desk`, `systems-infra`, `devops-cloud`). Only ticked variants change; each is re-exported and its page count shown. Keep `master.md` in the layout the parser reads — a section it cannot read is shown read-only with the offending line. Military service is edited here by hand.
+
 ## Resume Editing Conventions
 
 When editing resumes, follow these patterns already established across all variants:

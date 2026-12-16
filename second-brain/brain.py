@@ -135,6 +135,7 @@ ROOT_EXCLUDED_FILES = {
     "product.md": "agent_design_context",
     "docs/plans/2026-10-28-second-brain-arms.md": "implementation_plan",
     "docs/plans/2026-11-09-second-brain-improvements.md": "implementation_plan",
+    "skills/job-skill-demand.generated.md": "generated_skill_demand",
     MEMORY_INDEX_NAME: "generated_memory_index",
 }
 SECRET_NAME_RE = re.compile(
