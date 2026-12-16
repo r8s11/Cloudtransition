@@ -1,6 +1,6 @@
 **Roosevelt Segura**
 
-Bronx, NY | 978-444-0922 | mail@roosevelt.info | www.chinola.app | www.github.com/r8s11 | www.linkedin.com/in/rooseveltbsegura
+Brooklyn, NY 11210 | 978-397-2353 | Roosevelt.bseg@gmail.com | www.chinola.app | www.github.com/r8s11 | www.linkedin.com/in/rooseveltbsegura
 
 **Open to: 100% Remote (U.S.-based)** | Cross-time-zone collaboration with teammates in India & Europe
 
@@ -58,7 +58,7 @@ IT Technician (L2/L3) with 10+ years of combined IT experience supporting distri
 **IT Specialist** — Ventus Therapeutics, Waltham, MA _Jul 2022 – Jun 2023_
 
 - **Co-managed the Microsoft 365 tenant for 100+ users — provisioning, licensing, security policies, and compliance configuration**
-- **Built Jira Service Management from the ground up, formalizing IT support workflows, SLAs, and request catalogs where no system existed**
+- **Built Jira Service Management from the ground up, formalizing service workflows, SLAs, and request catalogs where no system existed**
 - Led IT infrastructure setup during office relocation — zero unplanned downtime
 - Supported a mixed Windows / macOS endpoint fleet, including imaging, configuration, and lifecycle management
 

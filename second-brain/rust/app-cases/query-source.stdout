@@ -1,0 +1,39 @@
+{
+  "status": "ok",
+  "question": "how long do salsa peppers ferment",
+  "evidence": [
+    {
+      "path": "projects/salsa/README.md",
+      "start_line": 1,
+      "end_line": 5,
+      "text": "# Salsa\n\n> A small hot-sauce project.\n\nSalsa ferments peppers for two weeks before blending with vinegar and salt. Salsa ferments peppers for two weeks before blending with vinegar and salt. Salsa ferments peppers for two weeks before blending with vinegar and salt. Salsa ferments peppers for two weeks before blending with vinegar and salt."
+    }
+  ],
+  "files_opened": 1,
+  [..],
+  "keywords": [
+    "salsa",
+    "pepp",
+    "ferment"
+  ],
+  "source": {
+    "path": "projects/salsa/README.md",
+    "title": "Salsa",
+    "kind": "source",
+    "area": "code",
+    "score": 9.609
+  },
+  "pointer": null,
+  "candidates": [
+    {
+      "path": "projects/salsa/README.md",
+      "score": 9.609
+    }
+  ],
+  "opened": [
+    "projects/salsa/README.md"
+  ],
+  "bytes_opened": 381,
+  "redactions": 0,
+  "intent": "duration"
+}

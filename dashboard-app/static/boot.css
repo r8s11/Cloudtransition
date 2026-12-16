@@ -1,0 +1,209 @@
+/* Boot screen on every page load (templates/index.html, static/boot.js).
+   Pure CSS so it paints before any script: the ember line ignites, the
+   titanium rings draw in, the wordmark resolves, then the plate lifts away
+   once the page is ready. Everything lands inside the ~800ms minimum hold.
+   Reduced motion gets a still plate and a short fade. */
+
+.boot {
+	position: fixed;
+	inset: 0;
+	z-index: 1000;
+	display: grid;
+	place-items: center;
+	background: radial-gradient(ellipse at center, #0b1a30 0%, var(--void) 62%);
+	color: var(--ink-strong);
+	overflow: hidden;
+	cursor: pointer;
+}
+body > .boot {
+	position: fixed;
+}
+
+.boot-stage {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: min(78vmin, 640px);
+	aspect-ratio: 1;
+}
+
+.boot-rings {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	fill: none;
+}
+.boot-rings circle,
+.boot-rings ellipse {
+	stroke-linecap: round;
+}
+.boot-ring-outer {
+	stroke: var(--blue);
+	stroke-opacity: 0.55;
+	stroke-width: 0.6;
+}
+.boot-ring-ticks {
+	stroke: #b4d7e9;
+	stroke-opacity: 0.6;
+	stroke-width: 2.4;
+}
+.boot-ring-orbit {
+	stroke: url(#boot-titanium);
+	stroke-width: 1.6;
+}
+.boot-core {
+	fill: url(#boot-chamber);
+}
+
+.boot-line {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: min(92vw, 980px);
+	height: 2px;
+	background: linear-gradient(90deg, transparent, var(--ember) 42%, var(--ember-hot) 50%, var(--ember) 58%, transparent);
+	transform: translate(-50%, -50%);
+	filter: drop-shadow(0 0 10px var(--ember));
+}
+
+.boot-type {
+	position: absolute;
+	left: 50%;
+	bottom: -8%;
+	transform: translateX(-50%);
+	display: grid;
+	justify-items: center;
+	gap: 10px;
+	white-space: nowrap;
+	text-align: center;
+}
+.boot-word {
+	font-family: var(--sans);
+	font-size: clamp(22px, 3.4vmin, 34px);
+	font-weight: 600;
+	letter-spacing: 0.32em;
+	text-transform: uppercase;
+	color: var(--ink-strong);
+	padding-left: 0.32em; /* balance the trailing letter-spacing */
+}
+.boot-status {
+	font-family: var(--mono);
+	font-size: 12px;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+}
+.boot-status::before {
+	content: "";
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin-right: 10px;
+	border-radius: 50%;
+	background: var(--ember);
+	vertical-align: 1px;
+}
+.boot-hint {
+	position: absolute;
+	right: 24px;
+	bottom: 20px;
+	font-family: var(--mono);
+	font-size: 12px;
+	letter-spacing: 0.12em;
+	color: var(--ink-muted);
+}
+
+/* Exit: the plate fades into the dashboard behind it; the system is
+   responding, so the exit is quick. */
+.boot.is-leaving {
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 260ms var(--ease-out);
+}
+@media (max-aspect-ratio: 3/4) {
+	.boot-type {
+		bottom: -22%;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.boot.is-leaving .boot-stage {
+		transform: scale(1.04);
+		transition: transform 260ms var(--ease-out);
+	}
+	.boot-line {
+		animation: boot-ignite 700ms var(--ease-out) both;
+	}
+	.boot-ring-orbit,
+	.boot-ring-outer {
+		stroke-dasharray: 100;
+		animation: boot-draw 900ms var(--ease-out) both;
+	}
+	.boot-ring-orbit:nth-of-type(2) {
+		animation-delay: 80ms;
+	}
+	.boot-ring-orbit:nth-of-type(3),
+	.boot-ring-outer {
+		animation-delay: 160ms;
+	}
+	.boot-ring-ticks {
+		animation: boot-fade 400ms 300ms var(--ease) both, boot-spin 14s linear infinite;
+		transform-origin: center;
+		transform-box: fill-box;
+	}
+	.boot-core {
+		animation: boot-core 600ms 100ms var(--ease-out) both, boot-beat 1150ms 800ms ease-in-out infinite;
+		transform-origin: center;
+		transform-box: fill-box;
+	}
+	.boot-word {
+		animation: boot-word 600ms 200ms var(--ease-out) both;
+	}
+	.boot-status,
+	.boot-hint {
+		animation: boot-fade 400ms 400ms var(--ease) both;
+	}
+	.boot-status::before {
+		animation: boot-blink 900ms ease-in-out infinite;
+	}
+}
+
+@keyframes boot-ignite {
+	0% { opacity: 0; transform: translate(-50%, -50%) scaleX(0.02); }
+	30% { opacity: 1; }
+	100% { opacity: 0.55; transform: translate(-50%, -50%) scaleX(1); }
+}
+@keyframes boot-draw {
+	from { stroke-dashoffset: 100; opacity: 0; }
+	20% { opacity: 1; }
+	to { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes boot-fade {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+@keyframes boot-spin {
+	to { transform: rotate(360deg); }
+}
+@keyframes boot-core {
+	from { opacity: 0; transform: scale(0.9); }
+	to { opacity: 1; transform: scale(1); }
+}
+@keyframes boot-beat {
+	0%, 100% { transform: scale(1); }
+	18% { transform: scale(1.06); }
+}
+/* Transform, opacity and a light blur only: no per-frame layout during load. */
+@keyframes boot-word {
+	from { opacity: 0; transform: scaleX(1.15); filter: blur(4px); }
+	to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes boot-blink {
+	50% { opacity: 0.25; }
+}
+
+@media print {
+	.boot { display: none; }
+}

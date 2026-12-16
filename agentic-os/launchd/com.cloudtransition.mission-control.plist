@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Keeps the agentic-os Mission Control API up on loopback (127.0.0.1:8787) so
+  Keeps the agentic-os Mission Control API up on loopback (127.0.0.1:8790) so
   the dashboard's Mission Control tab and Today row always have something to
   read. Runs only while the USB drive is mounted (KeepAlive/PathState).
 

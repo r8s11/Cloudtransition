@@ -19,8 +19,8 @@
         <ul class="bcv-chips" aria-label="{{ row.category }} skills">
           {% for item in row["items"] if item != row.note %}
           <li class="bcv-chip"><span>{{ item }}</span>
-            {% if "skills" not in blocked %}<button type="button" class="bcv-chip-btn" aria-label="Remove {{ item }}" data-bcv-confirm="Remove {{ item }} from the master?"
-              data-bcv-edit='{{ {"type": "skill_remove", "category": row.category, "item": item}|tojson }}'>Remove</button>{% endif %}
+            {% if "skills" not in blocked %}<button type="button" class="bcv-chip-btn bcv-chip-x" aria-label="Remove {{ item }}" title="Remove" data-bcv-confirm="Remove {{ item }} from the master?"
+              data-bcv-edit='{{ {"type": "skill_remove", "category": row.category, "item": item}|tojson }}'><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>{% endif %}
           </li>
           {% endfor %}
           {% if row.note %}<li class="bcv-chip bcv-chip-note"><span>{{ row.note }}</span></li>{% endif %}
@@ -29,18 +29,20 @@
             {% if "skills" not in blocked %}
             <button type="button" class="bcv-chip-btn" data-bcv-edit='{{ {"type": "skill_move", "category": row.category, "item": item, "to_building": false}|tojson }}'
               aria-label="Mark {{ item }} learned">Mark learned</button>
-            <button type="button" class="bcv-chip-btn" aria-label="Remove {{ item }}" data-bcv-confirm="Remove {{ item }} from the master?"
-              data-bcv-edit='{{ {"type": "skill_remove", "category": row.category, "item": item}|tojson }}'>Remove</button>
+            <button type="button" class="bcv-chip-btn bcv-chip-x" aria-label="Remove {{ item }}" title="Remove" data-bcv-confirm="Remove {{ item }} from the master?"
+              data-bcv-edit='{{ {"type": "skill_remove", "category": row.category, "item": item}|tojson }}'><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
             {% endif %}
           </li>
           {% endfor %}
         </ul>
         {% if "skills" not in blocked %}
-        <form class="bcv-inline" data-bcv-form data-bcv-edit='{{ {"type": "skill_add", "category": row.category}|tojson }}'>
-          <label><span class="bcv-sr">Add to {{ row.category }}</span><input class="run-input" name="item" required maxlength="80" placeholder="Add a skill"></label>
-          <label class="bcv-check"><input type="checkbox" name="building"> Currently building</label>
-          <button class="action-btn action-btn-ghost" type="submit">Add</button>
-        </form>
+        <details class="bcv-more"><summary>Add skill<span class="bcv-sr"> to {{ row.category }}</span></summary>
+          <form class="bcv-inline" data-bcv-form data-bcv-edit='{{ {"type": "skill_add", "category": row.category}|tojson }}'>
+            <label><span class="bcv-sr">Skill to add to {{ row.category }}</span><input class="run-input" name="item" required maxlength="80" placeholder="Add a skill"></label>
+            <label class="bcv-check"><input type="checkbox" name="building"> Currently building</label>
+            <button class="action-btn action-btn-ghost" type="submit">Add</button>
+          </form>
+        </details>
         {% endif %}
       </div>
       {% endfor %}
@@ -69,7 +71,7 @@
             {% if "experience" not in blocked %}
             <details class="bcv-more"><summary>Edit</summary>
               <form class="bcv-form" data-bcv-form data-bcv-edit='{{ {"type": "bullet_edit", "role_key": role.key, "index": loop.index0, "old_text": b.text}|tojson }}'>
-                <label>Bullet <textarea class="run-input" name="text" rows="3" required maxlength="400">{{ b.text }}</textarea></label>
+                <label>Bullet <textarea class="run-input" name="text" rows="3" required data-bcv-max="400">{{ b.text }}</textarea><span class="bcv-count" data-bcv-count role="status"></span></label>
                 <label class="bcv-check"><input type="checkbox" name="bold"{% if b.bold %} checked{% endif %}> Bold</label>
                 <button class="action-btn" type="submit">Save bullet</button>
               </form>
@@ -90,7 +92,7 @@
               <button class="action-btn action-btn-ghost" type="button" data-bcv-suggest>Suggest wording</button>
               <span class="run-status" data-bcv-suggest-status role="status" aria-live="polite"></span>
             </fieldset>
-            <label>Bullet <textarea class="run-input" name="text" rows="3" required maxlength="400"></textarea></label>
+            <label>Bullet <textarea class="run-input" name="text" rows="3" required data-bcv-max="400"></textarea><span class="bcv-count" data-bcv-count role="status"></span></label>
             <label class="bcv-check"><input type="checkbox" name="bold"> Bold</label>
             <label>Position
               <select class="run-select" name="position">

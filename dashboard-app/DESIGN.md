@@ -1,474 +1,302 @@
-# Command Center — Design System & Technical Rationale
-
-**Product:** Command Center, the dashboard of the CloudTransition workspace
-**Runtime:** FastAPI + Jinja2 templates, plain CSS and ES-module JavaScript, no build step
-**Companions:** `PRODUCT.md` (who and why), `CLAUDE.md` (file map, run commands)
-**Contracts:** `tests/test_design_contracts.py` enforces everything marked **contract**
-
-Read this before any styling, layout or motion work. Sections 3–7 are the
-system; sections 8–12 are reference tables.
-
+---
+name: Command Center
+description: One operator's dashboard over the CloudTransition workspace; a navy instrument ground lit by one orange signal.
+colors:
+  void: "#050b16"
+  panel: "#0e1d33"
+  panel-deep: "#0a1628"
+  panel-hi: "#14294a"
+  glass: "rgba(14, 29, 51, 0.72)"
+  glass-deep: "rgba(10, 22, 40, 0.8)"
+  glass-hi: "rgba(20, 41, 74, 0.74)"
+  border: "#223b60"
+  border-light: "#182d4c"
+  ember: "#ff7a1a"
+  ember-deep: "#c95a0a"
+  ember-light: "#ffa04d"
+  ember-text: "#ff9a47"
+  on-ember: "#1c0e02"
+  ember-hot: "#fff1ce"
+  accent-soft: "rgba(255, 122, 26, 0.16)"
+  gold: "#ffc247"
+  ink-strong: "#f5f9ff"
+  ink: "#dbe6f5"
+  ink-mid: "#b4c5dc"
+  ink-muted: "#9db1cc"
+  bright: "#e9f1fc"
+  green: "#5fcf8a"
+  yellow: "#f2c14e"
+  red: "#ff7b72"
+  blue: "#6aa9ff"
+  purple: "#aa9cff"
+  teal: "#4fd1c5"
+  sage: "#86d6a2"
+  level-1: "oklch(0.72 0.035 255)"
+  level-2: "oklch(0.74 0.1 255)"
+  level-3: "oklch(0.8 0.14 248)"
+  level-4: "oklch(0.9 0.1 235)"
+typography:
+  headline:
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "24px"
+    fontWeight: 700
+    letterSpacing: "-0.2px"
+  title:
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "16px"
+    fontWeight: 700
+  body:
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.6
+  label:
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "12px"
+    fontWeight: 600
+  readout:
+    fontFamily: "JetBrains Mono, Fira Code, monospace"
+    fontSize: "20px"
+    fontWeight: 600
+    fontFeature: "tnum"
+  data:
+    fontFamily: "JetBrains Mono, Fira Code, monospace"
+    fontSize: "12px"
+    fontWeight: 400
+    fontFeature: "tnum"
+  prose:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.8
+rounded:
+  none: "0px"
+  sm: "6px"
+  md: "10px"
+  lg: "14px"
+  xl: "18px"
+spacing:
+  "1": "4px"
+  "2": "8px"
+  "3": "12px"
+  "4": "16px"
+  "6": "24px"
+  "8": "32px"
+  "12": "48px"
+components:
+  button-primary:
+    backgroundColor: "{colors.ember}"
+    textColor: "{colors.on-ember}"
+    typography: "{typography.label}"
+    rounded: "{rounded.sm}"
+    padding: "7px 14px"
+  button-primary-hover:
+    backgroundColor: "{colors.ember-light}"
+    textColor: "{colors.on-ember}"
+  button-ghost:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.sm}"
+    padding: "7px 14px"
+  button-ghost-hover:
+    backgroundColor: "{colors.border-light}"
+  card:
+    backgroundColor: "{colors.glass-hi}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "20px 22px"
+  card-note:
+    backgroundColor: "{colors.glass-deep}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "20px 22px"
+  input:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.ink}"
+    typography: "{typography.data}"
+    rounded: "{rounded.sm}"
+    padding: "7px 9px"
+    height: "44px"
+  badge:
+    backgroundColor: "{colors.panel-deep}"
+    textColor: "{colors.ink-mid}"
+    typography: "{typography.label}"
+    rounded: "{rounded.xl}"
+    padding: "4px 9px"
+  nav-tab:
+    backgroundColor: "transparent"
+    textColor: "{colors.bright}"
+    rounded: "{rounded.sm}"
+    padding: "6px 7px"
+  nav-tab-active:
+    backgroundColor: "{colors.accent-soft}"
+    textColor: "{colors.ember-light}"
 ---
 
-## 1. System overview
-
-Command Center is one operator's instrument panel. Every value it shows is
-read live from workspace Markdown/YAML; the only write is the task toggle and
-the inline editors, which change those files in place. The design follows
-from that: a dark instrument surface that stays quiet until something needs
-attention.
-
-**One world.** Every tab shares one surface (navy ground, navy panels, one
-orange signal, ember corner brackets). Today, Interviews, Run and Agents
-used to have their own worlds (a grey "deck" and a cyan "spatial" glass
-face); on 2026-11-18 they were folded into the base surface. They keep
-their components (list–detail, runner cards, the reticle hero), not a
-separate look.
-
-### Principles
-
-1. **Colour is state.** Hue never decorates. Every coloured mark repeats
-   something the text already says (section 5).
-2. **One signal.** `--ember` orange marks the active tab, the primary action,
-   progress, counts and live state. Nothing else competes with it.
-3. **At a glance first.** Each page leads with one focal instrument; detail
-   sits one step away (section 4).
-4. **Deterministic first.** Local tools run before anything that calls a
-   model, and every run states what it costs.
-5. **Flat, honest data.** No image assets for data; charts, rings and arcs
-   are drawn from the real values. When there is no timestamp, nothing
-   pretends there is one.
-
----
-
-## 2. Surface architecture
-
-### 2.1 Shell layers
-
-| Layer / selector | `z-index` | Role |
-|---|---|---|
-| `body` ground | — | `--void` navy, an orange glow top-right, a cool glow top-left, `background-attachment: fixed` |
-| `body::before` | `0` | 48px instrument lattice behind everything |
-| `body > *` | `1` | Masthead, navigation and the sheet sit above the lattice |
-| `.masthead` | `100` | Title, `CloudTransition · Week N`, date, Update sheet |
-| `.skip-link` | `200` | Skip to content, visible on focus |
-| `.sheet-layout` | — | Grid: `.fold-column` (the week) on the left, `.sheet-faces` (the active page) on the right |
-| `.page` panels | — | One `role="tabpanel"` per tab; only `.active` shows |
-| Dialogs (`.interview-dialog-head` 2, `.ops-toolbar` 10) | 2–10 | Sticky heads inside dialogs and toolbars |
-
-The reticle hero on Today is ordinary flow content inside its page, not a
-layer: an inline SVG with HTML callout pills positioned in the same box.
-
-### 2.2 Asset map
-
-| File | Owns |
-|---|---|
-| `static/tokens.css` | Every colour, type and shape token (section 3). Single source for the dashboard, the reader and the skill registry |
-| `static/style.css` | Shell, navigation, fold column, HUD layout grammar, base components, global responsive blocks and the touch floor |
-| `static/<tab>.css` (skills, books, education, run, today, metrics, interviews, agents, career) | One tab's rules and its tab-only responsive overrides; loaded after style.css, career.css last |
-| `static/deck.css` | Component scope `.deck`: list–detail, segmented filters, runner cards, hint dock. Its `--deck-*` tokens are aliases of the base tokens |
-| `static/deck-interviews.*`, `deck-run.*`, `deck-agents.*` | Per-tab components and behaviour (selection, j/k, stage flow, runners) |
-| `static/spatial.css`, `spatial.js` | Today's reticle hero and its live arcs |
-| `static/app.js` | Tabs, View Transition, task toggle, weekly-step focus, copy actions |
-| `static/tasks.js`, `run.js`, `today.js`, `interviews.js` | Per-tab controllers: realm pills/prompts, runner cards, capture/brain, Interviews edits and Interview mode |
-| `static/metrics.js`, `calendar.js`, `work-search.js` | Metrics charts, calendar export, work-search report |
-
-**Cache-busting.** Assets load as `/static/<file>?v=<key>` from
-`templates/index.html` (and `reader.html`, `skills_registry.html` for
-tokens/deck). Bump the key with every CSS or JS change; the live server runs
-without reload under launchd.
-
-### 2.3 Allowed engines
-
-No CDN, no audio, no WebGL today. Two engines are approved for the reticle
-roadmap (section 6.6) and must be vendored under `static/vendor/` with a
-`?v=` key:
-
-- **three.js `WebGPURenderer` + TSL** (`three/webgpu`, `three/tsl`): falls
-  back to WebGL 2 itself. Materials as TSL node functions so one source runs
-  on both backends. The canvas sits behind the SVG; the SVG keeps every
-  readout and is the complete fallback. Render only while Today is visible
-  and motion is on; cap pixel ratio at 2.
-- **GSAP** (Today only): `gsap.matchMedia()` gates every timeline on
-  `(prefers-reduced-motion: no-preference) and (hover: hover)`;
-  `gsap.context()` scopes the hero; leaving Today or `document.hidden` pauses
-  the global timeline. Existing motion (tab View Transition, Interviews stage
-  flow, progress `scaleX`) is not migrated.
-
----
-
-## 3. Tokens (`static/tokens.css`)
-
-### 3.1 Ground and panels
-
-| Token | Value | Use |
-|---|---|---|
-| `--void` | `#050b16` | Page ground |
-| `--panel` | `#0e1d33` | Raised face: fold column, dialogs, readouts |
-| `--panel-deep` | `#0a1628` | Recessed face: inputs, notes, readouts |
-| `--panel-hi` | `#14294a` | Cards; hover and focus face |
-| `--border` | `#223b60` | 1px hairlines |
-| `--border-light` | `#182d4c` | Dividers inside a panel |
-
-Cards add a cool 160° sheen on the upper-left edge and an inset 1px top
-highlight. No blur, no glass, no light fields.
-
-### 3.2 Ink
-
-| Token | Value | Use | Contrast |
-|---|---|---|---|
-| `--ink-strong` | `#f5f9ff` | Headings, readout values | — |
-| `--ink` | `#dbe6f5` | Body | — |
-| `--ink-mid` | `#b4c5dc` | Secondary | — |
-| `--ink-muted` | `#9db1cc` | Faint labels, metadata | ≥ 6.4:1 on every panel (**contract**) |
-| `--bright` | `#e9f1fc` | Text directly on the ground | — |
-
-### 3.3 Signal
-
-| Token | Value | Use |
-|---|---|---|
-| `--ember` | `#ff7a1a` | Fills, bars, brackets, active pill, live marks |
-| `--ember-deep` | `#c95a0a` | Pressed fill and borders; hover lifts to `--ember-light` (dark ink 4.4:1 on the deep fill fails AA) |
-| `--ember-light` | `#ffa04d` | Lit edge |
-| `--ember-text` | `#ff9a47` | Orange text on a panel (7:1+) |
-| `--on-ember` | `#1c0e02` | Text on an orange fill (8:1) |
-| `--gold` | `#ffc247` | Focus ring, active fold step |
-| `--accent`, `--accent-soft` | `--ember`, 16% tint | Semantic aliases |
-
-### 3.4 Hues
-
-Re-lit for dark panels, each ≥ 4.5:1 on the panels. `SAFE_HUES` in `core/config.py`
-mirrors them; a test pins the pairing (**contract**).
-
-| Token | Value | Meaning |
-|---|---|---|
-| `--green` | `#5fcf8a` | Done, healthy, progressing |
-| `--yellow` | `#f2c14e` | Warns, needs action, paid |
-| `--red` | `#ff7b72` | Critical, overdue, blocked |
-| `--blue` | `#6aa9ff` | Information, planned, new |
-| `--purple` | `#aa9cff` | Category ink |
-| `--teal` | `#4fd1c5` | Category ink |
-| `--sage` | `#86d6a2` | Category ink |
-| `--level-1…4` | OKLCH blue ladder | Proficiency magnitude (section 5) |
-
-Each hue has a `-light` 12–14% tint for badge grounds.
-
-### 3.5 Type and shape
-
-| Token / role | Value |
-|---|---|
-| `--sans` | Inter — all UI text |
-| `--mono` | JetBrains Mono — ids, dates, counts, paths, measured values; always tabular numerals |
-| Page title (`.page-header h2`) | 24px / 700 |
-| Panel title (`.card-title`) | 16px / 700 |
-| Body | 14px, 1.5–1.6 leading |
-| Meta | 12–13px; nothing under 12px |
-| Readout value | mono 20px / 600 |
-| Panels | square; small controls ≤ 2px; pills and badges stay round |
-| `--ease` | `cubic-bezier(0.4, 0, 0.2, 1)`; state changes use an exponential ease-out |
-
-`--deck-*` tokens in `deck.css` are aliases of the rows above, kept so the
-component files do not need rewriting. Never give them their own values.
-
----
-
-## 4. Layout grammar
-
-Every tab follows the perimeter-HUD composition of the `hompage/` reference,
-in the base colours.
-
-| Element | Rule |
-|---|---|
-| **Header** | Title and one line of context left; the page's figures right as a telemetry readout (`readout()` macro → `<dl class="hud-readout">`; deck tabs `.deck-hud` + `.deck-readout`). Replaces the old row of stat boxes. Values `--ink-strong`. Under 900px it wraps under the title as a grid |
-| **Command bar** | Filters, segmented controls and the page's main action in one bar under the header |
-| **Stage** | 12-column grid: one focal panel (8 or 12 columns), 4-column wings beside it, full-width docks below. Source order is focal first. One column under 960px, or under 780px of page width (container query) |
-| **Panels** | Square, 1px hairline, two 10px `--ember` corner brackets (top-left, bottom-right). Notes (`.card-dark`) keep a 2px orange top rule instead |
-| **Rows** | Facts as key/value telemetry rows with 1px hairlines and mono values. Identity colour is an 8px swatch, never a side border over 1px |
-| **Dock** | Keyboard hints as quiet pills at the foot of the page; hidden on touch and under 960px |
-| **Rhythm** | 4-based scale: 4, 8, 12, 16, 24, 32, 48. Tight inside a group, generous between groups |
-
-### Per tab
-
-| Tab | Focal | Wings / dock |
-|---|---|---|
-| Today | Reticle hero, then Daily | Next up, capture, inbox, shortcuts, routine, artifacts, quick tools, brain |
-| Overview | Crease map | Year Progress; projects strip; End of 2026 Goals rows |
-| Tasks | Progress by Realm | Realm pills as command bar; realm lists 2-up |
-| Projects | Project panels 2-up | Skills × Projects matrix |
-| Interviews | Selected application (8) | Sticky list (4); hint dock |
-| Career | Weekly work-search report, then success metrics | Networking, applications (empty state), checklist, goals |
-| Money | Debt tracker | Weekly check note |
-| Skills | Skill categories 2-up | Certifications, monthly checkpoints |
-| Education | Degree Progress | Credits by Source; phases, actions, costs, Sophia table |
-| Books | Category panels 2-up | Quarter strip on top; platform note |
-| Run | Tool groups (8fr) | Activity (4fr); "How runs are bounded" opens in flow |
-| Agents | Selected agent (8) | Sticky list (4); scan table; hint dock |
-| Metrics, Workspace map, Mission Control | Their own content | Shared header and panel frame |
-
----
-
-## 5. Colour is state
-
-One matrix for the whole app. Every row pairs the colour with text.
-
-| State | Colour | Text cue | Where |
-|---|---|---|---|
-| Active, primary, live, progress | `--ember` | Label, value | Active tab, primary button, progress fills, counts, review arc, current quarter/month (`now`) |
-| Focus | `--gold` ring | — | Every focusable control; active fold step |
-| Done, healthy, progressing | `--green` | `Done`, `Active`, status word | Year rings at 100%, cert status, interview stage progressing, telemetry live |
-| Warns, needs action, paid | `--yellow` | `overdue`, `paid`, alert pill text | Daily rows flagged warn, reticle alert state, paid run tags, disk write |
-| Critical, overdue, blocked | `--red` | `past target date`, `blocked` | Interview next-action overdue, failed runs, critical metrics |
-| Information, planned, new | `--blue` | `Planned`, `New` | Project `Planned`, new books, week-elapsed arc |
-| Paused, waiting, unknown | dashed `--border`, `--ink-muted` | `Deprioritized`, `Waiting` | Project paused, waiting badges, `No model · $0` |
-| Category identity | `SAFE_HUES` ink | Realm/group name + icon | Task realms, book groups, credit sources |
-| Magnitude | `--level-1…4` | Level word | Skill proficiency (no red/green: a level is not a verdict) |
-
-**Run provenance.** Every run card states its cost in a small mono tag:
-`No model · $0` is quiet and uncoloured; a model call or paid API takes the
-marked ink. The words carry the meaning.
-
-**Metrics series.** CPU/send orange solid; memory/receive blue solid;
-capacity plum solid; disk read teal solid; disk write `--yellow` dashed.
-Lines keep solid/dashed/dotted distinctions; unknown severity is hatched.
-
-**Workspace map.** Embedded in its tab it takes the navy panels and orange
-signal (`:root.embedded` in `visual-second-brain.html`); standalone it keeps
-its washi sheet.
-
----
-
-## 6. Components
-
-### 6.1 Navigation
-
-Fifteen tabs in four groups (Operate, Career, Learning, System), defined once
-as `nav_groups` in `templates/index.html`, one divider between groups. The
-active tab is the one filled pill at the same weight as its neighbours, so
-the row never shifts. Reader is a link with a dashed outline because it
-leaves the app. Opens on Today; an unknown hash falls back to Today. All
-groups fit one row at 1280px; under 640px they scroll sideways with 44px
-targets.
-
-### 6.2 Fold column and weekly-step focus
-
-The week as numbered steps (`.fold-step`) beside every tab. The focus card
-(`#fold-focus-card`) shows the selected step's linked tasks: name, `n of m`,
-a progress bar, remaining count and a small graph of the linked task groups.
-Starts on the active step. Hover, focus or click selects; arrows move, Home
-and End jump, `aria-pressed` marks the selection. The numbered list is the
-complete no-JS fallback.
-
-### 6.3 Task toggle
-
-One click, Space or Enter checks or unchecks a task and writes the Markdown
-through `/api/tasks/toggle`. The change paints at once on every copy of the
-task (Today repeats Tasks rows); a failed write reverts every copy. Weekly
-Review rows also say `Saving…`, `Saved` or `Not saved: <reason>`.
-
-### 6.4 List–detail (Interviews, Agents)
-
-A sticky filterable list beside the selected item's full controls. `/`
-focuses the filter, j/k or arrows move the selection and the detail swaps
-instantly, Enter moves into the detail, Esc returns. Edits save inline with
-an aria-live confirmation. Interviews shows the agent pipeline (Read posting
-→ Tailor CV → Tailored CV) on the selected application. Under 960px the list
-stacks above the detail with a "Back to list" control.
-
-### 6.5 Runner cards (Run, Agents, Today quick tools)
-
-One row per tool: icon, name, description, cost tag, status word, Run
-button. `deck-run.css` owns them on every tab. A running card is
-`is-running`; output opens in a dialog.
-
-### 6.6 Reticle hero (Today)
-
-**Anatomy.** One inline SVG (viewBox 960 × 360): a faint lattice, three
-rings, 72 ticks (12 major), a sweep, three lock brackets, a core with
-crosshair, and a week + inbox readout. Leader lines run to four callout
-pills: date/clock status and the first three Daily rows. It echoes the
-Daily card, so the whole hero is `aria-hidden` with its links out of tab
-order. Capped at 1120px wide so Daily starts inside the first screen.
-
-**Colour.** Structure (lattice, rings, minor ticks, leaders) in
-`--ink-muted`/`--border` hairlines; signal (sweep lead, major ticks,
-brackets, review arc, core) in `--ember`; the week-elapsed arc in `--blue`.
-Pills are square `--panel-deep` faces with a hairline and ember brackets, no
-blur.
-
-**State matrix.**
-
-| Parameter | `idle` | `alert` (any Daily row flagged warn) |
-|---|---|---|
-| Signal ink | `--ember` | `--yellow` (sweep lead, major ticks, brackets, review arc, status pill) |
-| Sweep period | 6s | 2.2s |
-| Ticks | 120s per turn | 120s per turn |
-| Brackets | 40s per turn, reverse | faster, reverse |
-| Status dot | steady | pulses 0.72s |
-| Text | `STANDBY` | the alert text in the status pill |
-
-**Live arcs.** Two arcs that never spin carry real state from 12 o'clock:
-outer (r 132) the Weekly Review read from `#routineReviewProgress` with a
-`REVIEW n/m` readout; inner (r 60) the time elapsed Monday 00:00 → Sunday
-24:00. Tasks have no completion timestamps, so there is no "done today".
-
-**Lock-on.** A real event plays one ~0.7s lock-on: brackets snap in (scale
-0.8, −8°, settle), a ring flashes out of the core, the SVG brightens.
-Events: a Next up or Inbox toggle, an inbox count change, a review check, a
-runner turning `is-running`. MutationObservers on existing markup detect
-them, so `app.js` is untouched. Never animate `filter` on `.fui-hero` (it
-drops the pills' compositing); animate the SVG only.
-
-**Proposed next (not built).** Each keeps the hero contracts: decorative
-layers `aria-hidden`, real values in normal markup, reduced motion shows the
-final state, a `Motion` toggle in the status pill pauses everything longer
-than 5s (WCAG 2.2.2) and persists in `localStorage`.
-
-| Idea | What | State it carries |
-|---|---|---|
-| Reactor core | Radial plasma core, containment ring, coolant ring inside the r 60 arc; a lub-dub heartbeat (`1 → 1.06 → 1 → 1.035 → 1`) with one faint shock ring per beat | ~50 bpm idle in ember, ~90 bpm and `--yellow` on alert via `timeScale()`; lock-on events become one forced beat; the coolant ring turns while a runner is `is-running` |
-| Layered reticle | SVG split into depth planes in a `perspective: 1200px` stage; parallax moves each plane at its own rate | — |
-| Panel tilt | Today cards tilt ≤ ±3° toward the pointer with a specular highlight (`--spec-x/--spec-y`); keyboard focus gets the lit edge without tilt | — |
-| Orbit plane | Next up rows as nodes on an ellipse (`rotateX(65deg)`) around the core | A flagged row's node in `--yellow` |
-| Isometric week | Fold column as seven plates, today raised one step | The numbered list stays the source |
-| Depth of field | Opening a run-output or interview dialog pulls the ground back (`scale(0.985)`, small blur) | — |
-| Boot | First visit per session: rings draw, ticks stagger from 12 o'clock, leaders draw, core ignites (~1.2s, skipped by any input) | — |
-| Readout decode | Changed hero readouts decode in mono glyphs; Daily updates instantly | `REVIEW n/m`, inbox count |
-| Energy packets | A dash travels core → leader → pill when a pill's value changes | Which value changed |
-| Radar ping | A new inbox item leaves a fading blip at the inbox readout's angle | New inbox item |
-
-### 6.7 Metrics
-
-Inter for captions (14/600), legends and axes (12/500); JetBrains Mono for
-identifiers and measured values (12–13px) with tabular numerals. Long
-identifiers wrap. The percentage axis reserves room for `100%`. Colour stays
-in data and selected controls.
-
-### 6.8 Now (Today) and Mark applied
-
-**Purpose.** Today always answers "what should I be doing right now?". The
-first card on the page is one directive, worked out on every load by
-`core/now.py` from the clock, `routine.md` and the interview tracker, plus
-the next two as a "Then" list. Each directive names the `routine.md` rule
-it serves.
-
-**Directive order.** Urgent items always lead; then the routine block.
-
-| When | Directive |
-|---|---|
-| Any time | **Prep** a screen/assessment/interview/onsite whose next step is today to 2 days out; **Act** on a live conversation whose next step is overdue |
-| Weekday 06:00–13:00 | **Apply** to the best unapplied lead until today's goal is met, then **Follow up** due ones |
-| Weekday 13:00–19:00 | Still **Apply** if today's goal is short (says so), then follow-ups, then the **Freelance** block |
-| Saturday morning / afternoon | **Build**: the first open SalsaSegura / DevOps task in `TASKS.md` |
-| Sunday | **Review**: the first unchecked Weekly Review item, with the week's count |
-| Evening, night or nothing due | **Rest**, with today's count and tomorrow's first block |
-
-- **Goals** are read from `routine.md` (`N applications/day`, `N applications a week`); 2 and 10 are the fallbacks.
-- **Counts** come only from `applied` entries in each row's `timeline`; Monday starts the week. "Leads left" is `new_lead` rows with no `applied` entry.
-- **Best lead:** priority, then a tailored CV ready, then a posting link, then the oldest target date, then tracker order.
-- **Follow-up due:** a `waiting`/`applied` row whose first next-step date has arrived, or 7 days after its last `applied` entry when it has no date.
-- **Block clock times** (06:00, 13:00, 19:00) are the dashboard's; `routine.md` names the slots, not the hours.
-- **Staleness.** The plan is built for one block. When that block ends, the card says so and offers **Refresh plan**; it never reloads on its own, so an unsaved form is safe.
-- **Tone** follows section 5: the verb chip is orange for the signal, yellow for overdue, quiet for routine blocks and rest.
-
-**Mark applied** (`POST /api/interviews/applied`, Today and every `new_lead` row on Interviews). One tap after submitting: an `applied` timeline entry dated today, status `waiting`, and the first next step becomes "Follow up if no reply" a week out, all in one atomic write. A row that is no longer a `new_lead` is refused, so a double tap cannot log two applications. A success reloads the page so Now recomputes.
-
----
-
-## 7. Motion
-
-| Element | Property | Timing | Trigger | Reduced motion |
-|---|---|---|---|---|
-| Tab switch | View Transition, clip-path circle from the clicked tab | 460ms | Tab click | Instant |
-| Page appear | opacity | short fade, no movement | Panel shown | Instant |
-| Progress bars | `transform: scaleX(0 → value)` from `data-width` (**contract**) | — | Panel shown | Final value |
-| Task toggle | state | snaps | Click, Space, Enter | Same |
-| Weekly-step focus | opacity, state | short | Hover, focus, click | State only |
-| Component state | colour, background, border | 160ms exponential ease-out | Hover, select | Instant |
-| Interviews stage flow | FLIP transform of the row into its new group | 380ms | `interview:status`, `interview:next` | Instant |
-| Stage counts | odometer roll, clipped one-line track | 420ms | Count change | Instant |
-| Status badge | cross-fade | short | Status change | Instant |
-| Reticle sweep / ticks / brackets | rotate | 6s / 120s / 40s (alert faster) | Continuous on Today | Stopped |
-| Reticle parallax | rotate ±5.5° | damped | Pointer (not touch) | Stopped |
-| Lock-on | scale, rotate, opacity | ~0.7s | Real events (6.6) | Values update, no motion |
-
-- **Layout never animates (contract).** No transition on `width`, `margin`
-  or any layout property.
-- **Reduced motion (contract)** is handled per surface with targeted
-  overrides, never one wildcard. Selected state and hierarchy stay.
-- A click during the tab transition applies at once and cancels the queued
-  apply, so rapid navigation never snaps back. Focus and selection never move
-  because of an animation. A hidden page never animates.
-
----
-
-## 8. Controls and shortcuts
-
-| Input | Where | Action |
-|---|---|---|
-| Click / Enter / Space on a tab | Navigation | Switch tab (arrows, Home, End move between tabs) |
-| Arrows, Home, End | Fold column | Move the weekly-step focus |
-| Click, Space, Enter | Any task row | Toggle the task and write the file |
-| `/` | Interviews, Agents, Run | Focus the filter |
-| `j` / `k`, ↓ / ↑ | Interviews, Agents | Move the selection |
-| Enter | Interviews, Agents | Move into the detail (status select / runner) |
-| Esc | Interviews, Agents, Run | Back to the list row / clear the filter |
-| Pointer move | Today hero | Parallax (±5.5°) |
-| Mark applied | Today Now card, Interviews `new_lead` rows | Log the application, park it as waiting, schedule the follow-up |
-
----
-
-## 9. Responsive
-
-| Width | Change |
-|---|---|
-| Desktop | Fold column left, page right; stage at 12 columns |
-| ≤ 960px | Stage to one column, focal first; list–detail stacks with "Back to list"; dock hidden |
-| ≤ 900px | Fold column becomes a horizontal strip above the page; header readout wraps under the title; hero pills stack under the reticle |
-| ≤ 640px | Navigation scrolls sideways as one strip with 44px targets |
-| ≤ 480px | Hero keeps only the status pill |
-| `(pointer: coarse)` | Every control at least 44px tall |
-
----
-
-## 10. Accessibility
-
-- WAI-ARIA tabs pattern, skip link, visible `--gold` focus rings.
-- Text holds WCAG AA on every panel (**contract** for `--ink-muted`).
-- No meaning in colour alone (section 5). The active fold step repeats its
-  number.
-- Decorative echoes (the reticle hero, its pills and links) are
-  `aria-hidden` and out of tab order; the real values live in normal markup.
-- Heading order: `h2` page, `h3` panel, `h4` inside a panel.
-
----
-
-## 11. Contracts and pinned markup
-
-| Test | Pins |
-|---|---|
-| `test_design_contracts.py` | `--ink-muted` contrast; `SAFE_HUES` ↔ `tokens.css`; `transform: scaleX(0)` progress; no layout transitions; targeted reduced-motion; overview uses `var(--accent)` and no `border-left: 4px solid {{ p.color }}` |
-| `test_now.py` | Now directive order (prep over apply, follow-ups after the daily goal, weekend blocks, rest), goals read from `routine.md`, counts from `applied` entries, and the Mark applied write (one entry, `waiting`, follow-up in 7 days, second tap refused) |
-| `test_shortcuts.py` | Today card order (`dailyTitle`, Next up, `captureForm`, `inboxList`, `shortcutsTitle`, `routineTitle`, `artifactsTitle`, Quick tools, `brainAskForm`); exact `<a class="daily-row" href=…>`, `<span class="daily-row is-placeholder">`, `<div class="task-category-header">Name</div>` |
-| `test_interview_waiting.py` | `interview-tools` with four fieldsets; `job-stats` label order; section order leads → `#interviewAgents` → waiting → closed |
-| `test_wiring.py`, `test_skills.py` | Asset wiring, skill registry markup |
-
-When a test pins markup, restyle with CSS or regroup at runtime in JS.
-
----
-
-## 12. Extension guide
-
-- **New tab.** Add it to `nav_groups`, create `templates/pages/<tab>.html`
-  with `class="page"`, a `hud-header` with `readout()`, and a `hud-stage`
-  with one focal panel. Use `class="page deck"` only to borrow the
-  list–detail or runner components; it changes no colours.
-- **New colour.** Add the token to `tokens.css`, the matching entry to
-  `SAFE_HUES` if templates pass it, and a row to section 5. If it has no
-  state to carry, it does not ship.
-- **New run card.** Follow 6.5 and state the cost tag.
-- **New readout figure.** Only values already true in the files; no
-  invented counts.
-- **Shipping.** Bump every changed asset's `?v=` key, run
-  `venv/bin/python -m pytest tests/ -q`, then
-  `launchctl kickstart -k gui/$(id -u)/com.cloudtransition.dashboard` and
-  check that `/` returns 200 with the new keys.
+# Design System: Command Center
+
+Normative tokens live in the frontmatter above and in `static/tokens.css`, which is the single source for the dashboard, the reader and the skill registry. Technical rationale, shell layers, per-tab layout, motion timings and pinned contracts stay in [`.impeccable/design-full.md`](.impeccable/design-full.md); read the section you need there.
+
+## Overview
+
+**Creative North Star: "The Ember Instrument"**
+
+A deep navy ground sits under every tab, and one orange signal is the only voice that rises from it. Everything else is instrument: translucent navy panels marked by ember corner brackets, telemetry rows with hairlines and mono values, and ink that steps down from near-white to a muted blue-grey. The page stays quiet until something needs the operator; then it speaks in orange, or in a state hue whose meaning the text already states.
+
+The system is dense but calm. Each tab leads with one focal instrument and keeps detail one step away. Data is drawn from real values (bars, rings, arcs), never from image assets, and no value pretends to a precision the source file does not have. Depth comes from glass layering over the navy ground, not from drop shadows.
+
+**Key Characteristics:**
+- One navy world across all tabs; one orange signal.
+- Colour is state: every coloured mark repeats something the text says.
+- Square glass panels with two 10px ember corner brackets.
+- Inter for all interface text; JetBrains Mono with tabular numerals for every measured value.
+- Gold is reserved for focus.
+
+## Colors
+
+A deep navy ground with three navy faces, a five-step cool ink ladder, one orange signal, and seven state hues re-lit to hold contrast on the panels.
+
+### Primary
+- **Signal Ember** (`ember`): the one signal. Active tab, primary button, progress fills, counts, corner brackets, live marks. Hover lifts to **Lit Ember** (`ember-light`); pressed and borders use **Banked Ember** (`ember-deep`). Orange text on a panel uses **Ember Text** (`ember-text`, 6.8:1+), and text on an orange fill uses **Coal Ink** (`on-ember`, 8:1). **White-Hot Ember** (`ember-hot`) is light, not colour: the bright centre of the boot screen's ignition line only, never text, state or a fill.
+
+### Secondary
+- **Focus Gold** (`gold`): the focus ring on every focusable control and the active week step. Never decoration, never a fill.
+
+### Tertiary
+State hues, each ≥ 4.5:1 on the panels and mirrored by `SAFE_HUES` in `core/config.py` (a test pins the pairing):
+- **Healthy Green** (`green`): done, healthy, progressing.
+- **Caution Yellow** (`yellow`): warns, needs action, paid.
+- **Alarm Coral** (`red`): critical, overdue, blocked.
+- **Planned Blue** (`blue`): information, planned, new.
+- **Category inks** (`purple`, `teal`, `sage`): realm and group identity only.
+- **Proficiency ladder** (`level-1` to `level-4`): one blue hue rising in lightness and chroma for skill level. A level is not a verdict, so it never uses red or green.
+- **Money flow inks** (`flow-in`, `flow-out-1` to `flow-out-4`, `flow-debt`, `flow-kept`): Money tab only, group identity for where a dollar goes. Cash in is cyan, spending steps down one violet hue by section, debt is rose, savings is mint; each repeats an adjacent name through an 8px swatch. Fills mix the ink into `panel` (hatched = draft amount, solid = verified) and carry `ink-strong` labels (4.9:1+); swatches hold 3.3:1+ on the panels.
+
+Each hue has a 12–16% tint in `tokens.css` (`--green-light` and siblings) for badge grounds.
+
+### Neutral
+- **Deep Void Navy** (`void`): the page ground.
+- **Instrument Navy** (`panel`), **Recess Navy** (`panel-deep`), **Lifted Navy** (`panel-hi`): raised, recessed and focused faces. They are the contrast baseline; on screen the faces render as their glass equivalents (`glass`, `glass-deep`, `glass-hi`) frosted by `blur(14px) saturate(130%)`.
+- **Hairline** (`border`) and **Inner Rule** (`border-light`): 1px panel edges and dividers inside a panel.
+- Ink ladder: **Headline White** (`ink-strong`), **Body Ink** (`ink`), **Secondary Ink** (`ink-mid`), **Faint Ink** (`ink-muted`, ≥ 6.4:1 on every panel, contract-tested), and **Ground Text** (`bright`) for text sitting directly on the void.
+
+### Named Rules
+**The One Signal Rule.** Orange marks the active, the primary and the live. If two orange things compete on one screen, one of them is wrong.
+
+**The Colour Is State Rule.** Hue never decorates. Every coloured mark repeats something the adjacent text already says; remove the colour and no meaning is lost.
+
+**The Gold Is Focus Rule.** Gold appears only where keyboard focus or the active week step is.
+
+## Typography
+
+**Display Font:** none; the system has no display tier.
+**Body Font:** Inter (with -apple-system, BlinkMacSystemFont, sans-serif), self-hosted variable font.
+**Label/Mono Font:** JetBrains Mono (with Fira Code, monospace), self-hosted.
+
+**Character:** A neutral grotesque that recedes behind the data, paired with a mono that makes every number line up like an instrument readout.
+
+### Hierarchy
+- **Headline** (700, 24px, -0.2px tracking): page titles in the header, one per tab.
+- **Title** (700, 16px): panel titles, with a 1px inner rule underneath.
+- **Body** (400, 14px, 1.5–1.6 leading): prose, descriptions, notes.
+- **Label** (600, 12–13px): buttons (12.5px), navigation tabs (13px), badges (12px), metadata. Nothing on screen goes under 12px.
+- **Readout** (mono 600, 20px, tabular): header telemetry values.
+- **Data** (mono 400, 12px, tabular): ids, dates, counts, paths, measured values and form inputs.
+
+### Named Rules
+**The Measured Value Rule.** Anything that was counted, dated, timed or addressed is set in JetBrains Mono with tabular numerals. Words stay in Inter.
+
+**The Twelve-Pixel Floor Rule.** No interface text below 12px. The printable prep sheet is a paper document and is measured in points instead.
+
+### Reader
+
+The reader is a Read-mode document surface and the one place with a reading face: Newsreader 400–700 sets prose, headings and quotes, while its chrome (search, file tree, keys, buttons) uses the same self-hosted Inter and JetBrains Mono as the dashboard. The serif never appears in application chrome. Prose blocks cap at a 68ch measure with 1.8 leading, and the twelve-pixel floor holds throughout the reader's chrome.
+
+Its reading scale is a document scale, not the interface ramp: 34px h1, 24px h2, 18px italic h4, 16px prose and lists, 15px quotes. It exists only inside the reader's content column; interface chrome stays on the Label and Data roles.
+
+## Layout
+
+Every tab follows a perimeter-HUD composition. A header carries the title and one line of context on the left and the page's figures on the right as a telemetry readout. A command bar under it holds filters, segmented controls and the page's main action. The stage is a 12-column grid: one focal panel (8 or 12 columns) first in source order, 4-column wings beside it, full-width docks below. The week sits in a fold column on the left of every tab.
+
+Spacing follows a 4-based scale (4, 8, 12, 16, 24, 32, 48): tight inside a group, generous between groups. List–detail tabs (Interviews, Agents) put a sticky filterable list (4 columns) beside the selected item (8).
+
+Responsive: the stage collapses to one column under 960px, or under 780px of page width through a container query. The header readout wraps under the title under 900px. Navigation scrolls sideways under 640px with 44px targets. Keyboard-hint docks hide on touch and under 960px. List–detail stacks the list above the detail with a "Back to list" control under 960px. Per-tab focal and wing assignments are in design-full.md §4.
+
+## Elevation & Depth
+
+Depth is glass layering over the navy ground, not shadow. Panels are translucent navy faces frosted by a 14px blur, so the ground shows through every surface. A raised card adds a cool 160° sheen on its upper-left edge, a faint ember dot grid, and a 1px inset top highlight; nothing casts a drop shadow. There is no Z-axis: Today's panels sit in the same flat scrolling grid as every other tab.
+
+### Shadow Vocabulary
+- **Top highlight** (`box-shadow: 0 1px 0 rgba(106, 169, 255, 0.12) inset`): the lit top edge of every card.
+- **Note rule** (`box-shadow: inset 0 2px 0 #ff7a1a`): the orange top edge of a standing note (`card-dark`), used instead of corner brackets.
+- **Active tab underline** (`box-shadow: inset 0 -1px 0 #ff7a1a`): the signal under the active navigation tab.
+
+### Named Rules
+**The No Drop Shadow Rule.** Surfaces never float on a cast shadow. Separation comes from the glass face, the 1px hairline and the inset highlight.
+
+**The One Frost Rule.** Blur the outer surface only. Never stack backdrop blur on nested panels.
+
+## Shapes
+
+Instrument geometry. Panels, readouts and stat boxes are square (0px) with a 1px hairline and two 10px ember corner brackets, top-left and bottom-right, 2px thick. Standing notes drop the brackets for a 2px orange top rule. Small controls round gently: buttons, inputs, selects and navigation tabs at 6px. Badges and pills are fully round (18px). Cards inside the list–detail deck keep the 10px radius and no brackets; the 14px step is declared but unused. New panels are square.
+
+## Components
+
+### Buttons
+Compact and decisive; one orange button per decision.
+- **Shape:** gently rounded (6px), 1px border.
+- **Primary:** Signal Ember fill, Coal Ink text, 600 weight at 12.5px, 7px × 14px padding, Banked Ember border.
+- **Hover / Focus:** hover lifts the fill to Lit Ember (dark ink holds 9:1 on it); press scales to 0.97; focus draws a 2px Focus Gold outline offset 2px. Transitions run 120ms on the standard ease.
+- **Ghost:** transparent fill, Body Ink text, Hairline border; hover fills with Inner Rule. Use for every secondary action.
+- **Disabled:** 40% opacity, no transform.
+
+### Chips
+- **Style:** badges are round pills (18px) on Recess Navy with a Hairline border and Secondary Ink text at 12px/600; a state badge swaps to its hue's ink on that hue's 12–16% tint.
+- **State:** segmented filters on list–detail tabs mark the pressed segment (`aria-pressed`) with a 9% white wash and an inset top highlight, not the signal, and carry a 12px count in Faint Ink.
+
+### Cards / Containers
+- **Corner Style:** square (0px) with ember corner brackets.
+- **Background:** Lifted glass (`glass-hi`) with the cool sheen and dot grid; standing notes use Recess glass (`glass-deep`) and the orange top rule.
+- **Shadow Strategy:** inset highlight only (see Elevation & Depth).
+- **Border:** 1px Hairline; the panel title sits over a 1px Inner Rule.
+- **Internal Padding:** 20px × 22px, 16px between cards.
+
+### Inputs / Fields
+- **Style:** Instrument Navy face, 1px Hairline, 6px radius, mono 12px text, 44px minimum height, an ember caret. Placeholders use Faint Ink at full opacity.
+- **Focus:** 2px Focus Gold outline offset 1px.
+- **Error / Disabled:** errors are stated in words in an adjacent `role="status"` line, never by colour alone.
+
+### Navigation
+Fifteen tabs in four groups (Operate, Career, Learning, System) in a frosted masthead, one divider between groups. Tabs are 13px/600 Ground Text, transparent with a 6px radius; hover takes a 14% blue wash. The active tab is the one filled pill (13% ember wash, Lit Ember text, ember border and a 1px ember underline) at the same weight as its neighbours, so the row never shifts. Reader keeps a dashed outline because it leaves the app.
+
+### Telemetry Readout
+The signature component. A header `<dl>` of figures set in mono 20px/600 Headline White over small labels, framed like a panel with its own corner brackets. It replaces rows of stat boxes on every tab; under 900px it wraps into a grid under the title.
+
+## Token deviations
+
+Intentional departures from `tokens.css`, each with its reason. Anything absent from this list is drift, not style.
+
+- **Mobile input guard (16px).** Under 640px the Run page's text fields and selects set 16px instead of the 12px Data role, because iOS zooms the page when a focused field is under 16px. A platform guard, not a change to the type scale.
+- **Reader reading face.** Newsreader for prose only (see Typography → Reader). It is a Read-mode reading serif, never a second identity, and never reaches chrome.
+- **Cool sheen literal.** The sheen `rgba(106, 169, 255, …)` appears as a light value for an optical effect in `ground.css` / `neon-today.css`; it never carries text, state or identity.
+- **`--deck-*`.** Aliases of canonical tokens for the deck cards only; never a second palette.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** read every colour, type and shape value from `static/tokens.css`; components alias tokens, never re-declare them (the `--deck-*` tokens are aliases only).
+- **Do** pair every coloured mark with a word that carries the same meaning.
+- **Do** set every measured value (dates, counts, ids, paths, money) in JetBrains Mono with tabular numerals.
+- **Do** give every focusable control the 2px Focus Gold outline.
+- **Do** set `font-family: var(--sans)` on buttons and other form controls; they do not inherit it from the body.
+- **Do** keep hit targets at 44px on touch.
+
+### Don't:
+- **Don't** introduce a second accent or let a state hue decorate; orange is the only signal.
+- **Don't** use drop shadows or stack backdrop blur on nested panels.
+- **Don't** round panels; only controls (6px) and pills (18px) are rounded.
+- **Don't** use a coloured side border thicker than 1px to mark identity; use an 8px swatch.
+- **Don't** use red or green for proficiency levels; use the blue `level-1` to `level-4` ladder.
+- **Don't** set interface text below 12px.
+- **Don't** use image assets for data; draw charts, rings and arcs from the real values.

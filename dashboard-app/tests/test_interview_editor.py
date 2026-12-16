@@ -148,6 +148,15 @@ def test_edits_refuse_unknown_or_ambiguous_targets(tracker):
         ie.append_timeline(tracker, "Acme", "IT Support", "not-a-date", "call", "")
 
 
+def test_posting_url_can_be_set_but_only_as_a_web_link(tracker):
+    updated = ie.set_field(tracker, "Acme", "IT Support", "job_url", "https://example.com/job/1")
+    acme = next(a for a in parsed(updated) if a["company"] == "Acme")
+    assert acme["job_url"] == "https://example.com/job/1"
+    for bad in ("example.com/job", "javascript:alert(1)", "https://a b"):
+        with pytest.raises(ie.InterviewEditError):
+            ie.set_field(tracker, "Acme", "IT Support", "job_url", bad)
+
+
 def test_real_tracker_is_editable_without_losing_structure():
     source = (ROOT / "interviews" / "job-applications.yml").read_text(encoding="utf-8")
     first = parsed(source)[0]
@@ -217,3 +226,35 @@ def test_questions_and_notes_stay_separate_blocks(tracker):
     assert app["interview_questions"] == "What does success look like?\n"
     assert app["interview_notes"] == "They asked about DNS.\n"
     assert app["notes"].startswith("Job-fit note")
+
+
+def test_colliding_job_ids_get_an_explicit_unique_id():
+    """Session 41: "C++ Developer" and "C# Developer" derive one slug; the second row stores its own id."""
+    import yaml as _yaml
+
+    from core import agents, cv_documents
+    from core.interview_view import build_interview_view
+    from datetime import date as _date
+
+    text = "active_applications:\n  - company: \"Acme\"\n    role: \"C++ Developer\"\n    status: \"new_lead\"\n"
+    updated = ie.add_application(text, company="Acme", role="C# Developer")
+    apps = _yaml.safe_load(updated)["active_applications"]
+    ids = [agents.row_job_id(a) for a in apps]
+    assert ids == ["acme-c-developer", "acme-c-developer-2"]
+    assert "job_id" not in apps[0] and apps[1]["job_id"] == "acme-c-developer-2"
+    assert cv_documents.paths(ids[0])["json"] != cv_documents.paths(ids[1])["json"]
+    rows = build_interview_view(_yaml.safe_load(updated), _date.today())["interview_rows"]
+    assert sorted(r["job_id"] for r in rows) == ids
+    # A third collision takes the next free suffix.
+    third = ie.add_application(updated, company="Acme", role="C-Developer")
+    assert agents.row_job_id(_yaml.safe_load(third)["active_applications"][2]) == "acme-c-developer-3"
+
+
+def test_every_existing_tracker_row_keeps_its_derived_id():
+    import yaml as _yaml
+
+    from core import agents
+
+    real = Path(__file__).resolve().parents[2] / "interviews" / "job-applications.yml"
+    apps = _yaml.safe_load(real.read_text())["active_applications"]
+    assert all(agents.row_job_id(a) == agents.job_id(str(a.get("company") or ""), str(a.get("role") or "")) for a in apps if isinstance(a, dict))

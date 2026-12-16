@@ -1,0 +1,13 @@
+{
+  "status": "indexed",
+  "catalogue": "second-brain/catalogue.md",
+  "memory_index": "memory.md",
+  "catalogue_bytes": 381,
+  "sources": 0,
+  "memories": 0,
+  "entries": 0,
+  "skipped": {},
+  "excluded_secret_paths": [],
+  "recovered_tmp_files": 0,
+  [..]
+}

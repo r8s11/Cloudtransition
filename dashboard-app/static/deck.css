@@ -10,10 +10,10 @@
 /* ── Tokens: aliases of the base theme ─────────────────────── */
 .deck {
 	--deck-ground: var(--void);
-	--deck-raised: var(--panel-hi);
-	--deck-sunken: var(--panel-deep);
+	--deck-raised: var(--glass-hi);
+	--deck-sunken: var(--glass-deep);
 	--deck-panel: linear-gradient(160deg, rgba(106, 169, 255, 0.07) 0%, rgba(106, 169, 255, 0) 34%);
-	--deck-panel-solid: var(--panel);
+	--deck-panel-solid: var(--glass);
 	--deck-hover: rgba(106, 169, 255, 0.08);
 	--deck-edge: var(--border);
 	--deck-edge-strong: color-mix(in srgb, var(--border) 70%, var(--ink-muted));
@@ -47,17 +47,6 @@
 	font-size: 14px;
 	line-height: 1.5;
 }
-.deck.active {
-	animation: deck-in var(--deck-fast) var(--deck-ease);
-}
-@keyframes deck-in {
-	from {
-		opacity: 0;
-	}
-	to {
-		opacity: 1;
-	}
-}
 
 /* Headers built as `.deck-header` (Agents, the skill registry) set their
    title like the base `.page-header`. */
@@ -82,8 +71,10 @@
 	text-underline-offset: 3px;
 	text-decoration-color: color-mix(in srgb, var(--ember) 45%, transparent);
 }
-.deck a:hover {
-	text-decoration-color: currentColor;
+@media (hover: hover) and (pointer: fine) {
+	.deck a:hover {
+		text-decoration-color: currentColor;
+	}
 }
 .deck code {
 	font-family: var(--deck-mono);
@@ -108,6 +99,7 @@
 	border-top-color: var(--deck-edge-light);
 	border-radius: var(--deck-radius);
 	box-shadow: var(--deck-shadow);
+	backdrop-filter: var(--glass-blur);
 	color: var(--deck-text);
 	padding: 16px;
 	margin: 0 0 16px;
@@ -172,12 +164,15 @@
 	transition:
 		background var(--deck-fast) var(--deck-ease),
 		border-color var(--deck-fast) var(--deck-ease),
-		color var(--deck-fast) var(--deck-ease);
+		color var(--deck-fast) var(--deck-ease),
+		transform 140ms var(--ease-out);
 }
-.deck .action-btn:hover,
-.deck .deck-btn:hover {
-	background: rgba(255, 255, 255, 0.1);
-	border-color: rgba(255, 255, 255, 0.2);
+@media (hover: hover) and (pointer: fine) {
+	.deck .action-btn:hover,
+	.deck .deck-btn:hover {
+		background: rgba(255, 255, 255, 0.1);
+		border-color: rgba(255, 255, 255, 0.2);
+	}
 }
 .deck .action-btn:active,
 .deck .deck-btn:active {
@@ -192,10 +187,12 @@
 	font-weight: 600;
 	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset;
 }
-.deck .action-btn:not(.action-btn-ghost):hover,
-.deck .deck-btn-primary:hover {
-	background: var(--ember-light);
-	border-color: var(--ember-light);
+@media (hover: hover) and (pointer: fine) {
+	.deck .action-btn:not(.action-btn-ghost):hover,
+	.deck .deck-btn-primary:hover {
+		background: var(--ember-light);
+		border-color: var(--ember-light);
+	}
 }
 /* Run buttons repeat down a list: an accent outline, solid only on hover or focus. */
 .deck .action-btn[data-run] {
@@ -204,11 +201,17 @@
 	color: var(--deck-accent);
 	box-shadow: none;
 }
-.deck .action-btn[data-run]:hover,
 .deck .action-btn[data-run]:focus-visible {
 	background: var(--deck-accent);
 	border-color: var(--deck-accent);
 	color: var(--deck-accent-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+	.deck .action-btn[data-run]:hover {
+		background: var(--deck-accent);
+		border-color: var(--deck-accent);
+		color: var(--deck-accent-ink);
+	}
 }
 .deck .action-btn-ghost,
 .deck .deck-btn-ghost {
@@ -403,8 +406,14 @@
 	cursor: pointer;
 	white-space: nowrap;
 }
-.deck .deck-segments button:hover {
-	color: var(--deck-text);
+@media (hover: hover) and (pointer: fine) {
+	.deck .deck-segments button:hover {
+		color: var(--deck-text);
+	}
+}
+/* Feedback on press, before the click handler sets aria-pressed. */
+.deck .deck-segments button:active {
+	background: rgba(255, 255, 255, 0.06);
 }
 .deck .deck-segments button[aria-pressed="true"],
 .deck .deck-segments button[aria-selected="true"] {
@@ -474,8 +483,10 @@
 	cursor: pointer;
 	transition: background var(--deck-fast) var(--deck-ease);
 }
-.deck .deck-row:hover {
-	background: var(--deck-hover);
+@media (hover: hover) and (pointer: fine) {
+	.deck .deck-row:hover {
+		background: var(--deck-hover);
+	}
 }
 .deck .deck-row[aria-selected="true"],
 .deck .deck-row.is-selected {
@@ -596,9 +607,11 @@
 	color: var(--deck-text);
 	font-weight: 500;
 }
-.deck tbody tr:hover td,
-.deck tbody tr:hover th {
-	background: rgba(255, 255, 255, 0.025);
+@media (hover: hover) and (pointer: fine) {
+	.deck tbody tr:hover td,
+	.deck tbody tr:hover th {
+		background: rgba(255, 255, 255, 0.025);
+	}
 }
 
 /* ── HUD layout: every deck page, Today included ──────
@@ -623,6 +636,7 @@
 }
 .deck .deck-list {
 	background: var(--deck-brackets), var(--deck-raised);
+	backdrop-filter: var(--glass-blur-hi);
 }
 .deck :is(.card-title, .deck-panel-title) {
 	padding-bottom: 8px;
@@ -716,9 +730,13 @@
 	border-top: 1px solid var(--deck-edge);
 	border-radius: 0;
 }
-.deck .run-item:hover,
 .deck .run-item:focus-within {
 	border-top-color: var(--deck-edge-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+	.deck .run-item:hover {
+		border-top-color: var(--deck-edge-strong);
+	}
 }
 
 /* Bottom dock: key hints as quiet square pills. */
@@ -781,8 +799,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.deck.active {
-		animation: none;
+	.deck .action-btn:active,
+	.deck .deck-btn:active {
+		transform: none;
 	}
 	.deck .deck-row,
 	.deck .action-btn,
@@ -791,5 +810,28 @@
 	.deck select,
 	.deck textarea {
 		transition: none;
+	}
+}
+
+/* Reduce transparency: solid panels, no blur. */
+@media (prefers-reduced-transparency: reduce) {
+	.deck :is(.card, .deck-panel, .deck-list) {
+		background: var(--panel-hi);
+		backdrop-filter: none;
+	}
+}
+/* Increase contrast: solid panels and edges strong enough to find. */
+@media (prefers-contrast: more) {
+	.deck :is(.card, .deck-panel, .deck-list) {
+		background: var(--panel-hi);
+		backdrop-filter: none;
+		border-color: var(--deck-edge-strong);
+	}
+	.deck .deck-segments button {
+		outline: 1px solid var(--deck-edge-strong);
+		outline-offset: -1px;
+	}
+	.deck :is(input, select, textarea) {
+		border-color: var(--deck-edge-strong);
 	}
 }

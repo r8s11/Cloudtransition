@@ -76,7 +76,11 @@
 	const history = document.getElementById("runHistory");
 	if (jump && history) {
 		jump.addEventListener("click", () => {
-			history.scrollIntoView({ block: "start" });
+			if (history.firstElementChild) {
+				history.firstElementChild.scrollIntoView({ block: "start" });
+			} else {
+				history.scrollIntoView({ block: "start" });
+			}
 			history.setAttribute("tabindex", "-1");
 			history.focus({ preventScroll: true });
 		});

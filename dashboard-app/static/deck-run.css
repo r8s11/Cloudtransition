@@ -31,14 +31,21 @@
 	align-items: center;
 	gap: 6px;
 	min-height: 32px;
+	list-style: none;
 	color: var(--deck-text-2);
 	border-radius: var(--deck-radius-sm);
 	transition: color var(--deck-fast) var(--deck-ease);
 }
+/* Safari still draws its own marker on a flex summary; one chevron only. */
+#page-run .run-bounds > summary::-webkit-details-marker {
+	display: none;
+}
 #page-run .run-bounds > summary:hover {
 	color: var(--deck-text);
 }
+/* Trailing chevron, matching the collapsible "Dashboard design runs" card. */
 #page-run .run-bounds > summary::before {
+	order: 1;
 	content: "";
 	width: 6px;
 	height: 6px;
@@ -245,6 +252,30 @@
 	padding: 0 10px;
 	font-size: 12px;
 }
+@media (max-width: 640px) {
+	deck .run-log-row {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+	deck .run-log-status {
+		grid-column: 1;
+	}
+	deck .run-log-label {
+		grid-column: 2;
+	}
+	deck .run-log-time,
+	deck .run-log-dur,
+	deck .run-log-out {
+		grid-column: 2;
+	}
+	deck .run-log-dur {
+		grid-row: auto;
+		text-align: left;
+	}
+	deck .run-log-out {
+		grid-row: auto;
+		justify-self: start;
+	}
+}
 
 /* ── Runner cards on every deck page ──────────────────────── */
 .deck .run-grid {
@@ -389,6 +420,14 @@
 	font-family: var(--deck-font);
 }
 
+/* iOS zooms into any focused field under 16px. The base theme's Run-tab guard
+   in run.css is lower specificity than the deck rules above, so restate it
+   explicitly on the Run page so it actually applies. */
+#page-run .deck .run-input,
+#page-run .deck .run-select {
+	font-size: 16px;
+}
+
 .deck .run-item-foot {
 	display: flex;
 	align-items: center;
@@ -490,10 +529,21 @@
 	margin: 0;
 	justify-content: flex-end;
 }
+/* A long status ("Completed · claude · claude-opus-5-5 · 587.6s") wraps instead of
+   squeezing the tool name into one word per line. */
 #page-run .run-item-foot .run-status {
-	flex: none;
+	flex: 0 1 auto;
 	min-width: 64px;
+	max-width: 28ch;
 	text-align: right;
+}
+@media (max-width: 480px) {
+	/* Long model tags wrap inside the card instead of overflowing it. */
+	.deck .run-tag {
+		max-width: 100%;
+		white-space: normal;
+		line-height: 1.3;
+	}
 }
 #page-run .run-item > .run-field,
 #page-run .run-item > .run-settings-row {

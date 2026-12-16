@@ -6,7 +6,7 @@ Local CLI for explicitly adding selected `TASKS.md` checkboxes as dated **Google
 
 - `list` and `preview` use standard-library Python plus the existing local secret masker. No network, Google SDK, OAuth, runtime file creation or source edits.
 - CLI publication requires a current, exact preview and its approval fingerprint. The CLI and scheduled KB ingestion never activate dashboard automation.
-- Google authorization is **separate from Gmail**, with a distinct Tasks token. The scope is `https://www.googleapis.com/auth/tasks`. Google grants management of all Tasks; this implementation only lists/reconciles and inserts explicitly approved items. It never updates or deletes tasks, accesses Calendar events, or mutates mail.
+- Google authorization is **separate from Gmail**, with a distinct Tasks token. The scope is `https://www.googleapis.com/auth/tasks`. Google grants management of all Tasks; the CLI only lists/reconciles and inserts explicitly approved items. Separate dashboard controls can explicitly edit existing tasks in the selected list. Neither path deletes tasks or mutates mail.
 - No bidirectional sync. Checking a Markdown box does not complete or delete its Google task. Changing a published date/title does not edit the remote task or create another automatically.
 - Build approval is not OAuth consent or approval of a live batch. Obtain both separately before using a real account. No paid summarization is part of this feature.
 
@@ -14,7 +14,7 @@ Local CLI for explicitly adding selected `TASKS.md` checkboxes as dated **Google
 
 ## Dashboard agenda and automatic creation
 
-Today → **Upcoming calendar** shows a seven-day agenda from selected calendars, plus Google Tasks tracked by this integration. Event/Task, all-day, calendar name, timezone, refresh time and source failures remain explicit. A read failure never means no events.
+Today → **Upcoming calendar** shows a seven-day agenda from selected calendars and dated open tasks from the configured Google Tasks list. **Google Tasks** also shows undated and completed tasks from that list, regardless of selected calendars, automation, or publication mappings. Reads include hidden/completed and assigned tasks, bounded to 10 pages and 1000 items; truncation is explicit on the agenda. Assigned tasks remain read-only. Event/Task, all-day, calendar name, timezone, refresh time and source failures remain explicit. A read failure never means no events or tasks; cached rows become stale and cannot be edited.
 
 Build approval does not authorize Google consent or live automation. Complete setup on the Mac:
 
@@ -31,7 +31,7 @@ Build approval does not authorize Google consent or live automation. Complete se
 5. **Save view (automation off)** to view calendars without publishing. **Review backlog and automation** lists exact outgoing titles, schedules, sources and destinations. Only then select the consent checkbox and **Enable automation**.
 6. For live verification, separately approve one harmless dated item and one explicitly timed item with exact destinations. Do not activate a real backlog merely to test. Do not delete test items without permission.
 
-Calendar requests `calendar.calendarlist.readonly`, `calendar.events.readonly` and `calendar.events.owned`, under `https://www.googleapis.com/auth/`. The write scope also permits modifying and deleting events on owned calendars, although this feature never does either. Tasks retains its Tasks-only grant. Calendar and Tasks failures are independent; rejected authorization requires reconnecting only the affected grant. No request opens login automatically.
+Calendar requests `calendar.calendarlist.readonly`, `calendar.events.readonly` and `calendar.events.owned`, under `https://www.googleapis.com/auth/`. The write scope permits modifying and deleting owned events; only explicit edits to eligible personal events and approved creation are implemented, never deletion. Tasks retains its Tasks-only grant. These existing grants authorize direct edits; no new scope or consent flow is added. Calendar and Tasks failures are independent; rejected authorization requires reconnecting only the affected grant. No request opens login automatically.
 
 ### What is sent
 
@@ -42,11 +42,23 @@ Calendar requests `calendar.calendarlist.readonly`, `calendar.events.readonly` a
 - Markdown example: `- [ ] Prepare agenda <!-- calendar: {\"date\":\"2026-11-16\"} -->`. Timed example: `<!-- calendar: {\"start\":\"2026-11-16T14:00\",\"end\":\"2026-11-16T15:00\",\"timezone\":\"America/New_York\"} -->`. The editor also preserves an opaque `id` for stable identity. Interview actions use date/start/end/timezone and `calendar_id`.
 - Invalid dates, missing end/timezone and nonexistent or ambiguous DST local times are rejected. Ambiguous duplicate source entries require review rather than guessed identity.
 
+### Explicit Google edits
+
+Google remains the source of truth for these controls. Editing a Google row does not change Markdown, local completion, automation policy, publication markers or stored create-only outcomes.
+
+- Tasks: explicitly change title, date-only due day, or open/completed status in the configured existing list. Clearing the date sends `due: null`; notes, markers, position and unrelated fields are never sent back.
+- Events: explicitly change title or both start/end values on a selected **owned** calendar. Only organizer-owned, attendee-free, nonrecurring ordinary events are editable. Shared/writer calendars, attendees, canceled or locked events, recurring instances/series and special event types remain read-only. Existing all-day/timed type is preserved.
+- Timed edits use `YYYY-MM-DDTHH:MM` in the configured IANA display timezone, rejecting nonexistent/ambiguous DST times and nonpositive ranges. All-day edits use `YYYY-MM-DD` with an exclusive end day. Unchanged fields are omitted, preserving original provider titles and seconds.
+- `POST /api/calendar/edit` accepts identity fields `kind`, `id`, `calendar`, `etag` and at least one changed field: task `title?`, `date?`, `status?`; event `title?`, paired `start?`/`end?`. The same-origin and `X-Requested-With: XMLHttpRequest` protections apply. GET stays cached and read-only.
+- A current editable cached row, freshly accessible selected destination, current provider resource and matching revision are required. PATCH bodies allow only the changed fields; conditional `If-Match` guards the write. No mutation retry occurs. A stale/deleted revision returns conflict; an uncertain result requires refresh before trying again.
+- Success returns only `{"ok": true}`; the browser explicitly refreshes afterward. Errors return safe `{"error": ...}` messages without provider text, notes, credentials or private event properties. Calendar, task reads and direct edits never activate automation.
+
+
 ### Automatic worker and recovery
 
 While the dashboard service runs, one bounded pass checks enabled sources every 60 seconds, even without an open browser. GET requests cannot activate or publish. Source/destination changes require renewed backlog confirmation. **Pause automation** persists across restarts; a request already in progress may finish.
 
-Create-only is deliberate: changes after publication show **Needs review** with the Google link. There is no automatic remote update, deletion, replacement, completion sync or import of remote edits. Local deletion never deletes the Google item. Keep private mappings: removing state discards duplicate protection.
+Create-only automation is deliberate: Markdown changes after publication show **Needs review** with the Google link. There is no automatic remote update, deletion, replacement, completion sync or import into Markdown. Separate Google controls apply only an explicit single-item edit. Local deletion never deletes the Google item. Keep private mappings: removing state discards duplicate protection.
 
 Private state stays under `~/.local-routines/personal-kb/calendar/`: `events/credentials.json` and `events/token.json` hold the separate Calendar client/grant; `dashboard/policy.json` holds policy and local outcomes; `dashboard-publish.json` holds durable provider intents/IDs. Existing Tasks `token.json` and CLI `state.json` remain separate. JSON is owner-only and nonsymlink. Durable intents, Tasks marker reconciliation and deterministic event identities prevent blind retry after uncertain responses. An unresolved outcome remains Needs review, not a claimed success.
 

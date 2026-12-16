@@ -243,7 +243,7 @@ def test_log_messages_redact_common_credentials():
         'cfg {"api_key": "sk-live-abc123", "name": "ok"}',
         "GET https://user:pa55@example.com/path?token=zzz&x=1",
         "client_secret: topsecretvalue and eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0.SflKxwRJSMeKKF2QT4",
-        "-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----",
+        "-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----",  # canary; secret-scan: ignore
         "basic configuration finished",
     ]
     recent = {"parrot": [entry("parrot", line, ns=str(1793474000000000000 + i)) for i, line in enumerate(lines)]}

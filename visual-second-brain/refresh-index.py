@@ -8,9 +8,11 @@ created, or the workspace changes substantially, rerun this script. The index
 is always generated from the current filesystem, never maintained by hand.
 
 Scope is curated: only INCLUDE_ROOTS (the folders the department routers link
-to) plus document-like files at the workspace root. Private, secret-looking,
-dependency, cache and generated paths are excluded completely: they are never
-opened and never named in the index, only counted by reason.
+to), document-like files at the workspace root, and the included parts of the
+sibling projects listed in linked-projects.json (shown under a virtual top
+folder named after the project). Private, secret-looking, dependency, cache and
+generated paths are excluded completely: they are never opened and never named
+in the index, only counted by reason.
 
 Usage:  python3 refresh-index.py
         VSB_WORKSPACE=/path VSB_OUTPUT=/path/index.json python3 refresh-index.py
@@ -66,6 +68,7 @@ VENDOR_DIR_NAMES = {
 EXCLUDE_PATHS = {
     "college planning": "personal_academic_records",
     "it mgmt/employer-it-playbook-private": "employer_private",
+    "workspace/agents/gmail-reader": "private_kb",
     "andrej-karpathy-skills": "vendored_third_party",
     "shared": "synced_folder",
     "tools/arms/data": "runtime_data",
@@ -76,6 +79,10 @@ EXCLUDE_PATHS = {
 
 # Third-party repos cloned into the workspace: top-level files only.
 SHALLOW_DIRS = {"projects/rendercv"}
+
+# Sibling projects (outside the workspace) shown under a virtual top folder:
+# {"Name": {"path": "../Name", "include": ["docs", "README.md"]}}. Keys starting "_" are comments.
+LINKED_FILE = "linked-projects.json"
 
 # Never opened, never listed. Matched against the file name.
 SECRET_EXT = {
@@ -113,6 +120,7 @@ TYPE_BY_EXT = {
     "presentation": {"pptx", "ppt"},
     "archive": {"zip", "tar", "gz", "bz2", "xz", "7z", "rar"},
     "web": {"html", "htm", "css", "scss", "less"},
+    "video": {"mp4", "mov", "webm", "m4v", "mkv"},
 }
 EXT_TO_TYPE = {e: t for t, exts in TYPE_BY_EXT.items() for e in exts}
 
@@ -125,6 +133,8 @@ PREVIEWABLE = {
 # Topic vocabulary. A key matches a whole word of the path/name, or the start
 # of a word when the key has 4+ letters ("deploy" matches "deployment").
 TOPIC_RULES = {
+    "media": ["video", "videos", "reel", "reels", "remotion", "mp4", "mov", "webm", "footage",
+              "explainer", "carousel", "carousels", "instagram", "tiktok", "youtube"],
     "career": ["resume", "cv", "interview", "job", "jobs", "cover", "networking", "application",
                "applications", "career", "linkedin"],
     "finance": ["finance", "money", "budget", "debt", "invoice", "tracker", "capex", "opex",
@@ -161,6 +171,7 @@ FOLDER_TOPICS = {
     "IT Mgmt": "operations", "progress": "operations", "reflections": "operations",
     "Azure": "learning", "DevOps": "learning", "FastAPI": "learning", "SQL": "learning",
     "Books": "learning", "skills": "learning", "agentic-os": "agent", "second-brain": "agent",
+    "marketing": "media",
 }
 
 ENTRY_POINT_NAMES = {
@@ -294,6 +305,56 @@ def weight_for(name: str, rel: Path, type_: str, days_old: float) -> int:
     return max(1, min(5, w))
 
 
+def load_linked(workspace: Path) -> dict[str, tuple[Path, list[str]]]:
+    """{virtual top folder: (real project root, included relative subpaths)} from LINKED_FILE.
+
+    Raises ValueError for a malformed entry or a name that shadows a real workspace entry.
+    """
+    try:
+        raw = json.loads((workspace / LINKED_FILE).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    linked = {}
+    for name, spec in raw.items():
+        if name.startswith("_"):
+            continue
+        include = spec.get("include") if isinstance(spec, dict) else None
+        path = spec.get("path") if isinstance(spec, dict) else None
+        if (not isinstance(path, str) or not isinstance(include, list) or not include
+                or not name or "/" in name or name in (".", "..") or name in INCLUDE_ROOTS
+                or os.path.lexists(workspace / name)):
+            raise ValueError(f"{LINKED_FILE}: invalid or clashing entry {name!r}")
+        for sub in include:
+            parts = sub.split("/") if isinstance(sub, str) else [""]
+            if sub.startswith("/") or any(p in ("", ".", "..") for p in parts):
+                raise ValueError(f"{LINKED_FILE}: invalid include {sub!r} for {name!r}")
+        linked[name] = (Path(os.path.normpath(workspace / path)), include)
+    return linked
+
+
+def linked_source(linked: dict, parts: list[str]) -> Path | None:
+    """Real path for virtual parts ["Salsa", "docs", …] inside an included subpath, else None."""
+    spec = linked.get(parts[0]) if len(parts) > 1 else None
+    if spec is None:
+        return None
+    base, include = spec
+    sub = "/".join(parts[1:])
+    if not any(sub == inc or sub.startswith(inc + "/") for inc in include):
+        return None
+    return base.joinpath(*parts[1:])
+
+
+def virtual_rel(workspace: Path, linked: dict, path: Path) -> Path:
+    """Workspace-relative path, or Name/… for a file inside a linked project."""
+    try:
+        return path.relative_to(workspace)
+    except ValueError:
+        for name, (base, _) in linked.items():
+            if path.is_relative_to(base):
+                return Path(name) / path.relative_to(base)
+        raise
+
+
 def walk(workspace: Path, excluded: Counter) -> list[Path]:
     """Curated file list. Symlinks are skipped, never followed."""
     found: list[Path] = []
@@ -307,18 +368,31 @@ def walk(workspace: Path, excluded: Counter) -> list[Path]:
                 excluded[reason] += 1
             elif classify_type(ext, entry.name) in ROOT_FILE_TYPES:
                 found.append(entry)
-    for top in INCLUDE_ROOTS:
-        root = workspace / top
-        if root.is_symlink() or not root.is_dir():
+    trees = [(workspace, top, top) for top in INCLUDE_ROOTS]
+    for name, (base, include) in load_linked(workspace).items():
+        if base.is_symlink():
+            excluded["symlink"] += 1
             continue
-        reason = exclusion(top, top, True)
+        trees += [(base, sub, f"{name}/{sub}") for sub in include]
+    for base, sub, top in trees:
+        root = base / sub
+        parts = sub.split("/")
+        if any(base.joinpath(*parts[: i + 1]).is_symlink() for i in range(len(parts))):
+            excluded["symlink"] += 1
+            continue
+        if not root.exists():
+            continue
+        reason = exclusion(top, root.name, root.is_dir())
         if reason:
             excluded[reason] += 1
+            continue
+        if root.is_file():
+            found.append(root)
             continue
         # An unreadable folder is a read error, never a silent gap in coverage.
         for dirpath, dirnames, filenames in os.walk(root, onerror=lambda _e: excluded.update(["unreadable"])):
             here = Path(dirpath)
-            rel_here = here.relative_to(workspace).as_posix()
+            rel_here = top if here == root else f"{top}/{here.relative_to(root).as_posix()}"
             keep = []
             for d in dirnames:
                 reason = "symlink" if (here / d).is_symlink() else exclusion(f"{rel_here}/{d}", d, True)
@@ -344,6 +418,7 @@ def build(workspace: Path) -> dict:
     files = []
 
     paths = walk(workspace, excluded)
+    linked = load_linked(workspace)
     read_errors += excluded.pop("unreadable", 0)
     for abs_path in paths:
         try:
@@ -353,7 +428,7 @@ def build(workspace: Path) -> dict:
             continue
         name = abs_path.name
         ext = abs_path.suffix.lstrip(".").lower()
-        rel = abs_path.relative_to(workspace)
+        rel = virtual_rel(workspace, linked, abs_path)
         type_ = classify_type(ext, name)
         mtime = datetime.fromtimestamp(st.st_mtime, timezone.utc)
         if type_ == "image":
@@ -403,8 +478,10 @@ def build(workspace: Path) -> dict:
         "generated": now.astimezone().isoformat(timespec="seconds"),
         "workspace": str(workspace),
         "coverage": {
-            "roots": [r for r in INCLUDE_ROOTS if (workspace / r).is_dir()],
-            "missingRoots": [r for r in INCLUDE_ROOTS if not (workspace / r).is_dir()],
+            "roots": [r for r in INCLUDE_ROOTS if (workspace / r).is_dir()]
+            + [f"{n}/{s}" for n, (b, inc) in linked.items() for s in inc if (b / s).exists()],
+            "missingRoots": [r for r in INCLUDE_ROOTS if not (workspace / r).is_dir()]
+            + [f"{n}/{s}" for n, (b, inc) in linked.items() for s in inc if not (b / s).exists()],
             "rootFileTypes": sorted(ROOT_FILE_TYPES),
         },
         "excluded": dict(sorted(excluded.items())),
@@ -434,7 +511,11 @@ def main() -> int:
         print(f"Workspace not found: {WORKSPACE}. Is the drive mounted? Index left unchanged.", file=sys.stderr)
         return 2
     print(f"Scanning {WORKSPACE} ...")
-    index = build(WORKSPACE)
+    try:
+        index = build(WORKSPACE)
+    except ValueError as exc:
+        print(f"{exc}. Index left unchanged.", file=sys.stderr)
+        return 2
     if index["fileCount"] == 0:
         print("Scan found no files; refusing to publish an empty index. Index left unchanged.", file=sys.stderr)
         return 1

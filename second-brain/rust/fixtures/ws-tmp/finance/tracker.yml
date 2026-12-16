@@ -1,0 +1,7 @@
+accounts:
+  checking: 1200
+  savings: 5000
+debts:
+  card:
+    balance: 4000
+    apr: 0.22

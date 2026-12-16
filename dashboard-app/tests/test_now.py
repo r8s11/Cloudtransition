@@ -33,7 +33,7 @@ ROUTINE = {
 WED = date(2026, 11, 18)
 
 
-def row(company, status="new_lead", priority="medium", step=None, url="", tailored=""):
+def row(company, status="new_lead", priority="medium", step=None, url="", tailored="", export="none"):
     return {
         "company": company,
         "role": "IT Support",
@@ -43,7 +43,7 @@ def row(company, status="new_lead", priority="medium", step=None, url="", tailor
         "url": url,
         "location": "",
         "sheet_href": "",
-        "agent": {"tailored": tailored},
+        "agent": {"tailored": tailored, "export": {"state": export}},
         "next_step": {"task": step[0], "date": step[1].isoformat()} if step else None,
     }
 
@@ -71,14 +71,25 @@ def test_weekday_morning_says_apply_to_the_best_unapplied_lead():
     rows = [
         row("Low Co", priority="low", url="https://x"),
         row("Applied Co", priority="high", url="https://x"),
-        row("Tailored Co", priority="high", url="https://x", tailored="cv.md"),
+        row("Stale Co", priority="high", url="https://x", tailored="old.md", export="outdated"),
+        row("Tailored Co", priority="high", url="https://x", tailored="cv.md", export="current"),
     ]
     plan = now.build_now(at(WED, 9), jobs(("Applied Co", WED - timedelta(days=1))), rows, ROUTINE, [])
     assert plan["now"]["verb"] == "Apply"
     assert plan["now"]["title"] == "Tailored Co"  # high priority, CV ready; Applied Co already sent
     assert plan["now"]["actions"][0]["mark_applied"] == "Tailored Co|IT Support"
     assert plan["counts"] == {"today": 0, "week": 1, "day_goal": 2, "week_goal": 10}
-    assert plan["leads_left"] == 2
+    assert plan["leads_left"] == 3
+
+
+def test_job_feedback_counts_logged_replies_once_per_job_and_excludes_outreach():
+    data = {"active_applications": [
+        {"timeline": [{"stage": "recruiter_screen", "date": WED}, {"stage": "interview_requested", "date": WED}]},
+        {"timeline": [{"stage": "rejected", "date": WED}]},
+        {"timeline": [{"stage": "thank_you_sent", "date": WED}, {"stage": "screening", "date": WED - timedelta(days=7)}]},
+    ]}
+    plan = now.build_now(at(WED, 9), data, [], ROUTINE, [])
+    assert plan["feedback"] == {"advanced": 1, "rejected": 1}
 
 
 def test_quota_met_moves_on_to_due_follow_ups():
@@ -175,3 +186,31 @@ def test_mark_applied_requires_the_csrf_header(tracker):
     with TestClient(module.app) as client:
         r = client.post("/api/interviews/applied", json={"company": lead["company"], "role": lead["role"]})
     assert r.status_code == 403
+
+
+def test_status_menu_applied_uses_the_same_writer(tracker):
+    """Session 32: Applied from the status menu counts today, schedules a follow-up and dates the sheet."""
+    from core.interview_view import build_interview_view
+
+    lead = next(
+        a for a in apps(tracker)
+        if a.get("status") == "new_lead" and not any(t.get("stage") == "applied" for t in a.get("timeline") or [])
+    )
+    body = {"company": lead["company"], "role": lead["role"], "field": "status", "value": "applied", "expected_status": lead["status"]}
+    key = f"{lead['company']}|{lead['role']}"
+    today = date.today()
+    with TestClient(module.app) as client:
+        r = client.post("/api/interviews/field", headers=CSRF, json=body)
+        assert r.status_code == 200, r.text
+        once = tracker.read_text()
+        again = client.post("/api/interviews/field", headers=CSRF, json={**body, "expected_status": "applied"})
+    assert again.status_code == 200 and tracker.read_text() == once  # repeating writes nothing new
+
+    data = yaml.safe_load(once)
+    saved = next(a for a in data["active_applications"] if a["company"] == lead["company"] and a["role"] == lead["role"])
+    assert saved["status"] == "applied"
+    assert now.application_log(data)[key] == [today]
+    assert now.application_counts(now.application_log(data), today)["today"] >= 1
+    assert saved["next_steps"][0] == {"task": "Follow up if no reply", "date": (today + timedelta(days=7)).isoformat()}
+    row = next(r for r in build_interview_view(data, today)["interview_rows"] if r["company"] == lead["company"] and r["role"] == lead["role"])
+    assert row["application_date"] == today.isoformat()

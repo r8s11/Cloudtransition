@@ -15,6 +15,7 @@
     <details>
       <summary><span>Course map</span><span class="course-progress">Lesson 8 of 8</span></summary>
       <ol class="course-links">
+        <li><a href="0000-python-for-this-course.html">00 Python</a></li>
         <li><a href="0001-first-agent.html">01 First agent</a></li>
         <li><a href="0002-tools-and-dependencies.html">02 Tools</a></li>
         <li><a href="0003-gmail-reader.html">03 Gmail</a></li>
@@ -29,7 +30,16 @@
   </nav>
 </header>
 <main id="lesson-content">
-  <p class="meta">Time: 6 minutes · Win: leave with a staged plan for your first useful agent</p>
+  <p class="meta">Time: 11 minutes · Win: leave with a bounded, logged, staged plan for your first useful agent</p>
+  <details class="python-help">
+    <summary>Python in this lesson</summary>
+    <ul>
+      <li><code>try:</code> / <code>except UsageLimitExceeded as exc:</code> / <code>raise</code>: log the failure, then let it continue upward. <a href="0000-python-for-this-course.html#errors">Errors</a></li>
+      <li><code>20_000</code>: underscores in a number are only for reading; it is twenty thousand.</li>
+      <li><code>json.dumps({…})</code>: turn a dict into one line of JSON text for the log.</li>
+      <li><code>src/personal_agents/</code> and <code>pyproject.toml</code>: a project layout <code>uv</code> understands. <a href="0000-python-for-this-course.html#which-python">Which Python</a></li>
+    </ul>
+  </details>
 
   <h2>Start as a local CLI</h2>
   <p>Keep the first version easy to inspect and stop. A small project can separate one agent, its adapters, and its tests:</p>
@@ -48,7 +58,41 @@
 
   <h2>Bound every run</h2>
   <p>Set request or token limits for runs, especially when one agent can delegate to another. Pydantic AI's <a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">multi-agent guide</a> documents usage limits for avoiding runaway requests and costs.</p>
+  <pre><code>from pydantic_ai import UsageLimits
+from pydantic_ai.exceptions import UsageLimitExceeded
+
+LIMITS = UsageLimits(
+    request_limit=5,         # round trips to the model
+    tool_calls_limit=5,      # tool executions across the run
+    total_tokens_limit=20_000,
+)
+
+try:
+    result = agent.run_sync(question, deps=deps, usage_limits=LIMITS)
+except UsageLimitExceeded as exc:
+    log_run(outcome="limit", detail=str(exc))
+    raise</code></pre>
+  <p>In an offline run where a scripted model keeps calling the same tool, a <code>request_limit</code> of 3 stops it with “The next request would exceed the request_limit of 3.” The default <code>request_limit</code> is 50, which is generous for a personal agent. Pick numbers from your tests: the normal path's request count plus a small margin. <a href="https://pydantic.dev/docs/ai/core-concepts/agent/#usage-limits">Usage limits</a></p>
   <p>Log timestamps, tool names, outcome, and safe error categories. Keep model/provider choice and secrets in configuration, not prompts.</p>
+  <pre><code>import json
+from datetime import datetime, timezone
+from pydantic_ai.messages import ToolCallPart
+
+def run_record(agent_name: str, result) -&gt; str:
+    tools = [
+        part.tool_name
+        for message in result.all_messages()
+        for part in message.parts
+        if isinstance(part, ToolCallPart)
+    ]
+    return json.dumps({
+        "at": datetime.now(timezone.utc).isoformat(),
+        "agent": agent_name,
+        "tools": tools,                       # names only, never arguments
+        "requests": result.usage.requests,
+        "outcome": "answered",
+    })</code></pre>
+  <p>The record names the tools but not their arguments or results: a Gmail query or a returned snippet is already private data. Append one line per run to a local file you can read and delete.</p>
   <table>
     <thead>
       <tr><th>Log</th><th>Never log by default</th></tr>
@@ -74,10 +118,21 @@
   <h2>Your first build target</h2>
   <p>Start with the Gmail archive reader: its access is already read-only, local search is available, and it has no physical side effects. Begin with synthetic snippets, then decide separately whether a hosted model may receive actual snippets. Keep smart-home control disabled until you identify the exact device API or bridge.</p>
 
+  <h2>Know how to stop it</h2>
+  <ul>
+    <li><strong>One switch per capability.</strong> A specialist that is not in the router's table of enabled specialists cannot run. Removing an entry is the off switch, and it needs no prompt change.</li>
+    <li><strong>Revoke at the source.</strong> Disconnecting the Gmail OAuth grant or deleting the Home Assistant token stops access even if old code still runs.</li>
+    <li><strong>Re-test after every change.</strong> A new model, a new tool or a new dependency is a new agent. Run the offline suite before the first live call.</li>
+  </ul>
+
   <h2>Self-check</h2>
   <details>
     <summary>What must be true before adding a new specialist?</summary>
     <p>Its job, trusted sources, narrow tools, denied abilities, structured result, and failure cases are explicit. Tests prove those boundaries with fake services.</p>
+  </details>
+  <details>
+    <summary>Your log line includes <code>{"tools": ["search_gmail_archive"], "query": "lease renewal"}</code>. What is wrong?</summary>
+    <p>The query is private data the user typed about their mail. Log the tool name and outcome only; keep queries and results out of routine logs.</p>
   </details>
 
   <p>The source list is curated in <a href="../RESOURCES.md">RESOURCES.md</a>.</p>
@@ -87,7 +142,7 @@
     <a href="../reference/personal-agents.html"><span>Course reference</span><strong>Personal agents field guide</strong></a>
   </nav>
   <ul class="source-list">
-    <li><a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Agent runs and limits</a></li>
+    <li><a href="https://pydantic.dev/docs/ai/core-concepts/agent/#usage-limits">Agent runs and usage limits</a></li>
     <li><a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">Delegation and usage limits</a></li>
     <li><a href="../MISSION.md">Course mission</a></li>
   </ul>

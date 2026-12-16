@@ -92,7 +92,7 @@ No dashboard code changes. The page lists the agent on its next load.
 **Expected copy versus loaded copy.** Just before launch, the worker does three things:
 
 1. It hashes the file again. If the bytes changed since the request, it marks the run `mismatch` and does not launch it.
-2. It runs `opencode debug agents --standalone` from the workspace root and compares OpenCode's resolved prompt for the agent with the expected copy.
+2. It warms a private, authenticated loopback OpenCode server. The model catalogue waits for workspace plugins to load; a cold `debug agents` can return only built-ins. It then reads the resolved agent from that server.
 3. If the card declares a `policy`, it evaluates OpenCode's resolved permission rules against each probe in that policy, using OpenCode's documented order: the last matching rule wins, and no match means `ask`.
 
 The check **fails closed**: anything but `matched` stops the run before launch.
@@ -105,7 +105,7 @@ The check **fails closed**: anything but `matched` stops the run before launch.
 | `policy` | A probe, such as `shell true` or editing memory, does not resolve to its required effect |
 | `unverified` | `opencode debug agents` gave no readable answer |
 
-This proves which instructions and permission rules OpenCode resolved. It does not prove which file OpenCode read. The detail says when the global `~/.config/opencode/agents/<id>.md` has the same text, because the two copies cannot then be told apart. It is a check made just before launch; it is not taken from inside the run.
+Verification and execution use the same private OpenCode server. The check proves which instructions and permissions OpenCode resolved, not which file it read. The detail identifies when the global `~/.config/opencode/agents/<id>.md` has the same text.
 
 **Working folder.** `opencode run` finds its project from `$PWD`, not from the process working folder. That project decides which agents load and which folder the relative permission paths are matched against. A probe in a fresh project failed with "Agent not found" until `PWD` was set. `_run_env()` therefore sets `PWD` to the workspace root for every CLI run and every check. Without it, a server started from `dashboard-app/` would pass its own folder on.
 

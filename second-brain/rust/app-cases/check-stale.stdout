@@ -1,0 +1,16 @@
+{
+  "status": "problems",
+  "problems": [
+    {
+      "kind": "stale_sig",
+      "path": "TASKS.md",
+      "detail": "TASKS.md: content changed since indexing"
+    }
+  ],
+  "counts": {
+    "sources": 7,
+    "memories": 3,
+    "catalogue_bytes": 2295
+  },
+  [..]
+}

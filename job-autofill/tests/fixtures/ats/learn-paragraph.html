@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Apply — Northwind</title>
+  <style>
+    body { font: 14px Arial, sans-serif; margin: 24px; max-width: 600px; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-weight: 700; margin-bottom: 4px; }
+    textarea, input[type=text] { width: 100%; padding: 8px; border: 1px solid #bbb; border-radius: 4px; font: inherit; }
+  </style>
+</head>
+<body>
+  <h1>IT Support Specialist</h1>
+  <form id="learn_paragraph_form" action="learn-paragraph.html" method="get">
+    <div class="field"><label for="first">First name</label><input id="first" type="text"></div>
+    <div class="field"><label for="why">Why do you want to work at Northwind?</label>
+      <textarea id="why" rows="5"></textarea></div>
+    <button id="submit_app" type="submit">Submit</button>
+  </form>
+  <script>
+    document.body.dataset.submitClicks = '0';
+    document.getElementById('submit_app').addEventListener('click', function (e) {
+      document.body.dataset.submitClicks = String(Number(document.body.dataset.submitClicks) + 1);
+      e.preventDefault();
+    });
+  </script>
+</body>
+</html>

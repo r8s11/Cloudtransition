@@ -1,0 +1,244 @@
+/* =========================================================================
+   MODULE 03 // 2.5D PERSPECTIVE STAGE & VOLUMETRIC GLASS WINDOWS
+   ========================================================================= */
+#spatial-window-stage {
+  position: fixed;
+  inset: 0;
+  perspective: 1400px;
+  pointer-events: none;
+  z-index: 8;
+  overflow: hidden;
+}
+
+.window-rig {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--stage-tilt-x)) rotateY(var(--stage-tilt-y));
+  transition: transform 0.16s ease-out;
+}
+
+.volumetric-window {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    145deg,
+    rgba(10, 28, 46, 0.56) 0%,
+    rgba(4, 13, 24, 0.72) 100%
+  );
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  border: 1px solid var(--fui-cyan-dim);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.68),
+    inset 0 0 24px rgba(92, 225, 230, 0.1);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  clip-path: inset(50% 0% 50% 0%);
+  transform-style: preserve-3d;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.volumetric-window.is-open {
+  pointer-events: auto;
+}
+
+body[data-state="alert"] .volumetric-window {
+  border-color: var(--fui-amber-dim);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.72),
+    inset 0 0 24px rgba(255, 170, 43, 0.12);
+}
+
+/* Angled 2.5D Wing Positions */
+#win-01 {
+  top: 176px;
+  left: 24px;
+  width: 288px;
+  transform: translateZ(34px) rotateY(11deg);
+  transform-origin: left center;
+}
+
+#win-02 {
+  top: 176px;
+  right: 24px;
+  width: 294px;
+  transform: translateZ(34px) rotateY(-11deg);
+  transform-origin: right center;
+}
+
+#win-03 {
+  bottom: 84px;
+  right: 24px;
+  width: 312px;
+  transform: translateZ(46px) rotateY(-8deg) rotateX(4deg);
+  transform-origin: right bottom;
+}
+
+/* Laser Deployment Bar & Corner Brackets */
+.win-laser-bar {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--fui-cyan-bright), transparent);
+  box-shadow: 0 0 14px var(--fui-cyan);
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+body[data-state="alert"] .win-laser-bar {
+  background: linear-gradient(90deg, transparent, var(--fui-amber-bright), transparent);
+  box-shadow: 0 0 14px var(--fui-amber);
+}
+
+.win-bracket {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: var(--fui-cyan);
+  border-style: solid;
+  pointer-events: none;
+  opacity: 0.85;
+  transition: border-color 0.3s ease;
+}
+
+body[data-state="alert"] .win-bracket {
+  border-color: var(--fui-amber);
+}
+
+.win-bracket.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+.win-bracket.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+.win-bracket.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+.win-bracket.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+.win-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(92, 225, 230, 0.18);
+  padding-bottom: 6px;
+}
+
+body[data-state="alert"] .win-header {
+  border-bottom-color: rgba(255, 170, 43, 0.22);
+}
+
+.win-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.win-kicker {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--fui-cyan);
+}
+
+body[data-state="alert"] .win-kicker {
+  color: var(--fui-amber);
+}
+
+.win-name {
+  font-family: var(--fui-font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.win-close-btn {
+  appearance: none;
+  background: rgba(92, 225, 230, 0.08);
+  border: 1px solid var(--fui-cyan-dim);
+  color: var(--fui-text-primary);
+  font-family: var(--fui-font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.win-close-btn:hover {
+  background: rgba(92, 225, 230, 0.24);
+  border-color: var(--fui-cyan);
+}
+
+.win-viewport {
+  position: relative;
+  width: 100%;
+  height: 124px;
+  background: rgba(2, 6, 12, 0.85);
+  border: 1px solid rgba(92, 225, 230, 0.16);
+  overflow: hidden;
+}
+
+.win-viewport canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.win-scan-wipe {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(92, 225, 230, 0.28) 50%,
+    rgba(158, 250, 255, 0.7) 52%,
+    transparent 54%
+  );
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
+.win-telem-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.telem-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 6px;
+  background: rgba(92, 225, 230, 0.04);
+  border-left: 2px solid rgba(92, 225, 230, 0.35);
+}
+
+body[data-state="alert"] .telem-row {
+  background: rgba(255, 170, 43, 0.05);
+  border-left-color: rgba(255, 170, 43, 0.45);
+}
+
+.telem-key {
+  color: var(--fui-text-muted);
+}
+
+.telem-val {
+  color: var(--fui-cyan-bright);
+  font-weight: 600;
+}
+
+body[data-state="alert"] .telem-val {
+  color: var(--fui-amber-bright);
+}
+
+.sparkline-box {
+  width: 100%;
+  height: 24px;
+  border-top: 1px solid rgba(92, 225, 230, 0.14);
+  padding-top: 4px;
+}

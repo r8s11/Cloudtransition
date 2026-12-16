@@ -1,0 +1,40 @@
+{
+  "status": "ok",
+  "question": "nebulizer",
+  "evidence": [
+    {
+      "path": "second-brain/memories/2026-11-10-nebulizer-settings-update.md",
+      "start_line": 1,
+      "end_line": 8,
+      "text": "# Nebulizer settings update\n\n> Runs at 55 psi.\n\n_Saved: 2026-11-10T10:00:00Z_\n_Supersedes: 2026-11-09-nebulizer-settings_\n\nRaised to 55 psi after the service."
+    }
+  ],
+  "files_opened": 1,
+  [..],
+  "keywords": [
+    "nebuliz"
+  ],
+  "source": {
+    "path": "second-brain/memories/2026-11-10-nebulizer-settings-update.md",
+    "title": "Nebulizer settings update",
+    "kind": "memory",
+    "area": "memory",
+    "score": 3.081
+  },
+  "pointer": null,
+  "candidates": [
+    {
+      "path": "second-brain/memories/2026-11-10-nebulizer-settings-update.md",
+      "score": 3.081
+    },
+    {
+      "path": "second-brain/memories/2026-11-09-nebulizer-settings.md",
+      "score": 3.08
+    }
+  ],
+  "opened": [
+    "second-brain/memories/2026-11-10-nebulizer-settings-update.md"
+  ],
+  "bytes_opened": 159,
+  "redactions": 0
+}

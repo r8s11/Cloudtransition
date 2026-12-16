@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lesson 1 — Your First Pydantic AI Agent</title>
   <link rel="stylesheet" href="../assets/course.css">
+  <script src="../assets/course-motion.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#lesson-content">Skip to lesson</a>
@@ -15,6 +16,7 @@
     <details>
       <summary><span>Course map</span><span class="course-progress">Lesson 1 of 8</span></summary>
       <ol class="course-links">
+        <li><a href="0000-python-for-this-course.html">00 Python</a></li>
         <li><a aria-current="step" href="0001-first-agent.html">01 First agent</a></li>
         <li><a href="0002-tools-and-dependencies.html">02 Tools</a></li>
         <li><a href="0003-gmail-reader.html">03 Gmail</a></li>
@@ -29,7 +31,18 @@
   </nav>
 </header>
 <main id="lesson-content">
-  <p class="meta">Time: 5 minutes · Win: distinguish the agent loop from the model provider</p>
+  <p class="meta">Time: 10 minutes · Win: distinguish the agent loop from the model provider, and read what a run returns</p>
+  <details class="python-help">
+    <summary>Python in this lesson</summary>
+    <ul>
+      <li><code>from pydantic_ai import Agent</code>: bring a name in from a package. It only works in the course's Python. <a href="0000-python-for-this-course.html#which-python">Which Python</a></li>
+      <li><code>Agent("test", instructions="…")</code>: keyword arguments, named at the call. <a href="0000-python-for-this-course.html#functions">Functions</a></li>
+      <li><code>class TaskSummary(BaseModel)</code> with <code>Literal["low", "medium", "high"]</code>: a checked shape with fixed choices. <a href="0000-python-for-this-course.html#basemodel">Pydantic models</a> · <a href="0000-python-for-this-course.html#literal">Literal</a></li>
+      <li><code>str | None</code>: text, or nothing. <a href="0000-python-for-this-course.html#none">None</a></li>
+      <li><code>for message in result.all_messages():</code> and <code>[… for part in message.parts]</code>: a loop and a comprehension. <a href="0000-python-for-this-course.html#collections">Lists and comprehensions</a></li>
+    </ul>
+    <p>New to Python, or rusty? Do <a href="0000-python-for-this-course.html">Lesson 0</a> first. Run any example with <code>uv run python scratch.py</code> from <code>lessons/personal-agent/</code>.</p>
+  </details>
 
   <h2>The model</h2>
   <p>A Pydantic AI <code>Agent</code> is the typed boundary between your Python app and a model. It can hold instructions, tools, dependency types, and an output type. Your Python app still owns data access and permissions. <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Pydantic's agent guide</a></p>
@@ -49,6 +62,25 @@ result = helper.run_sync(
 )
 print(result.output)</code></pre>
   <p>This verifies the framework can run; it does not prove a real model understands the instruction. A live provider is a separate step.</p>
+
+  <h2>What a run gives back</h2>
+  <p>A run returns more than text. The result object carries the validated output, the token and request usage, and the full message history of the run. You will use all three: the output for the answer, usage for budgets, and the messages for tests and debugging.</p>
+  <pre><code>print(result.output)
+# success (no tool calls)
+
+print(result.usage)
+# RunUsage(input_tokens=55, output_tokens=4, requests=1)
+
+for message in result.all_messages():
+    print(type(message).__name__, [type(part).__name__ for part in message.parts])
+# ModelRequest ['UserPromptPart']
+# ModelResponse ['TextPart']</code></pre>
+  <p>Those lines are the real output of the offline example above. <code>TestModel</code> writes a placeholder answer and estimates token counts; a live provider reports its own. A <em>request</em> is one round trip to the model, so a run that calls one tool usually costs at least two requests. In the installed version <code>usage</code> is a property; older releases used <code>usage()</code>. <a href="https://pydantic.dev/docs/ai/core-concepts/message-history/">Message history</a></p>
+  <ul>
+    <li><code>run_sync()</code> blocks until the answer is ready. Use it in scripts and notebooks.</li>
+    <li><code>await agent.run()</code> is the same run for async code, such as a web handler.</li>
+    <li>Streaming methods return text as it is generated. Leave them until the non-streaming version is tested.</li>
+  </ul>
 
   <h2>What Pydantic AI actually adds</h2>
   <table>
@@ -70,6 +102,38 @@ print(result.output)</code></pre>
       </tr>
     </tbody>
   </table>
+
+  <figure class="flow" id="run-flow" data-flow data-lanes="model:The model proposes|you:Your code decides">
+    <figcaption class="flow-title">One run with one tool call</figcaption>
+    <ol class="flow-steps">
+      <li data-owner="you"><strong>Your app</strong> sends the prompt, the instructions and the list of tools it allows.</li>
+      <li data-owner="model"><strong>The model</strong> proposes a call: <code>find_note(topic="NYC")</code>.</li>
+      <li data-owner="you"><strong>Your app</strong> checks the tool exists and validates the arguments against its types.</li>
+      <li data-owner="you"><strong>Your tool</strong> runs with its dependencies and returns only the evidence needed.</li>
+      <li data-owner="model"><strong>The model</strong> reads the tool result and writes an answer.</li>
+      <li data-owner="you"><strong>Your app</strong> validates the answer against the output type and decides what to show.</li>
+    </ol>
+  </figure>
+  <p>The model only ever proposes. Every step that touches data, credentials or the screen happens in your Python code, which is why permissions belong there and not in the prompt.</p>
+
+  <h2>Ask for a typed answer</h2>
+  <p>By default the output is a string. Give the agent an <code>output_type</code> and the framework asks the model for that shape, validates it with Pydantic, and asks again if validation fails. Your code receives a real object, not text it has to parse. <a href="https://pydantic.dev/docs/ai/core-concepts/output/">Output</a></p>
+  <pre><code>from typing import Literal
+from pydantic import BaseModel
+
+class TaskSummary(BaseModel):
+    title: str
+    due: str | None
+    confidence: Literal["low", "medium", "high"]
+
+summarizer = Agent("test", output_type=TaskSummary)
+summary = summarizer.run_sync(
+    "Summarize: renew passport by May.",
+    model=TestModel(),
+)
+print(summary.output)
+# title='a' due='a' confidence='low'</code></pre>
+  <p>The values are placeholders because <code>TestModel</code> fills each field with the simplest valid value. What the test proves is the contract: <code>summary.output</code> is a <code>TaskSummary</code>, and <code>confidence</code> can only be one of three words. A valid shape is not a true answer; a live model can still fill the fields wrongly.</p>
 
   <h2>Install when ready</h2>
   <pre><code>uv init personal-agents
@@ -96,9 +160,16 @@ uv add pydantic-ai</code></pre>
       <p>All three. The model can suggest a tool call. Your code decides whether the tool exists, validates its arguments, enforces permission, and judges the returned evidence.</p>
     </details>
   </div>
+  <div class="exercise">
+    <p>You need the due date as a value your code can compare. Should you ask for “the date in the answer” or set an <code>output_type</code>?</p>
+    <details>
+      <summary>Check your answer</summary>
+      <p>Set an <code>output_type</code> with a typed field. The framework validates the shape before your code sees it. Parsing a date out of free text is the plain-client habit this lesson replaces.</p>
+    </details>
+  </div>
 
   <nav class="lesson-nav" aria-label="Lesson navigation">
-    <a href="../reference/personal-agents.html"><span>Course reference</span><strong>Build pattern</strong></a>
+    <a href="0000-python-for-this-course.html"><span>Previous lesson</span><strong>The Python you need</strong></a>
     <a href="0002-tools-and-dependencies.html"><span>Next lesson</span><strong>Tools and dependencies</strong></a>
   </nav>
   <p>Ask your teacher about anything unclear; no live API call is needed for this lesson.</p>
@@ -106,6 +177,8 @@ uv add pydantic-ai</code></pre>
     <li><a href="https://pydantic.dev/docs/ai/overview/">Pydantic AI overview</a></li>
     <li><a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Agents and runs</a></li>
     <li><a href="https://pydantic.dev/docs/ai/api/models/test/">Offline test model</a></li>
+    <li><a href="https://pydantic.dev/docs/ai/core-concepts/output/">Typed output</a></li>
+    <li><a href="https://pydantic.dev/docs/ai/core-concepts/message-history/">Message history</a></li>
   </ul>
 </main>
 <footer><p>Course mission: create safe personal agents for Gmail search, supported smart-home control, NYC questions, and future specialists.</p></footer>

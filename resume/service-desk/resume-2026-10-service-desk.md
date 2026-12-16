@@ -2,7 +2,7 @@
 
 **Service Desk · Microsoft 365 · Intune & Entra ID**
 
-Brooklyn, NY | 978-444-0922 | mail@roosevelt.info | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
+Brooklyn, NY 11210 | 978-397-2353 | Roosevelt.bseg@gmail.com | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
 
 Open to on-site (NYC), hybrid, or remote
 
@@ -10,7 +10,7 @@ Open to on-site (NYC), hybrid, or remote
 
 ## Professional Summary
 
-L2/L3 Service Desk Engineer with 10+ years supporting distributed environments across retail, healthcare, biotech, and scientific organizations. Specialized in Microsoft 365, Entra ID identity management, and Intune MDM — most recently deploying 100+ Windows endpoints via Windows Autopilot and Intune for the NY Ross Buying Office, and previously building Apple Business Manager + Intune zero-touch provisioning for a macOS/iOS fleet. Experienced across Zendesk, ServiceNow, Jira Service Management, and ConnectWise with ITIL-aligned incident, problem, and change workflows. Bilingual English/Spanish. U.S. Army Reserve veteran.
+Service desk professional focused on Microsoft 365, Entra ID, and Intune. Recognizes operational inefficiencies and turns them into practical technology solutions. Supported 200+ employees at Peak Scientific and maintained 95%+ SLA compliance in Zendesk. Integrated Apple Business Manager with Intune for zero-touch Mac and iOS provisioning. Bilingual in English and Spanish; U.S. Army Reserve veteran.
 
 ---
 
@@ -26,13 +26,13 @@ L2/L3 Service Desk Engineer with 10+ years supporting distributed environments a
 | Category | Technologies |
 | --- | --- |
 | **Microsoft 365 & Identity** | M365 Admin Center, Entra ID (Azure AD), Intune MDM, Conditional Access, Exchange Online, Teams, SharePoint, OneDrive |
-| **Endpoint Deployment** | Windows Autopilot, Windows imaging, Intune enrollment, PC refresh, asset inventory |
+| **Endpoint Deployment** | Windows Autopilot, Windows imaging, Intune enrollment, PC refresh, asset inventory, helpdesk |
 | **Apple / macOS Administration** | Apple Business Manager (ABM), Intune MDM for macOS/iOS, automated device enrollment (ADE), configuration profiles |
 | **IT Service Management** | Zendesk, ServiceNow, Jira Service Management, ConnectWise Manage; ITIL-aligned incident, problem, and change workflows |
 | **Identity & Access** | Active Directory, Group Policy, Okta, CyberArk SSO |
 | **Networking & Endpoint Security** | Cisco Meraki, FortiGate, VPN, Cortex XDR, Microsoft Defender |
 | **Remote Support** | Zoom, Microsoft Teams, Slack, ScreenConnect / ConnectWise Control, Bomgar, Intune remote actions |
-| **Operating Systems** | Windows 10/11, Windows Server, macOS, Linux (basic) |
+| **Operating Systems** | Windows 10/11, Windows Server, macOS |
 | **Languages** | English (native), Spanish (native — bilingual) |
 
 ---
@@ -43,16 +43,15 @@ L2/L3 Service Desk Engineer with 10+ years supporting distributed environments a
 
 **Asset Inventories — Client: NY Ross Buying Office** — New York, NY | Jun 2026 – Oct 2026
 
-- **Deployed 100+ Windows endpoints via Windows Autopilot, imaging, and Intune enrollment** for the NY Ross Buying Office computer refresh project, passing each build through QC before user handoff
-- **Built a browser-based refresh tracker (JavaScript) to replace manual Excel workbooks** — barcode serial capture, user-to-device pairing, per-device status pipeline, CSV import/export, and a printable status report
-- Maintained accurate asset records for every device — serial, assigned user, location, and status — across the refresh lifecycle
+- **Helped refresh approximately 100 Windows endpoints** at the NY Ross Buying Office. Coordinated appointments with users, provisioned endpoints with Autopilot or imaging, and verified builds before handoff.
+- **Built a JavaScript tracker to replace Excel in the refresh queue I managed**, tracking device assignments and status through completion.
 
 ### IT Service Delivery Specialist
 
 **Peak Scientific** — Westford, MA (Remote) | Apr 2024 – Feb 2026
 
 - **Provisioned new-hire identities and devices** — Entra ID accounts, M365 licensing, Intune-enrolled Windows and macOS endpoints, group memberships, and conditional access policies
-- **Set up Apple Business Manager (ABM) integrated with Intune MDM**, enabling automated device enrollment (ADE) and zero-touch provisioning for the macOS and iOS fleet — eliminating manual setup steps and enabling remote-first hiring
+- **Integrated Apple Business Manager with Microsoft Intune** for zero-touch Mac and iOS provisioning. The iPhone enrollment rollout targeted approximately 45–50 devices.
 - Delivered Tier 1/2 support to 200+ employees in a 24/7 model, collaborating with global IT teams in India and Europe; maintained 95%+ SLA compliance in Zendesk
 - Coordinated cross-time-zone incident handovers via written async handoffs (Zendesk, Teams), reducing resolution gaps between regions
 - Analyzed recurring ticket patterns and recommended infrastructure improvements, reducing repeat issues
@@ -71,7 +70,7 @@ L2/L3 Service Desk Engineer with 10+ years supporting distributed environments a
 **Ventus Therapeutics** — Waltham, MA | Jul 2022 – Jun 2023
 
 - **Co-managed the Microsoft 365 tenant for 100+ users** — provisioning, licensing, security policies, and compliance configuration
-- **Built Jira Service Management from the ground up** — workflows, SLAs, and request catalogs where no system existed
+- **Built Jira Service Management from scratch**, configuring SLAs, workflows, and request catalogs. One ticket queue let the three-person U.S. and Canada IT team cover absences.
 - Supported a mixed Windows/macOS endpoint fleet, including imaging, configuration, and lifecycle management
 
 ### Sr. Desktop Support Specialist

@@ -81,12 +81,6 @@
 	padding: 0;
 }
 
-.daily-list {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	column-gap: 24px;
-}
-
 .daily-row,
 .artifact-row {
 	display: flex;
@@ -238,12 +232,6 @@ span.daily-row:hover {
 	}
 }
 
-@media (max-width: 640px) {
-	.daily-list {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
-
 /* ── Today: live routine and writable Weekly Review ─────────────── */
 .routine-card-title {
 	display: flex;
@@ -369,12 +357,20 @@ span.daily-row:hover {
 .routine-slot-notes summary {
 	display: inline-flex;
 	align-items: center;
+	position: relative;
 	min-height: 44px;
 	color: var(--ember-text);
 	cursor: pointer;
 	text-decoration: underline;
 	text-decoration-color: var(--border);
 	text-underline-offset: 3px;
+}
+
+/* The text chip is ~35px wide; bleed the hit area sideways to a 44px target. */
+.routine-slot-notes summary::after {
+	content: "";
+	position: absolute;
+	inset: 0 -5px;
 }
 
 .routine-slot-notes summary:focus-visible,
@@ -399,6 +395,7 @@ span.daily-row:hover {
 
 #page-today .routine-review-item .task-check {
 	position: relative;
+	isolation: isolate;
 	width: 44px;
 	height: 44px;
 	border: 0;
@@ -410,6 +407,7 @@ span.daily-row:hover {
 
 #page-today .routine-review-item .task-check::before {
 	position: absolute;
+	z-index: -1;
 	inset: 11px;
 	border: 1.5px solid rgba(157, 177, 204, 0.6);
 	border-radius: 5px;
@@ -425,7 +423,7 @@ span.daily-row:hover {
 	border: 0;
 	background: transparent;
 	box-shadow: none;
-	color: var(--bright);
+	color: var(--on-ember);
 }
 
 #page-today .routine-review-item .task-check.done::before {
@@ -543,14 +541,6 @@ span.daily-row:hover {
    The page's focal line: one verb chip in the state colour, the subject
    large, the detail and the routine rule it serves, the actions, then the
    next two as telemetry rows. */
-.now-head {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-start;
-	justify-content: space-between;
-	gap: 12px 24px;
-	margin-bottom: 16px;
-}
 .now-card .now-title {
 	margin: 0;
 	padding: 0;
@@ -603,6 +593,16 @@ span.daily-row:hover {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
+}
+[data-job-review] [hidden] {
+	display: none;
+}
+[data-job-review] [data-job-heading] {
+	color: var(--ink);
+	overflow-wrap: anywhere;
+}
+[data-job-review] [data-job-form] {
+	margin-top: 8px;
 }
 .now-then-title {
 	margin: 24px 0 4px;
@@ -676,3 +676,14 @@ span.daily-row:hover {
 	}
 }
 
+
+/* Practice card: one prep-kit question, answered in place. */
+.practice-card .practice-answer {
+	min-height: 6rem;
+	resize: vertical;
+	font: inherit;
+}
+
+.practice-card .today-form {
+	align-items: flex-end;
+}

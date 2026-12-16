@@ -1,17 +1,76 @@
-<section class="card calendar-card" id="calendarCard" aria-labelledby="calendarTitle">
-  <div class="calendar-heading">
-    <div><h3 class="card-title" id="calendarTitle">Upcoming calendar</h3><p class="calendar-note">Next seven days · <span id="calendarTimezone">Choose a timezone in Settings</span></p></div>
-    <div class="calendar-actions">
-      <button class="action-btn action-btn-ghost" type="button" id="calendarRefresh">Refresh</button>
-      <button class="action-btn action-btn-ghost" type="button" id="calendarPause" hidden>Pause automation</button>
-    </div>
+<section class="calendar-card vol-win neon-win neon-cal" id="calendarCard" data-neon-win="win1" aria-labelledby="calendarTitle">
+  <header class="win-head">
+    <h3 class="win-name" id="calendarTitle">Calendar</h3>
+    <span class="win-meta" id="calendarTimezone">Choose a timezone in Settings</span>
+    <span class="win-tools">
+      <button class="action-btn action-btn-ghost" type="button" id="calendarRefresh">Sync</button>
+    </span>
+  </header>
+  <!-- Month grid and day agenda ← static/neon-today.js from the same agenda
+       calendar.js renders (calendar:agenda event). -->
+  <div class="cal-nav">
+    <span class="cal-month" data-cal-month aria-live="polite">--</span>
+    <span class="cal-nav-end">
+      <button type="button" class="seg-btn" data-cal-today>Today</button>
+      <button type="button" class="icon-btn" data-cal-step="-1" aria-label="Previous month"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
+      <button type="button" class="icon-btn" data-cal-step="1" aria-label="Next month"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+    </span>
   </div>
+  <div class="cal-wk" aria-hidden="true"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+  <div class="cal-grid" data-cal-grid role="group" aria-label="Days in month" aria-describedby="calKeyboardHint"></div>
+  <p class="sr-only" id="calKeyboardHint">Use the arrow keys to move between dates. Press Enter or Space to select a day.</p>
+  <h4 class="neon-sub" data-cal-day>Agenda</h4>
+  <ul class="cal-ag-list" data-cal-day-list></ul>
+  <form class="w-form cal-add" data-cal-add>
+    <label class="sr-only" for="neonCalTime">Event time (leave empty for a dated task)</label>
+    <input type="time" class="w-in w-time" id="neonCalTime" name="time" />
+    <label class="sr-only" for="neonCalTitle">Add to the selected day</label>
+    <input type="text" class="w-in" id="neonCalTitle" name="title" maxlength="300" placeholder="Add to this day" autocomplete="off" required />
+    <button type="submit" class="action-btn">Add</button>
+  </form>
+  <p class="win-hint" data-cal-add-status role="status" aria-live="polite">Goes to the TASKS.md Inbox. With a time it becomes a one-hour event.</p>
+  <dl class="kv">
+    <div><dt>Next</dt><dd data-cal-next>Nothing scheduled</dd></div>
+    <div><dt>Next 7 days</dt><dd data-cal-load>0 items</dd></div>
+  </dl>
   <p class="run-status" id="calendarStatus" role="status" aria-live="polite">Loading calendar status…</p>
-  <p class="calendar-note" id="calendarUpdated"></p>
-  <ul class="calendar-agenda" id="calendarAgenda" aria-label="Upcoming events and tracked Google Tasks"></ul>
+  <details class="cal-week"><summary>Next seven days as a list</summary>
+  <ul class="calendar-agenda" id="calendarAgenda" aria-label="Upcoming events and dated Google Tasks"></ul>
+  </details>
+  <section aria-labelledby="googleTasksTitle" class="google-tasks">
+    <h4 class="neon-sub" id="googleTasksTitle">Google Tasks</h4>
+    <p class="calendar-note">Selected Google list · separate from local Next up and Inbox. Edit a task to change its title, date or completion.</p>
+    <p class="run-status" id="googleTasksStatus" role="status" aria-live="polite">Loading Google Tasks…</p>
+    <ul class="calendar-agenda" id="googleTasksList" aria-label="Tasks from selected Google list"></ul>
+    <button type="button" class="action-btn action-btn-ghost" id="googleTasksRetry">Retry sync</button>
+    <button type="button" class="action-btn action-btn-ghost" id="googleTasksConnect">Connection settings</button>
+  </section>
+  <dialog id="calendarEditor" class="calendar-editor" aria-labelledby="calendarEditorTitle">
+    <form id="calendarEditForm" class="calendar-fields">
+      <h4 id="calendarEditorTitle">Edit Google item</h4>
+      <p id="calendarEditTarget" class="calendar-note"></p>
+      <label>Title<input class="run-input" name="title" required maxlength="1024"></label>
+      <label data-edit-task>Date (optional)<input class="run-input" name="date" type="date"></label>
+      <label data-edit-task>Completion<select class="run-input" name="status"><option value="needsAction">Open</option><option value="completed">Completed</option></select></label>
+      <label data-edit-event>Start<input class="run-input" name="start" required></label>
+      <label data-edit-event>End<input class="run-input" name="end" required></label>
+      <p class="calendar-note" id="calendarEditTimeNote"></p>
+      <p class="run-status" id="calendarEditStatus" role="status" aria-live="polite"></p>
+      <div class="calendar-actions">
+        <button class="action-btn" type="submit" id="calendarEditSave">Save to Google</button>
+        <button class="action-btn action-btn-ghost" type="button" id="calendarEditCancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <details id="calendarReview" hidden open><summary>Needs review</summary>
+    <p class="calendar-note">The source changed after this was added to Google. Keep Google as is, or publish the new schedule as a new item. Google items are never deleted here.</p>
+    <ul class="calendar-agenda" id="calendarReviewList"></ul>
+  </details>
   <details id="calendarOutcomes"><summary>Publication outcomes</summary><ul class="calendar-agenda" id="calendarOutcomeList"></ul></details>
   <details class="calendar-settings" id="calendarSettings">
     <summary>Settings and connection</summary>
+    <p class="calendar-note" id="calendarUpdated"></p>
+    <div class="calendar-actions"><button class="action-btn action-btn-ghost" type="button" id="calendarPause" hidden>Pause automation</button></div>
     <p id="calendarConnection">Connect Google Calendar on the Mac; no consent opens from this page.</p>
     <p class="calendar-note">Run <code>.kb-venv/bin/python calendar_bridge.py calendar-login</code> from the workspace on the Mac after enabling Google Calendar API. Keep the existing Tasks grant. See <code>CALENDAR-README.md</code> for scopes and setup.</p>
     <form id="calendarConfigForm">
@@ -23,7 +82,7 @@
       </div>
       <fieldset><legend>Allowed local sources</legend><div id="calendarSourceChoices"></div></fieldset>
       <p class="calendar-note">Only selected, explicitly scheduled titles leave this Mac. Dated work becomes a Google Task; explicit start/end/timezone becomes an event. Undated work stays local. Private sources are unavailable.</p>
-      <p class="calendar-note">Tailnet dashboard viewers can see this agenda. Calendar write permission also allows modifying/deleting owned-calendar events; this feature only creates. No invitations, remote updates, deletions or completion sync.</p>
+      <p class="calendar-note">Tailnet dashboard viewers can see this agenda. Automation only creates items. Explicit Save can update tasks in the selected Google list and personal, owned, attendee-free events. Shared, recurring and special events remain read-only. No invitations or deletions.</p>
       <div class="calendar-actions">
         <button class="action-btn action-btn-ghost" type="button" id="calendarSaveView">Save view (automation off)</button>
         <button class="action-btn" type="submit">Review backlog and automation</button>

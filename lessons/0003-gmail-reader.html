@@ -16,6 +16,7 @@
     <details>
       <summary><span>Course map</span><span class="course-progress">Lesson 3 of 8</span></summary>
       <ol class="course-links">
+        <li><a href="0000-python-for-this-course.html">00 Python</a></li>
         <li><a href="0001-first-agent.html">01 First agent</a></li>
         <li><a href="0002-tools-and-dependencies.html">02 Tools</a></li>
         <li><a aria-current="step" href="0003-gmail-reader.html">03 Gmail</a></li>
@@ -30,7 +31,17 @@
   </nav>
 </header>
 <main id="lesson-content">
-  <p class="meta">Time: 7 minutes · Win: define a bounded, read-only search tool</p>
+  <p class="meta">Time: 12 minutes · Win: define a bounded, read-only search tool that fails visibly and cites what it found</p>
+  <details class="python-help">
+    <summary>Python in this lesson</summary>
+    <ul>
+      <li><code>os.environ["KB_CLI"]</code>: read a setting from the environment, not from code. <a href="0000-python-for-this-course.html#environment">Environment variables</a></li>
+      <li><code>Annotated[int, Field(ge=1, le=5)] = 3</code>: a number from 1 to 5, default 3. <a href="0000-python-for-this-course.html#annotated">Annotated and Field</a></li>
+      <li><code>subprocess.run([...], check=True)</code>: run another program with a list of arguments, raising if it fails. The list, not one long string, is what keeps a shell out of it.</li>
+      <li><code>try</code> / <code>except subprocess.TimeoutExpired</code> / <code>raise … from exc</code> and <code>class ArchiveUnavailable(RuntimeError)</code>: catching one failure and turning it into your own. <a href="0000-python-for-this-course.html#errors">Errors</a></li>
+      <li><code>all(source in returned for source in …)</code>: true only when every item passes. <a href="0000-python-for-this-course.html#collections">Comprehensions</a></li>
+    </ul>
+  </details>
 
   <h2>Use the system already here</h2>
   <p>Your workspace has a private local knowledge base and a Gmail search command. It ingests Gmail with the official API's <code>gmail.readonly</code> scope; its guide says the archive is private and not to share or serve it. See the <a href="../KB-README.md">workspace KB guide</a>. Google documents <code>messages.list</code> and <code>messages.get</code> as read operations; their authorization scopes still need deliberate selection. <a href="https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/list">List</a> · <a href="https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/get">Get</a> · <a href="https://developers.google.com/workspace/gmail/api/auth/scopes">Scopes</a></p>
@@ -85,6 +96,49 @@ def search_gmail_archive(
     <div id="gmail-shell" class="sandbox-shell"></div>
   </div>
 
+  <h2>Fail visibly, not empty</h2>
+  <p>The adapter above uses <code>check=True</code>, so a failing command raises instead of returning nothing. Turn the raw subprocess errors into one named failure your app can show, and keep the archive's own error text out of the message: it can contain mail content.</p>
+  <pre><code>class ArchiveUnavailable(RuntimeError):
+    """The local archive could not be searched; say so instead of answering."""
+
+def run_search(argv: list[str]) -&gt; str:
+    try:
+        result = subprocess.run(
+            argv, check=True, capture_output=True, text=True, timeout=15,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ArchiveUnavailable("Archive search timed out after 15 s.") from exc
+    except subprocess.CalledProcessError as exc:
+        raise ArchiveUnavailable(
+            f"Archive search failed (exit {exc.returncode})."
+        ) from exc
+    if not result.stdout.strip():
+        return "No matching snippets in the local archive."
+    return result.stdout</code></pre>
+  <p>“No matching snippets” and “the search did not run” are different answers. The first is evidence; the second is a limitation the user must see. Do not raise <code>ModelRetry</code> for an outage: the model cannot repair your archive.</p>
+
+  <h2>Answer with sources the tool returned</h2>
+  <p>Ask for a typed answer that lists its sources, then check in Python that every cited source pointer actually appeared in a tool result from this run. The output type guarantees the shape; only this check catches a pointer the model made up.</p>
+  <pre><code>from pydantic import BaseModel
+from pydantic_ai.messages import ToolReturnPart
+
+class GmailAnswer(BaseModel):
+    answer: str
+    sources: list[str]   # source pointers copied from search results
+    caveats: list[str]   # archive date, partial matches, what was not searched
+
+gmail_agent = Agent("provider:model", output_type=GmailAnswer)
+
+def cited_sources_were_returned(result) -&gt; bool:
+    returned = "\n".join(
+        str(part.content)
+        for message in result.all_messages()
+        for part in message.parts
+        if isinstance(part, ToolReturnPart)
+    )
+    return all(source in returned for source in result.output.sources)</code></pre>
+  <p>Offline, with a fake search result and a scripted model, an answer citing the returned pointer passes and one citing an invented pointer fails. When the check fails, show the snippets themselves rather than the model's summary.</p>
+
   <h2>Privacy boundary</h2>
   <p>Local search does not mean local reasoning. The <code>gmail.readonly</code> OAuth scope limits the Gmail API <em>permission</em> to reading mail — it does not make a hosted model local, prove archive freshness, or guarantee every message is in the archive. If <code>openai:gpt-6.1-sol</code> is hosted, matching email snippets become model input and leave the computer. Before connecting real mail, choose a local model or separately review and approve the provider, data handling, and cost. No live Gmail or model call belongs in this lesson.</p>
   <p>The sandbox above runs against a seeded snapshot of the archive, not the live mailbox. It is read-only: there is no send, delete, or modify control, and the shell command is shown only as a preview.</p>
@@ -98,6 +152,10 @@ def search_gmail_archive(
     <summary>What does the `gmail.readonly` OAuth scope guarantee here?</summary>
     <p>It limits the Gmail API permission to reading mail. It does not make a hosted model local, prove archive freshness, or guarantee every message is in the archive.</p>
   </details>
+  <details>
+    <summary>The search returned nothing and the archive was last synced a month ago. What should the answer say?</summary>
+    <p>That no matching snippet exists <em>in the archive as of its last sync</em>, with that date as a caveat. It must not say the email does not exist.</p>
+  </details>
 
   <nav class="lesson-nav" aria-label="Lesson navigation">
     <a href="0002-tools-and-dependencies.html"><span>Previous lesson</span><strong>Tools and dependencies</strong></a>
@@ -107,6 +165,8 @@ def search_gmail_archive(
   <ul class="source-list">
     <li><a href="../KB-README.md">Workspace Gmail archive rules</a></li>
     <li><a href="https://developers.google.com/workspace/gmail/api/auth/scopes">Google OAuth scope reference</a></li>
+    <li><a href="https://pydantic.dev/docs/ai/core-concepts/output/">Typed output</a></li>
+    <li><a href="https://pydantic.dev/docs/ai/core-concepts/message-history/">Reading run messages</a></li>
   </ul>
 </main>
 <footer><p>Local archive search is read-only. Model-provider data transfer is a separate decision.</p></footer>

@@ -1,8 +1,40 @@
 # Spatial FUI Reticle & Volumetric Glass Interface — Technical Documentation
 
-**File:** `index.html`  
+**Entry Point:** `spatial_fui_reticle_volumetric_glass.html`  
 **Runtime Architecture:** Zero-Build ES Module Web Application (HTML5 / CSS 3D / Three.js `0.170.0` / GSAP `3.12.5` / Web Audio API)  
 **Companion Specification:** `design.md`
+
+---
+
+## 0. File Layout & Running
+
+The single-file prototype was split into one file per module. The entry HTML keeps the DOM markup and the import map; styles and logic load as external files in the same order as the original modules.
+
+| Path | Contents |
+| :--- | :--- |
+| `spatial_fui_reticle_volumetric_glass.html` | DOM layers, import map, stylesheet links, `js/main.js` entry |
+| `css/01-tokens.css` | Module 01 tokens, substrate, z-layer base |
+| `css/02-callouts.css` | Module 02 projected SVG callouts and telemetry pills |
+| `css/03-windows.css` | Module 03 2.5D stage and volumetric glass windows |
+| `css/04-inspector.css` | Module 04 graph inspector card |
+| `css/05-hud.css` | Module 05 perimeter HUD, topology bar, docks |
+| `css/06-responsive.css` | Module 06 responsive rules |
+| `js/audio-engine.js` | Module 01 `FuiAudioEngine` |
+| `js/window-imagery-engine.js` | Module 02 `WindowImageryEngine` |
+| `js/window-manager.js` | Module 03 `SpatialWindowManager` |
+| `js/reticle-rig.js` | Module 04 reticle rig, SDF shader, selective HDR composer |
+| `js/graph-system.js` | Module 05 `SpatialGraphSystem`, Dijkstra 3D tracer |
+| `js/callout-projector.js` | Module 06 `createCalloutProjector` |
+| `js/state-controller.js` | Module 07 `createFuiStateController`, `STATE_PRESETS` |
+| `js/main.js` | Module 08 scene bootstrap, search/filter controller, render loop |
+
+External ES modules are blocked on `file://` by browser CORS rules. Serve this directory over HTTP, for example:
+
+```sh
+cd hompage && python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000/spatial_fui_reticle_volumetric_glass.html`.
 
 ---
 

@@ -21,6 +21,7 @@
     <h2>Agents</h2>
     <div class="agents-header-actions">
       <a class="deck-btn deck-btn-ghost" href="/agents/skills">{{ icon("skills") }}Skill registry</a>
+      <a class="deck-btn deck-btn-ghost" href="/connections">Connections</a>
       <span class="agents-header-note">Asks OpenCode; takes a few seconds.</span>
     </div>
     <p>
@@ -158,9 +159,7 @@
         <section class="deck-panel agents-section agent-run" aria-labelledby="agent-run-{{ slug }}">
           <h4 class="deck-panel-title" id="agent-run-{{ slug }}">{{ icon("play") }}Run</h4>
           <p class="agents-note">
-            Runs through <code>opencode run --agent {{ slug }}</code> from the workspace root.
-            OpenCode's rules in the definition limit its tools (they bind OpenCode's tools, not the process);
-            before launch the dashboard checks those rules and refuses anything it cannot verify.
+            Choose the model before running. The dashboard checks the runner's provider rules and refuses an unverified OpenCode definition.
           </p>
           <div class="run-grid" data-run-grid data-skills="{{ card_run.skill }}" aria-busy="true">
             <p class="run-empty">Loading the runner&hellip;</p>

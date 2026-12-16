@@ -220,5 +220,32 @@ class RefreshSafety(Workspace):
         self.assertEqual(json.loads(out.read_text()), {"old": True})
 
 
+class LinkedProjects(Workspace):
+    def link(self, spec: dict) -> None:
+        touch(self.root, "linked-projects.json", json.dumps(spec))
+
+    def test_included_parts_appear_under_virtual_folder(self):
+        touch(self.root, "resume/master.md")
+        touch(self.outside, "docs/brief.md", "# Brief\n")
+        touch(self.outside, "video/reel.mp4")
+        touch(self.outside, "video/node_modules/x.js")
+        touch(self.outside, "video/.env")
+        touch(self.outside, "src/app.ts")
+        self.link({"_comment": "x", "Sib": {"path": "../outside", "include": ["docs", "video"]}})
+        index = self.build()
+        files = {f["relativePath"]: f for f in index["files"]}
+        self.assertEqual(set(files), {"resume/master.md", "Sib/docs/brief.md", "Sib/video/reel.mp4"})
+        self.assertEqual(files["Sib/video/reel.mp4"]["type"], "video")
+        self.assertEqual(files["Sib/video/reel.mp4"]["project"], "Sib")
+        self.assertEqual(files["Sib/video/reel.mp4"]["topics"][0], "media")
+        self.assertIn("Sib/docs", index["coverage"]["roots"])
+
+    def test_name_clashing_with_workspace_folder_is_refused(self):
+        touch(self.root, "Sib/notes.md")
+        self.link({"Sib": {"path": "../outside", "include": ["docs"]}})
+        with self.assertRaises(ValueError):
+            self.build()
+
+
 if __name__ == "__main__":
     unittest.main()

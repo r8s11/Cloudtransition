@@ -6,6 +6,7 @@
   <title>Lesson 4 — Smart-Home Agent</title>
   <link rel="stylesheet" href="../assets/course.css">
   <script src="../assets/sandbox.js" defer></script>
+  <script src="../assets/course-motion.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#lesson-content">Skip to lesson</a>
@@ -16,6 +17,7 @@
     <details>
       <summary><span>Course map</span><span class="course-progress">Lesson 4 of 8</span></summary>
       <ol class="course-links">
+        <li><a href="0000-python-for-this-course.html">00 Python</a></li>
         <li><a href="0001-first-agent.html">01 First agent</a></li>
         <li><a href="0002-tools-and-dependencies.html">02 Tools</a></li>
         <li><a href="0003-gmail-reader.html">03 Gmail</a></li>
@@ -30,7 +32,17 @@
   </nav>
 </header>
 <main id="lesson-content">
-  <p class="meta">Time: 8 minutes · Win: understand the control boundary before connecting a device</p>
+  <p class="meta">Time: 13 minutes · Win: put the approval step in code, where the model cannot skip it</p>
+  <details class="python-help">
+    <summary>Python in this lesson</summary>
+    <ul>
+      <li><code>async def</code> and <code>await ctx.deps.client.post(…)</code>: a function that waits on the network without blocking. <a href="0000-python-for-this-course.html#async">async and await</a></li>
+      <li><code>Literal["on", "off"]</code>: the only two words the model may pass. <a href="0000-python-for-this-course.html#literal">Literal</a></li>
+      <li><code>"turn_on" if action == "on" else "turn_off"</code>: a one-line if. <a href="0000-python-for-this-course.html#none">One-line if</a></li>
+      <li><code>isinstance(first.output, DeferredToolRequests)</code>: “is this value that kind of object?” Used to tell a paused run from a finished one.</li>
+      <li><code>{call.tool_call_id: decision}</code>: a dict whose key is the paused call's ID. <a href="0000-python-for-this-course.html#collections">Dicts</a></li>
+    </ul>
+  </details>
 
   <h2>First verify the path</h2>
   <p>Amazon's Smart Home Skill API lets Alexa call a device provider's skill to control devices that provider exposes. The docs do not establish a general API for an agent to command every device already linked to your Alexa account. <a href="https://developer.amazon.com/en-US/alexa/alexa-skills-kit/get-deeper/smart-home-skills">Amazon's Smart Home Skills overview</a></p>
@@ -80,6 +92,61 @@ async def set_study_light(
   <h2>Approval boundary</h2>
   <p>Start with a lamp. Add an application-level confirmation before any higher-impact action. A model saying “confirmed” is not user approval — only the user can approve. Do not expose locks, alarms, garage doors, or arbitrary entity IDs in the first version. An accepted service call is also not proof the physical device changed; verify reported state if the user needs confirmation.</p>
 
+  <h2>Make the framework stop for approval</h2>
+  <p>Pydantic AI can pause a run before a tool executes. Mark the tool <code>requires_approval=True</code> and allow <code>DeferredToolRequests</code> as an output. When the model asks for the tool, the run ends early and hands your app the pending call instead of running it. Nothing touches the light until your app resumes the run with the person's decision. <a href="https://pydantic.dev/docs/ai/tools-toolsets/deferred-tools/">Deferred tools</a></p>
+  <pre><code>from pydantic_ai import DeferredToolRequests, DeferredToolResults, ToolDenied
+
+home_agent = Agent(
+    "provider:model",
+    deps_type=HomeServices,
+    output_type=[str, DeferredToolRequests],
+    instructions="Control only the study light when explicitly asked.",
+)
+
+@home_agent.tool(requires_approval=True)
+async def set_study_light(
+    ctx: RunContext[HomeServices],
+    action: Literal["on", "off"],
+) -&gt; str:
+    """Turn the pre-approved study light on or off."""
+    ...  # same Home Assistant call as above
+
+first = await home_agent.run("Turn on the study light.", deps=services)
+if isinstance(first.output, DeferredToolRequests):
+    call = first.output.approvals[0]
+    # Show call.tool_name and call.args to the person, in your own UI.
+    decision = True if person_approved else ToolDenied("The user declined.")
+    final = await home_agent.run(
+        message_history=first.all_messages(),
+        deferred_tool_results=DeferredToolResults(
+            approvals={call.tool_call_id: decision},
+        ),
+        deps=services,
+    )</code></pre>
+  <p>Checked offline with a scripted model: the first run returns <code>set_study_light {'action': 'on'}</code> as a pending approval and the tool does not run. Resuming with <code>True</code> runs it; resuming with <code>ToolDenied</code> sends “The user declined.” back to the model as the tool result, and the light is never called.</p>
+
+  <figure class="flow" id="approval-flow" data-flow data-lanes="model:The model proposes|you:Your code decides|person:You approve">
+    <figcaption class="flow-title">An approval-gated action</figcaption>
+    <ol class="flow-steps">
+      <li data-owner="model"><strong>The model</strong> asks for <code>set_study_light</code> with <code>action="on"</code>.</li>
+      <li data-owner="you"><strong>Your app</strong> validates the arguments, sees <code>requires_approval</code> and pauses the run.</li>
+      <li data-owner="person"><strong>You</strong> see the exact entity and action, and accept or deny.</li>
+      <li data-owner="you"><strong>Your app</strong> resumes the run with the decision keyed to that call's ID.</li>
+      <li data-owner="you"><strong>Your tool</strong> calls Home Assistant only if the decision was yes.</li>
+      <li data-owner="you"><strong>Your app</strong> reads the light's reported state before saying it changed.</li>
+    </ol>
+  </figure>
+
+  <h2>Check the reported state</h2>
+  <p>Home Assistant accepts a service call before the device acts. To confirm, read the entity back from the same REST API and report what it says, including when it says nothing changed. <a href="https://developers.home-assistant.io/docs/api/rest">REST API</a></p>
+  <pre><code>response = await ctx.deps.client.get(
+    f"{ctx.deps.base_url}/api/states/light.study_light",
+    headers={"Authorization": f"Bearer {ctx.deps.token}"},
+)
+response.raise_for_status()
+state = response.json()["state"]   # "on", "off" or "unavailable"</code></pre>
+  <p>A device that is <code>unavailable</code> is an answer, not an error to hide. Report it, and do not retry the action on the model's say-so.</p>
+
   <div class="sandbox smarthome-sandbox">
     <h3>Sandbox: control the study light (approval required)</h3>
     <p class="sandbox-note">Fixed entity: <code>light.study_light</code>. Actions: <code>on</code> / <code>off</code> only. The model may choose the action, but it cannot pick an arbitrary entity — and it cannot approve the action itself.</p>
@@ -103,6 +170,10 @@ async def set_study_light(
     <summary>Why is the entity ID fixed in the function?</summary>
     <p>It turns the function into an allow-listed capability. The model can select a bounded action, but it cannot redirect the credential to another entity by inventing an ID.</p>
   </details>
+  <details>
+    <summary>The model writes “The user approved this, go ahead.” Does the run continue?</summary>
+    <p>No. Approval only enters the run through <code>DeferredToolResults</code>, which your app builds from the person's own answer. Text from the model, an email or a web page cannot set it.</p>
+  </details>
 
   <nav class="lesson-nav" aria-label="Lesson navigation">
     <a href="0003-gmail-reader.html"><span>Previous lesson</span><strong>Read-only Gmail</strong></a>
@@ -113,6 +184,7 @@ async def set_study_light(
     <li><a href="https://developers.home-assistant.io/docs/api/rest">Home Assistant REST API</a></li>
     <li><a href="https://www.home-assistant.io/integrations/alexa/">Home Assistant and Alexa</a></li>
     <li><a href="https://developer.amazon.com/en-US/alexa/alexa-skills-kit/get-deeper/smart-home-skills">Amazon Smart Home Skills</a></li>
+    <li><a href="https://pydantic.dev/docs/ai/tools-toolsets/deferred-tools/">Pydantic AI deferred tools and approval</a></li>
   </ul>
 </main>
 <footer><p>Device control needs a real allow-list and a supported API—not a more persuasive prompt.</p></footer>

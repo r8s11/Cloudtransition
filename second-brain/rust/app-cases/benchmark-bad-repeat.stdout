@@ -1,0 +1,5 @@
+{
+  "status": "error",
+  "error": "invalid_input",
+  "message": "--repeat must be 1-20 and --baseline-files 1-10"
+}

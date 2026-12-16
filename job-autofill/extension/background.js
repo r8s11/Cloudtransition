@@ -4,10 +4,11 @@
 //
 // Messages (all handlers are registered synchronously, as MV3 requires):
 //   popup -> bg   RUN {tabId, submit} | SYNC | PAIR {token} | SAVE_PROFILE {manual}
-//                 SAVE_CONFIG {patch, fallback?} | MODELS {provider}
+//                 SAVE_CONFIG {patch, fallback?} | MODELS {provider} | USAGE {provider}
 //   content -> bg DRAFT {req} | REPORT {tabId?, summary} | DEBUGGER_FILL {runId, frameId, selector, kind, value}
+//                 LEARN {entry: {key, question, value}}
 //                 LOG_RUN {runId, status, reason?, code?}
-//   bg -> content START {runId, profile, resumeRef, submit, fallback}
+//   bg -> content START {runId, profile, learned, resumeRef, submit, fallback}
 //
 // REPORT summary: {runId?, status, reason?, step?, counts?: {green, yellow, ai_drafts, ai_calls, fields}}
 //   status: 'running' | 'filled' | 'stopped' | 'submitted_confirmed' | 'submitted_unconfirmed' | 'error'
@@ -83,6 +84,7 @@ async function syncResume() {
 
 // -> {status: 'ok' | 'offline' | 'rejected' | 'unpaired'}
 async function sync() {
+  await flushLearned();
   const prof = await helperCall('GET', '/profile');
   if (prof.unpaired) return { status: 'unpaired' };
   if (prof.offline) return { status: 'offline' };
@@ -151,6 +153,15 @@ async function listModels(provider) {
   return r.data.error ? { error: r.data.error } : { models: r.data.models || [] };
 }
 
+// Account providers only: {available, line} from the helper's dashboard usage check.
+async function accountUsage(provider) {
+  const r = await helperCall('GET', '/usage?provider=' + encodeURIComponent(provider), undefined, 10000);
+  if (r.offline) return { offline: true };
+  if (r.unpaired) return { error: 'Not paired' };
+  if (r.status !== 200 || !r.data) return { error: `Helper refused the request (${r.status}).` };
+  return r.data;
+}
+
 // ---- run state (chrome.storage.session) -----------------------------------------------
 let runsQueue = Promise.resolve();
 // Serialises read-modify-write on `runs` so concurrent REPORTs cannot lose each other's update.
@@ -176,8 +187,10 @@ function fillable(url) {
   return true;
 }
 
+// Learned answers only fill gaps: the resume and the popup's manual fields win.
 function flatProfile(p) {
-  return Object.assign({}, p.imported || {}, p.manual || {});
+  const filled = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => typeof v === 'string' && v.trim()));
+  return Object.assign({}, p.learned && p.learned.keys, filled(p.imported), filled(p.manual));
 }
 
 async function sendStart(tabId, msg, frameIds) {
@@ -247,6 +260,7 @@ async function startRun({ tabId, submit }) {
     type: 'START',
     runId,
     profile: flatProfile(st.profile),
+    learned: (st.profile.learned && st.profile.learned.questions) || {},
     resumeRef,
     submit: !!submit,
     fallback: !(st.prefs && st.prefs.fallback === false),
@@ -377,6 +391,42 @@ async function logRun(rec) {
   return r.status === 200 ? { ok: true } : { error: 'run log not written' };
 }
 
+// Learned answers: the content script reports what the user typed into a field AutoFill left
+// empty. Offline, the entry waits in chrome.storage.local and goes out on the next sync.
+let learnQueue = Promise.resolve();
+function serialLearn(fn) {
+  const next = learnQueue.then(fn);
+  learnQueue = next.catch(() => {});
+  return next;
+}
+
+function learn(entry) {
+  return serialLearn(async () => {
+    const r = await helperCall('POST', '/learn', entry);
+    if (r.offline || r.unpaired) {
+      const { pendingLearn = [] } = await chrome.storage.local.get('pendingLearn');
+      await chrome.storage.local.set({ pendingLearn: pendingLearn.concat([entry]).slice(-100) });
+      return { queued: true };
+    }
+    if (r.status !== 200 || !r.data) return { error: (r.data && r.data.error) || `Helper refused the answer (${r.status})` };
+    await chrome.storage.local.set({ profile: r.data });
+    return { ok: true };
+  });
+}
+
+function flushLearned() {
+  return serialLearn(async () => {
+    const { pendingLearn = [] } = await chrome.storage.local.get('pendingLearn');
+    if (!pendingLearn.length) return;
+    const left = [];
+    for (const entry of pendingLearn) {
+      const r = await helperCall('POST', '/learn', entry);
+      if (r.offline || r.unpaired || r.status === 403) left.push(entry); // a 400 is final: the helper never takes it
+    }
+    await chrome.storage.local.set({ pendingLearn: left });
+  });
+}
+
 async function runState(tabId, runId) {
   await runsQueue;
   const { runs = {} } = await chrome.storage.session.get('runs');
@@ -455,8 +505,30 @@ async function safeAction(tabId, runId) {
   return { kind: state.action.kind, deadline: claimed.deadline };
 }
 
+// ---- unanswered questions and resume upload ---------------------------------------------
+async function noteQuestions(entries) {
+  if (!Array.isArray(entries) || !entries.length) return { ok: true };
+  const r = await helperCall('POST', '/questions', { entries });
+  return { ok: r.status === 200 };
+}
+
+async function listQuestions() {
+  const r = await helperCall('GET', '/questions');
+  if (r.offline || r.unpaired) return { questions: [] };
+  return { questions: (r.data && r.data.questions) || [] };
+}
+
+async function uploadResume(name, b64) {
+  const r = await helperCall('POST', '/resume', { name, b64 }, 30000);
+  if (r.offline) return { error: 'Helper offline — resume not uploaded.' };
+  if (r.unpaired) return { error: 'Not paired — run server.py pair first.' };
+  if (r.status !== 200 || !r.data || r.data.error) return { error: (r.data && r.data.error) || `Helper refused the file (${r.status})` };
+  await sync();
+  return { ok: true };
+}
+
 // ---- message routing --------------------------------------------------------------------
-const POPUP_ONLY = new Set(['RUN', 'SYNC', 'PAIR', 'SAVE_PROFILE', 'SAVE_CONFIG', 'MODELS']);
+const POPUP_ONLY = new Set(['RUN', 'SYNC', 'PAIR', 'SAVE_PROFILE', 'SAVE_CONFIG', 'MODELS', 'USAGE', 'QUESTIONS', 'UPLOAD_RESUME']);
 
 function fromExtensionPage(sender) {
   return sender.id === chrome.runtime.id && typeof sender.url === 'string'
@@ -476,7 +548,12 @@ async function handle(msg, sender) {
     case 'SAVE_PROFILE': return saveProfile(msg.manual);
     case 'SAVE_CONFIG': return saveConfig(msg.patch, msg.fallback);
     case 'MODELS': return listModels(msg.provider);
+    case 'USAGE': return accountUsage(msg.provider);
     case 'DRAFT': return draft(msg.req);
+    case 'LEARN': return learn(msg.entry);
+    case 'NOTE_QUESTIONS': return noteQuestions(msg.entries);
+    case 'QUESTIONS': return listQuestions();
+    case 'UPLOAD_RESUME': return uploadResume(msg.name, msg.b64);
     case 'RUN_STATE': return runState(tabId);
     case 'PAGE_STATE': return pageState(tabId, msg.runId);
     case 'SAFE_ACTION': return safeAction(tabId, msg.runId);

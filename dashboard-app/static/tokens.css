@@ -8,12 +8,21 @@
 	--ember: #ff7a1a; /* signal orange: fills, bars, marks */
 	--ember-deep: #c95a0a; /* pressed / hover fill */
 	--ember-light: #ffa04d; /* lit edge */
-	--ember-text: #ff9a47; /* orange text on panels, 7:1+ */
+	--ember-text: #ff9a47; /* orange text on panels, 6.8:1+ (AA) */
 	--on-ember: #1c0e02; /* ink on an orange fill, 8:1 */
+	--ember-hot: #fff1ce; /* white-hot centre of the boot ignition line */
 	--bright: #e9f1fc; /* text on the ground */
 	--panel: #0e1d33; /* raised face */
 	--panel-deep: #0a1628; /* recessed face */
 	--panel-hi: #14294a; /* face under focus or hover */
+	/* Glass faces — the navy ground shows through every panel. The hex
+	   faces above stay as the contrast baseline; the contract checks these
+	   as their composite over --void. */
+	--glass: rgba(14, 29, 51, 0.72);
+	--glass-deep: rgba(10, 22, 40, 0.8);
+	--glass-hi: rgba(20, 41, 74, 0.74);
+	--glass-blur: blur(14px) saturate(130%);
+	--glass-blur-hi: blur(24px) saturate(150%); /* large layers: dialogs, the list rail */
 	--gold: #ffc247; /* focus ring and active step */
 	--ink-strong: #f5f9ff; /* headings */
 	--ink: #dbe6f5; /* body ink */
@@ -44,6 +53,7 @@
 	--yellow-light: rgba(242, 193, 78, 0.12);
 	--teal: #4fd1c5; /* teal and sage mirror SAFE_HUES in app.py (teal is test-pinned) */
 	--rose-soft: rgba(255, 122, 26, 0.14);
+	--ember-line: rgba(255, 122, 26, 0.4); /* tag borders */
 	--sage: #86d6a2;
 
 	/* Proficiency ladder (Skills): one blue hue, lightness and chroma rise
@@ -52,6 +62,19 @@
 	--level-2: oklch(0.74 0.1 255);
 	--level-3: oklch(0.8 0.14 248);
 	--level-4: oklch(0.9 0.1 235);
+
+	/* Money flow inks (Money tab): group identity for where a dollar goes,
+	   never state. One hue per flow; spending sections step down in lightness
+	   on one violet hue. Clear of signal orange, focus gold, verified green,
+	   warning yellow and shortfall coral. Each holds 3:1+ as a fill edge on the
+	   panels; text on a flow fill is always --ink-strong. */
+	--flow-in: oklch(0.8 0.1 205);
+	--flow-out-1: oklch(0.82 0.08 295);
+	--flow-out-2: oklch(0.74 0.1 292);
+	--flow-out-3: oklch(0.66 0.11 289);
+	--flow-out-4: oklch(0.58 0.11 286);
+	--flow-debt: oklch(0.74 0.1 345);
+	--flow-kept: oklch(0.8 0.08 168);
 
 	/* Typography */
 	--sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -64,4 +87,6 @@
 	--radius-xl: 18px;
 
 	--ease: cubic-bezier(0.4, 0, 0.2, 1);
+	/* Strong ease-out for press/enter feedback: instant start, gentle settle. */
+	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }

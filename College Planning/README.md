@@ -1,4 +1,10 @@
-# College Planning — SNHU Degree Research
+# College Planning
+
+**Current plan:** [CUNY Fall 2027 transfer and enrollment](cuny-enrollment-plan.md). No CUNY enrollment or transfer award is confirmed.
+
+The SNHU research below is historical. Reuse it to identify records and questions, not as a CUNY credit map or an active task list.
+
+## SNHU reference
 
 ## Target School
 
@@ -143,7 +149,7 @@ Note: edX and Coursera are **not** direct SNHU transfer partners. However, speci
 | `program-overlaps.md` | Course overlap analysis across all SNHU programs |
 | `education-plan.md` | CS BS execution plan: Saylor → Sophia → Study.com → SNHU roadmap |
 
-## Current Enrollment Status
+## SNHU Enrollment Snapshot (Historical)
 
 **Program**: BS in Computer Science (SNHU, Student ID: 4354432)
 **Catalog**: 2026 C-3 (May-Jun)
@@ -155,11 +161,11 @@ Note: edX and Coursera are **not** direct SNHU transfer partners. However, speci
 
 ## Planning Documents
 
-- [snhu-plan.md](snhu-plan.md) — **Primary plan.** Full AS → BS roadmap with audit data, Saylor → Sophia → SNHU credit strategy, cost breakdown, and IT future option.
-- [education-plan.md](education-plan.md) — Detailed execution plan: Saylor → Sophia → Study.com → SNHU sequence with sprint schedules.
+- [snhu-plan.md](snhu-plan.md) — Former SNHU roadmap: AS → BS, transfer strategy, costs and optional IT path.
+- [education-plan.md](education-plan.md) — Former SNHU execution plan: Saylor → Sophia → Study.com → SNHU.
 - [program-overlaps.md](program-overlaps.md) — Course overlap matrix across all programs. Reference if considering IT after CS.
 
-## Next Steps (Priority Order)
+## Former SNHU Next Steps (Not Active)
 
 1. [ ] Talk to advisor: Confirm you can drop IT 140 + ENG 190 and do via Sophia instead
 2. [ ] Start Saylor Academy — CS101 sequence + ECON (free)

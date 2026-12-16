@@ -9,15 +9,11 @@
 	border-bottom: 1px solid var(--border-light);
 }
 
-.net-goal-text h4 {
+.net-goal-text {
+	margin: 0;
 	font-size: 13.5px;
 	font-weight: 600;
 	color: var(--ink);
-}
-
-.net-goal-text p {
-	font-size: 12px;
-	color: var(--text-muted);
 }
 
 /* A telemetry value: mono, right-aligned, signal ink; no pill. */
@@ -29,6 +25,17 @@
 	color: var(--ember-text);
 	font-variant-numeric: tabular-nums;
 	text-align: right;
+}
+.net-goal-progress.is-zero {
+	color: var(--text-muted);
+	font-weight: 400;
+}
+
+/* The vision reads as supporting copy under its title, never the loudest text in the wing. */
+.career-vision {
+	font-size: 13px;
+	line-height: 1.55;
+	color: var(--ink-mid);
 }
 
 /* Career's weekly ledger inherits the existing panel, ink and form controls. */
@@ -60,3 +67,20 @@
   .work-search-heading { align-items: start; }
 }
 
+
+/* Outreach streak: 100-day grid, one column per week (Mon at top). */
+.outreach-summary { margin: 0 0 12px; font-size: 14px; }
+.outreach-grid {
+  display: grid;
+  grid-template-rows: repeat(7, 12px);
+  grid-auto-flow: column;
+  grid-auto-columns: 12px;
+  gap: 3px;
+  overflow-x: auto;
+}
+.outreach-cell { display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: var(--surface-alt); vertical-align: middle; }
+.outreach-cell[data-level="blank"] { background: transparent; }
+.outreach-cell[data-level="rest"] { background: transparent; box-shadow: inset 0 0 0 1px var(--surface-alt); }
+.outreach-cell[data-level="some"] { background: var(--accent-soft); }
+.outreach-cell[data-level="met"] { background: var(--accent); }
+.outreach-key { margin: 10px 0 0; font-size: 12px; color: var(--ink-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }

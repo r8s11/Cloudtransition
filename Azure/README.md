@@ -1,3 +1,5 @@
+> **Retired plan (2026-11-27).** Microsoft retired AZ-204 on 2026-07-31. The active Azure plan is [../plans/az104-study-plan.md](../plans/az104-study-plan.md) (AZ-104, Feb–Jul 2027, prerequisite for AZ-401). Cert path and dates: [../goals/career-goals.yml](../goals/career-goals.yml). The AZ-204 notes below stay as reference: Functions, Cosmos DB and Key Vault still apply to AI-200 and AZ-401.
+
 # Azure & AZ-204 Certification Plan
 
 > From Azure basics to certified Azure Developer Associate

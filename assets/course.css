@@ -561,6 +561,298 @@ footer {
 .sandbox-log-entry.sandbox-log-accepted { color: #176b58; }
 .sandbox-log-entry.sandbox-log-denied { color: #9a6a18; }
 
+/* ---------- Python help (Lesson 0 primer and per-lesson boxes) ---------- */
+.primer-toc {
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  margin: 1.5rem 0 2rem;
+  padding: 0.6rem 1rem;
+}
+.primer-toc ol {
+  columns: 2 16rem;
+  column-gap: 2rem;
+  font: 0.88rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  margin: 0;
+  max-width: none;
+  padding-left: 1.3rem;
+}
+.primer-toc li {
+  break-inside: avoid;
+  padding: 0.15rem 0;
+}
+/* What the code printed: paper, not ink, so it never reads as more code to type. */
+pre.output {
+  background: #fff;
+  border: 1px dashed #8fb3a6;
+  color: var(--ink);
+  margin-top: -0.4rem;
+  position: relative;
+}
+pre.output::before {
+  color: var(--muted);
+  content: "Output";
+  display: block;
+  font: 600 0.72rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  margin-bottom: 0.35rem;
+}
+.python-help {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  margin: 1rem 0 1.5rem;
+  padding: 0.55rem 0.9rem;
+}
+.python-help summary {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 0.92rem;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+}
+.python-help ul {
+  font: 0.88rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  margin: 0.4rem 0 0.2rem;
+  padding-left: 1.2rem;
+}
+.python-help li {
+  margin: 0.3rem 0;
+}
+.python-help p {
+  font: 0.85rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  margin: 0.5rem 0 0.2rem;
+}
+
+/* ---------- run-flow diagrams (course-motion.js) ---------- */
+/* Without the script: a numbered list naming who owns each step. */
+.flow {
+  margin: 1.75rem 0;
+  max-width: var(--measure);
+}
+.flow-title {
+  color: #142a26;
+  font: 700 1rem/1.3 Georgia, "Times New Roman", serif;
+  margin-bottom: 0.6rem;
+}
+.flow-steps {
+  font: 0.88rem/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  margin: 0;
+  padding-left: 1.4rem;
+}
+.flow-steps li {
+  margin: 0.35rem 0;
+}
+.flow-steps li > strong {
+  color: #142a26;
+}
+.flow-steps li[data-owner="model"] > strong {
+  color: #5a4a1e;
+}
+
+/* With the script: one lane per owner, steps run top to bottom. */
+.flow.is-enhanced .flow-stage {
+  display: grid;
+  gap: 1.15rem 0.8rem;
+  grid-template-columns: repeat(var(--flow-lanes), minmax(0, 1fr));
+  position: relative;
+}
+.flow-lane {
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font: 600 0.76rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+  grid-column: var(--lane);
+  grid-row: 1;
+  margin: 0;
+  padding-bottom: 0.35rem;
+  position: relative;
+  z-index: 1;
+}
+.flow.is-enhanced .flow-steps {
+  display: contents;
+  list-style: none;
+}
+.flow.is-enhanced .flow-steps li {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent;
+  color: var(--muted);
+  cursor: pointer;
+  grid-column: var(--lane);
+  grid-row: calc(var(--step) + 1);
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  position: relative;
+  transition: color 200ms ease, border-color 200ms ease, background-color 200ms ease, box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 1;
+}
+.flow.is-enhanced .flow-steps li:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.flow.is-enhanced .flow-steps li > strong {
+  color: inherit;
+}
+.flow.is-enhanced .flow-steps li code {
+  overflow-wrap: anywhere;
+}
+.flow.is-enhanced .flow-steps li[data-owner="model"] {
+  background: #fbf7ec;
+}
+/* Phones: one column; each owner keeps its own indent so the hand-offs still zig-zag. */
+@media (max-width: 40rem) {
+  .flow.is-enhanced .flow-stage {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.9rem;
+  }
+  .flow-lane {
+    display: none;
+  }
+  .flow.is-enhanced .flow-steps li {
+    grid-column: 1;
+    grid-row: var(--step);
+    margin-inline: calc((var(--lane) - 1) * 1.25rem) calc((var(--flow-lanes) - var(--lane)) * 1.25rem);
+  }
+}
+.flow.is-enhanced .flow-steps li.is-done {
+  border-color: #8fb3a6;
+  color: var(--ink);
+}
+.flow.is-enhanced .flow-steps li.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 6px 14px -8px rgba(23, 107, 88, 0.55);
+  color: var(--ink);
+}
+.flow.is-enhanced .flow-steps li[data-owner="model"].is-active {
+  background: #f6eedb;
+  border-color: #9a6a18;
+  box-shadow: 0 0 0 1px #9a6a18, 0 6px 14px -8px rgba(154, 106, 24, 0.55);
+}
+.flow-wire {
+  height: 100%;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  position: absolute;
+  width: 100%;
+  z-index: 0;
+}
+.flow-wire path {
+  fill: none;
+  stroke-linecap: round;
+}
+.flow-wire-track {
+  stroke: var(--line);
+  stroke-dasharray: 3 5;
+  stroke-width: 1.5;
+}
+.flow-wire-ink {
+  stroke: var(--accent);
+  stroke-width: 2.25;
+  transition: stroke-dashoffset 560ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.flow-wire-ink.is-instant {
+  transition: none;
+}
+.flow-controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+.flow-btn {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  color: var(--ink);
+  cursor: pointer;
+  font: 0.84rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.8rem;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+.flow-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.flow-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.flow-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.flow-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  min-width: 8.5rem;
+}
+.flow-btn-primary:hover {
+  background: #125244;
+  border-color: #125244;
+}
+.flow-count {
+  color: var(--muted);
+  flex: 1 1 16rem;
+  font: 0.8rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  min-height: 2.8em; /* two lines, so a longer step label does not move the row */
+  margin: 0;
+}
+
+/* ---------- supporting motion ---------- */
+/* Self-check answers unfold instead of snapping open. */
+@supports (interpolate-size: allow-keywords) {
+  details {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 320ms cubic-bezier(0.16, 1, 0.3, 1), content-visibility 320ms allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+  }
+}
+
+/* Sandbox results and log lines arrive; the newest result settles into place. */
+@keyframes course-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.sandbox-item,
+.sandbox-results table,
+.sandbox-log-entry,
+.sandbox-dialog:not([hidden]),
+.sandbox-empty {
+  animation: course-arrive 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.sandbox-item:nth-child(2) { animation-delay: 40ms; }
+.sandbox-item:nth-child(3) { animation-delay: 80ms; }
+.sandbox-item:nth-child(n + 4) { animation-delay: 120ms; }
+.sandbox-state {
+  transition: color 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes course-arrive {
+    from {
+      opacity: 0;
+    }
+  }
+  .flow.is-enhanced .flow-steps li {
+    transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease;
+  }
+  details::details-content {
+    transition: none;
+  }
+}
+
 @media print {
   html {
     background: white;
@@ -578,7 +870,9 @@ footer {
 
   .course-nav,
   .skip-link,
-  .lesson-nav {
+  .lesson-nav,
+  .flow-controls,
+  .flow-wire {
     display: none;
   }
 

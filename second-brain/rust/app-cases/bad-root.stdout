@@ -1,0 +1,5 @@
+{
+  "status": "error",
+  "error": "invalid_input",
+  "message": "root is not a directory: [CWD]/rust/fixtures/does-not-exist"
+}

@@ -14,19 +14,20 @@
   <a class="action-btn action-btn-ghost" href="{{ a.href }}"{% if a.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ a.label }}</a>
   {%- endif -%}
 {%- endmacro %}
+{% macro daily_destination(d) -%}
+href="{{ d.href }}"
+{% if d.new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
+{% if d.map_query %}data-map-query="{{ d.map_query }}"{% endif %}
+{% if d.interview_key %}data-interview-open="{{ d.interview_key }}"{% endif %}
+{% if d.focus %}data-focus="{{ d.focus }}"{% endif %}
+{%- endmacro %}
 <!-- ════════════════════════════════════════════════════════════ -->
-<!-- TODAY PAGE — capture, inbox, next up, quick tools, brain     -->
+<!-- TODAY PAGE: Now, planning, daily reference, workspace tools.  -->
+<!-- Styles in static/neon-today.css, runtime in neon-today.js.   -->
 <!-- Phone-first: the home-screen shortcut opens /#today.         -->
 <!-- ════════════════════════════════════════════════════════════ -->
-<div class="page active deck spatial" id="page-today" role="tabpanel" aria-labelledby="tab-today">
-  <div class="page-header">
-    <h2>Today</h2>
-    <p>
-      {{ today_weekday }} {{ today }} &middot; Week {{ current_week }}
-      {% for block in today_blocks %}<br />{{ block }}{% endfor %}
-    </p>
-  </div>
-
+<div class="page active deck neon-page" id="page-today" role="tabpanel" aria-labelledby="tab-today">
+  <h2 class="sr-only">Today</h2>
   <!-- Now ← core/now.py: one directive for this moment from the clock,
        routine.md and the interview tracker, plus the next two. Rendered on
        load; now.js offers a refresh once the routine block it was built
@@ -34,15 +35,17 @@
   {% set np = now_plan %}
   {% set n = np.now %}
   <section class="card now-card is-{{ n.tone }}" aria-labelledby="nowTitle" data-now-until="{{ np.until }}">
-    <div class="now-head">
-      <h3 class="card-title now-title" id="nowTitle">Now <span class="now-asof">as of {{ np.as_of }}</span></h3>
-      {{ readout([
-        ("Applied today", np.counts.today ~ "/" ~ np.counts.day_goal, none),
-        ("This week", np.counts.week ~ "/" ~ np.counts.week_goal, none),
-        ("Leads left", np.leads_left, none),
-      ], "Application count from the tracker's applied entries") }}
-    </div>
+    <h3 class="card-title now-title" id="nowTitle">Now <span class="now-asof">as of {{ np.as_of }}</span></h3>
+    <div class="now-primary">
     <p class="now-directive"><span class="now-verb">{{ n.verb }}</span> <span class="now-subject">{{ n.title }}</span></p>
+    {% set warnings = daily|selectattr("warn")|list %}
+    {% if warnings %}
+    <ul class="now-warnings" role="list" aria-label="Daily warnings">
+      {% for d in warnings %}
+      <li><a {{ daily_destination(d) }}>{{ d.label }} · {{ d.warning|default(d.value) }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
     <p class="now-detail">{{ n.detail|md if n.detail_md else n.detail }}</p>
     <p class="now-why">{{ n.why }}</p>
     {% if n.actions %}
@@ -67,192 +70,111 @@
       This plan was for the last routine block.
       <button type="button" class="action-btn action-btn-ghost" data-now-refresh>Refresh plan</button>
     </p>
-  </section>
-
-  <!-- Reticle hero (static/spatial.css + spatial.js) in the base colours: a
-       reticle with leader lines to the first three Daily rows. Visual echo
-       only — the same links live in the Daily card below, so the overlay is
-       aria-hidden and out of tab order. Yellow "alert" state when any Daily
-       row is flagged warn. -->
-  {% set fui_alert = daily|selectattr("warn")|list %}
-  <section class="fui-hero" data-fui-hero data-state="{{ 'alert' if fui_alert else 'idle' }}" aria-hidden="true">
-    <svg class="fui-reticle" viewBox="0 0 960 360" preserveAspectRatio="xMidYMid slice" focusable="false">
-      <defs>
-        <linearGradient id="fuiSweepFill" gradientUnits="userSpaceOnUse" x1="480" y1="180" x2="480" y2="86">
-          <stop offset="0" stop-color="currentColor" stop-opacity="0.32" />
-          <stop offset="1" stop-color="currentColor" stop-opacity="0" />
-        </linearGradient>
-      </defs>
-      <g class="fui-lattice">
-        {% for x in range(80, 960, 80) %}<path d="M{{ x - 4 }} {{ 40 }}h8M{{ x }} 36v8M{{ x - 4 }} 320h8M{{ x }} 316v8" />{% endfor %}
-      </g>
-      <g class="fui-rig">
-        <circle class="fui-ring" cx="480" cy="180" r="150" />
-        <circle class="fui-ring fui-ring-mid" cx="480" cy="180" r="132" />
-        <circle class="fui-ring fui-ring-inner" cx="480" cy="180" r="60" />
-        {# Live arcs, anchored at 12 o'clock (spatial.js keeps them current):
-           outer = Weekly Review checks, inner = how far through the week. #}
-        {% set rv_total = routine.review|length if routine.available else 0 %}
-        {% set rv_done = routine.review|selectattr("done")|list|length if routine.available else 0 %}
-        <circle class="fui-arc fui-arc-review" cx="480" cy="180" r="132" pathLength="100" transform="rotate(-90 480 180)" stroke-dasharray="{{ (100 * rv_done / rv_total)|round(2) if rv_total else 0 }} 100" data-fui-review />
-        <circle class="fui-arc fui-arc-week" cx="480" cy="180" r="60" pathLength="100" transform="rotate(-90 480 180)" stroke-dasharray="0 100" data-fui-week />
-        <g class="fui-sweep">
-          <path class="fui-sweep-wedge" d="M480 180 L626 180 A146 146 0 0 0 591.84 86.15 Z" fill="url(#fuiSweepFill)" />
-          <path class="fui-sweep-lead" d="M480 180 L626 180" />
-        </g>
-        <g class="fui-ticks">
-          {% for i in range(72) %}<path class="{{ 'fui-tick-major' if i % 6 == 0 else 'fui-tick' }}" d="M480 {{ 58 if i % 6 == 0 else 62 }}V68" transform="rotate({{ i * 5 }} 480 180)" />{% endfor %}
-        </g>
-        <g class="fui-lock" data-fui-lock>
-          <g class="fui-brackets">
-            <path d="M436.16 90.12 A100 100 0 0 1 523.84 90.12M480 88V80" />
-            <path d="M579.76 186.98 A100 100 0 0 1 535.92 262.9M559.67 226L566.6 230" />
-            <path d="M424.08 262.9 A100 100 0 0 1 380.24 186.98M400.33 226L393.4 230" />
-          </g>
-        </g>
-        <circle class="fui-flash" cx="480" cy="180" r="20" data-fui-flash />
-        <g class="fui-core">
-          <circle cx="480" cy="180" r="14" />
-          <circle class="fui-core-dot" cx="480" cy="180" r="2.5" />
-          <path d="M480 152v-8M480 208v8M452 180h-8M508 180h8" />
-        </g>
-        <text class="fui-readout" x="480" y="138" text-anchor="middle">WK {{ current_week }}</text>
-        <text class="fui-readout fui-readout-big" x="480" y="238" text-anchor="middle" data-fui-inbox>{{ inbox_items|length }}</text>
-        <text class="fui-readout" x="480" y="254" text-anchor="middle">INBOX</text>
-        <text class="fui-readout" x="480" y="108" text-anchor="middle" data-fui-review-text>{% if rv_total %}REVIEW {{ rv_done }}/{{ rv_total }}{% endif %}</text>
-      </g>
-      <g class="fui-leaders">
-        <path d="M374 74L352 52H262" /><circle cx="374" cy="74" r="4" />
-        <path d="M586 74L608 52H698" /><circle cx="586" cy="74" r="4" />
-        <path d="M586 286L608 308H698" /><circle cx="586" cy="286" r="4" />
-        <path d="M374 286L352 308H262" /><circle cx="374" cy="286" r="4" />
-      </g>
-    </svg>
-    <div class="fui-callouts">
-      <div class="fui-pill fui-pill-tl">
-        <span class="fui-pill-head"><span class="fui-dot"></span>{{ 'Alert' if fui_alert else 'Standby' }}</span>
-        <span class="fui-pill-val">{{ today_weekday }} {{ today }}</span>
-        <span class="fui-pill-sub">Week {{ current_week }} &middot; <time data-fui-clock></time></span>
+    </div>
+    <div class="now-support">
+    {{ readout([
+      ("Applied today", np.counts.today ~ "/" ~ np.counts.day_goal, none),
+      ("This week", np.counts.week ~ "/" ~ np.counts.week_goal, none),
+      ("Leads left", np.leads_left, none),
+    ], "Application count from the tracker's applied entries") }}
+    <details class="daily-refresh" data-job-review data-closed-statuses="{{ interview_closed_statuses|join(',') }}">
+      <summary>Review job statuses</summary>
+      <p data-job-heading></p>
+      <p class="run-status" data-job-feedback role="status" aria-live="polite"></p>
+      <div class="now-actions" data-job-actions hidden>
+        <button type="button" class="action-btn action-btn-ghost" data-job-pass>Pass</button>
+        <button type="button" class="action-btn" data-job-next aria-controls="todayJobStatusForm" aria-expanded="false">Next</button>
       </div>
-      {% for d in daily[:3] %}
-      <a
-        class="fui-pill fui-pill-{{ ['tr', 'br', 'bl'][loop.index0] }}{% if d.warn %} is-warn{% endif %}"
-        href="{{ d.href }}"
-        tabindex="-1"
-        {% if d.new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
-        {% if d.map_query %}data-map-query="{{ d.map_query }}"{% endif %}
-        {% if d.interview_key %}data-interview-open="{{ d.interview_key }}"{% endif %}
-        {% if d.focus %}data-focus="{{ d.focus }}"{% endif %}
-      >
-        <span class="fui-pill-head">{{ d.label }}<span class="fui-pill-tag">N{{ loop.index }}</span></span>
-        <span class="fui-pill-val">{{ d.value }}</span>
-      </a>
-      {% endfor %}
+      <form id="todayJobStatusForm" class="today-form" data-job-form hidden>
+        <label class="run-field today-field-grow">
+          <span class="run-field-label">New job status</span>
+          <select class="run-select" name="status" required>
+            {% for status in interview_statuses %}
+            <option value="{{ status.value }}">{{ status.label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button type="submit" class="action-btn">Save status</button>
+      </form>
+      <button type="button" class="action-btn action-btn-ghost" data-job-restart hidden>Restart review</button>
+      <script type="application/json" data-job-seed>
+        [
+        {%- for job in interview_rows -%}
+          {{ [job.company, job.role, job.status, job.status_label]|tojson }}{{ "," if not loop.last }}
+        {%- endfor -%}
+        ]
+      </script>
+    </details>
+    <details class="daily-refresh">
+      <summary>Leads and employer feedback</summary>
+      {{ readout([
+        ("Untracked Scout leads shown", interview_scout_leads|length, none),
+        ("Advanced this week", np.feedback.advanced, none),
+        ("Rejections this week", np.feedback.rejected, none),
+      ], "Latest Scout leads and recorded employer outcomes") }}
+      <p class="now-why">{% if last_scout_run %}Last Scout run: {{ last_scout_run.status }} · {{ last_scout_run.finished }}. {% endif %}{% if agent_scan and agent_scan.generated_at %}Last readable scan: {{ agent_scan.generated_at }}.{% else %}No readable scan yet.{% endif %} Feedback counts dated tracker signals, not unread email or your outreach.</p>
+      <div class="now-actions">
+        <a class="action-btn action-btn-ghost" href="#agents" data-focus="agentsScan">Latest Scout scan</a>
+        <a class="action-btn action-btn-ghost" href="#run" data-focus="runGrid">Scout controls</a>
+        <a class="action-btn action-btn-ghost" href="#interviews">Log employer feedback</a>
+      </div>
+      <h4 class="now-then-title">Evening and part-time work</h4>
+      <p class="now-why">Check hours, pay, and commute in the browser. Track replies and booked shifts separately in Weekly Review.</p>
+      <div class="now-actions">
+        <a class="action-btn action-btn-ghost" href="https://newyork.craigslist.org/search/fbh?query=barback" target="_blank" rel="noopener noreferrer">Barback jobs</a>
+        <a class="action-btn action-btn-ghost" href="https://newyork.craigslist.org/search/fbh?query=host%7Cbusser%7C%22food%20runner%22%7C%22server%20assistant%22" target="_blank" rel="noopener noreferrer">Host &amp; server jobs</a>
+        <a class="action-btn action-btn-ghost" href="https://newyork.craigslist.org/search/evg" target="_blank" rel="noopener noreferrer">Event gigs</a>
+        <a class="action-btn action-btn-ghost" href="https://newyork.craigslist.org/search/jjj?query=evening&amp;employment_type=2" target="_blank" rel="noopener noreferrer">Part-time evenings</a>
+      </div>
+    </details>
+    {% set aws = realm_tasks.all|selectattr("realm", "equalto", "tasks")|selectattr("cat", "equalto", "AWS recertification")|list %}
+    {% if aws %}
+    <details class="daily-refresh" data-aws-progress>
+      <summary>AWS recertification · <span data-aws-count>{{ aws|selectattr("done")|list|length }} of {{ aws|length }} checked</span></summary>
+      <div class="routine-review-list">
+        {% for item in aws %}
+        <div class="task-item{% if item.done %} task-done-row{% endif %}">
+          {{ task_check(item) }}
+          <span class="task-text{% if item.done %} done{% endif %}">{{ item.display_text|default(item.text)|md }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </details>
+    {% endif %}
     </div>
   </section>
 
-  <!-- Daily destinations ← command_centre() in app.py. Numbers come from the
-       same parsers as their tabs; rows that cannot read a number say so.
-       Add a destination: append a row to `daily` in command_centre(). -->
-  <section class="card" aria-labelledby="dailyTitle">
-    <h3 class="card-title" id="dailyTitle">Daily</h3>
-    <ul class="daily-list">
-      {% for d in daily %}
-      <li>
-        <a
-          class="daily-row{% if d.warn %} is-warn{% endif %}{% if d.placeholder %} is-placeholder{% endif %}"
-          href="{{ d.href }}"
-          {% if d.new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
-          {% if d.map_query %}data-map-query="{{ d.map_query }}"{% endif %}
-          {% if d.interview_key %}data-interview-open="{{ d.interview_key }}"{% endif %}
-          {% if d.focus %}data-focus="{{ d.focus }}"{% endif %}
-        >
-          <span class="daily-label">{{ d.label }}{% if d.note %} <span class="daily-note">{{ d.note }}</span>{% endif %}</span>
-          <span class="daily-value">{{ d.value }}</span>
-        </a>
-      </li>
+  {% include "_practice_card.html" %}
+
+  {% include "_neon_today.html" %}
+
+  <div class="neon-lower">
+
+  <!-- Approvals inbox: proposals waiting on a yes/no. Today only Gmail Reader's
+       Email updates queue (core/email_updates.py); apply or dismiss them on Interviews. -->
+  {% if approvals is defined %}
+  <section class="card today-approvals" aria-labelledby="approvalsTitle" data-approvals>
+    <h3 class="card-title" id="approvalsTitle">Approvals <span class="mono">{{ approvals.pending|length }}</span></h3>
+    {% if approvals.error %}
+    <p class="run-status is-failed">{{ approvals.error }}</p>
+    {% elif approvals.pending %}
+    <ul class="approvals-list">
+      {% for p in approvals.pending[:5] %}
+      <li><strong>{{ p.company }}</strong> — {{ p.role }}: {{ p.current or "not in tracker" }} &rarr; {{ p.proposed }} <span class="approvals-when mono">{{ p.evidence.date }}</span></li>
       {% endfor %}
     </ul>
-    <details class="daily-refresh">
-      <summary>
-        {% if map_index.ok %}Workspace map is a snapshot from {{ map_index.generated }}{% if map_index.stale %}, older than a week{% endif %}.{% else %}{{ map_index.reason }}.{% endif %}
-        Refresh it
-      </summary>
-      <p>Run <em>Refresh map</em> in Quick tools below after files move or new work lands, then reload this page.</p>
-    </details>
-  </section>
-
-  {% include "_calendar.html" %}
-
-  <!-- Next up: the top 3 open TASKS.md items, ranked by routine.md's lanes
-       (security → income/job search → debt → live project week → DevOps →
-       Bogatyr), with TASKS.md file order breaking ties. -->
-  <div class="card">
-    <div class="card-title">Next up</div>
-    {% set ns = namespace(cat="") %}
-    {% for t in next_up %}
-      {% if t.cat != ns.cat %}
-        {% set ns.cat = t.cat %}
-        <div class="task-category-header">{{ t.cat|md }}</div>
-      {% endif %}
-      <div class="task-item">
-        {{ task_check(t) }}
-        <span class="task-text">{{ t.text|md }}</span>
-      </div>
+    {% if approvals.pending|length > 5 %}<p class="approvals-more">and {{ approvals.pending|length - 5 }} more</p>{% endif %}
+    <a class="action-btn" href="#interviews" data-open-email-updates>Review email updates</a>
     {% else %}
-      <p class="run-empty">No open items in TASKS.md.</p>
-    {% endfor %}
-  </div>
-
-  <!-- Capture → TASKS.md ## Inbox -->
-  <div class="card">
-    <div class="card-title">Capture</div>
-    <form class="today-form" id="captureForm">
-      <label class="run-field today-field-grow">
-        <span class="run-field-label">New task &rarr; TASKS.md Inbox</span>
-        <input
-          class="run-input today-input"
-          id="captureText"
-          name="text"
-          type="text"
-          maxlength="300"
-          autocomplete="off"
-          enterkeyhint="done"
-          required
-        />
-      </label>
-      <button class="action-btn" type="submit">Add</button>
-      <details class="calendar-capture-schedule">
-        <summary>Optional schedule</summary>
-        <div data-calendar-fields></div>
-        <p class="calendar-note">No date stays local. Explicit start, end and timezone create an event only after automation is enabled.</p>
-      </details>
-    </form>
-    <p class="run-status" id="captureStatus" role="status" aria-live="polite"></p>
-  </div>
-
-  <!-- Inbox -->
-  <div class="card">
-    <div class="card-title">
-      Inbox <span class="badge badge-count" id="inboxCount">{{ inbox_items|length }}</span>
-    </div>
-    <div id="inboxList">
-      {% for t in inbox_items %}
-      <div class="task-item">
-        {{ task_check(t) }}
-        <span class="task-text">{{ t.text|md }}</span>
-      </div>
-      {% endfor %}
-    </div>
-    <p class="run-empty" id="inboxEmpty" {% if inbox_items %}hidden{% endif %}>
-      Inbox zero. Capture above; run <em>Triage inbox</em> to file items.
-    </p>
-  </div>
+    <p class="approvals-empty">Nothing waiting for approval.</p>
+    {% endif %}
+  </section>
+  {% endif %}
 
   <!-- Shortcuts ← SHORTCUTS in app.py (shortcut_groups()). Add a tile: append one
        dict there. Find a file hands its text to the Workspace map (app.js,
        #mapFindForm). A target that cannot be opened is a placeholder, not a link. -->
-  <section class="card" aria-labelledby="shortcutsTitle">
+  <section class="card today-shortcuts" aria-labelledby="shortcutsTitle">
     <h3 class="card-title" id="shortcutsTitle">Shortcuts</h3>
     <form class="today-form" id="mapFindForm">
       <label class="run-field today-field-grow">
@@ -395,7 +317,7 @@
 
   <!-- Recent artifacts ← workspace_content.artifact_entries() (artifacts/catalog.py
        rules), read live on each load: newest by modification time, not authorship. -->
-  <section class="card" aria-labelledby="artifactsTitle">
+  <section class="card today-artifacts" aria-labelledby="artifactsTitle">
     <h3 class="card-title" id="artifactsTitle">
       Recent artifacts {% if artifacts.ok %}<span class="badge">{{ artifacts.count }}</span>{% endif %}
     </h3>
@@ -422,7 +344,7 @@
   </section>
 
   <!-- One-tap tools: same runners and history as the Run tab -->
-  <div class="card">
+  <div class="card today-tools">
     <div class="card-title">Quick tools</div>
     <div class="run-grid" data-run-grid data-skills="{{ quick_tools|join(',') }}">
       <p class="run-empty">Loading tools&hellip;</p>
@@ -430,7 +352,7 @@
   </div>
 
   <!-- Second brain: deterministic lookup + save -->
-  <div class="card">
+  <div class="card today-brain">
     <div class="card-title">Second brain</div>
     <form class="today-form" id="brainAskForm">
       <label class="run-field today-field-grow">
@@ -471,5 +393,6 @@
         </div>
       </form>
     </details>
+  </div>
   </div>
 </div>

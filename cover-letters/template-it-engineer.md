@@ -17,15 +17,15 @@
 
 Dear [Hiring Manager / Hiring Team],
 
-I'm writing to apply for the [Job Title] position at [Company Name]. As an experienced IT Support Engineer with cloud certifications (AWS Solutions Architect, Azure Fundamentals) and a track record of [key achievement — e.g., "maintaining 99.9% uptime" or "resolving 50+ tickets/week"], I'm looking to bring my skills to a full-time role where I can make a lasting impact on your team's IT operations.
+I'm writing to apply for the [Job Title] position at [Company Name]. As an IT Systems & Endpoint Engineer with cloud certifications (AWS Cloud Practitioner, Azure Fundamentals) and a track record of [key achievement — e.g., "maintaining 99.9% uptime" or "resolving 50+ tickets/week"], I'm looking to bring my skills to a full-time role where I can make a lasting impact on your team's IT operations.
 
 [CUSTOMIZE THIS PARAGRAPH: 1-2 sentences about why THIS company specifically. Reference their size, industry, IT challenges, or company culture. Example: "I'm drawn to [Company]'s [growth stage / industry focus / team culture], and I'm excited about the opportunity to support a [fast-growing / enterprise-scale / mission-driven] organization."]
 
-Here's what I bring from my current IT Support role:
+Here's what I bring from my current IT systems and endpoint work:
 
 - **End-to-End Support:** [Describe scope — hardware, software, network, cloud, user support, remote/on-site]
 - **Systems Management:** [Describe — Active Directory, group policies, server management, patch management, backups]
-- **Cloud & Modern IT:** AWS Solutions Architect certified. Hands-on with [AWS services]. Azure Fundamentals certified. Comfortable with cloud-based tools and hybrid environments.
+- **Cloud & Modern IT:** AWS Certified Cloud Practitioner. Hands-on with [AWS services]. Azure Fundamentals certified. Comfortable with cloud-based tools and hybrid environments.
 - **Documentation & Process:** [Describe any documentation, knowledge bases, runbooks, or process improvements you've created]
 - **Reliability & Metrics:** [Quantify — tickets resolved/week, SLA adherence, user satisfaction scores, uptime maintained]
 

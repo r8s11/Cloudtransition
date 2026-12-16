@@ -259,3 +259,27 @@ test('6a: REPORT and popup count fills separately from empty required reviews', 
     }
   });
 });
+
+test('prefilled controls are never overwritten by a run', async () => {
+  await withExtension(async (h) => {
+    const p = h.page;
+    await p.goto(h.fixtureUrl('prefilled.html'));
+    // The user's own resume file, in the input and in the drop zone, before AutoFill runs.
+    await p.evaluate(() => {
+      const file = new File(['%PDF-1.4 mine'], 'mine.pdf', { type: 'application/pdf' });
+      const dt = new DataTransfer(); dt.items.add(file);
+      document.getElementById('resume').files = dt.files;
+      const dt2 = new DataTransfer(); dt2.items.add(file);
+      document.querySelector('#drop input[type=file]').files = dt2.files;
+    });
+    const run = await runAutofill(p);
+    await expect(p.locator('#first')).toHaveValue('Existing');
+    await expect(p.locator('#why')).toHaveValue('My own answer, typed before AutoFill ran.');
+    await expect(p.locator('#heard')).toHaveValue('li');
+    await expect(p.locator('input[name=onsite][value=y]')).toBeChecked();
+    await expect(p.locator('#combo')).toHaveText('LinkedIn');
+    expect(await p.locator('#resume').evaluate(e => e.files[0]?.name)).toBe('mine.pdf');
+    expect(await p.locator('#drop input[type=file]').evaluate(e => e.files[0]?.name)).toBe('mine.pdf');
+    expect(run.counts.filled).toBe(0);
+  });
+});

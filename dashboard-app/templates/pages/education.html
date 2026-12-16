@@ -204,6 +204,38 @@
     </table>
     {% endif %}
   </section>
+
+  <!-- Dock: self-study course, read from lessons/*.html -->
+  {% if course_lessons %}
+  <section class="card span-12 course-card" aria-labelledby="courseTitle">
+    <h3 class="card-title" id="courseTitle">
+      Pydantic AI Course &mdash; Personal Agents
+      <span class="badge badge-count">{{ course_lessons|length }}</span>
+    </h3>
+    <p class="course-card-note">Self-study, outside the degree. Python rusty? Lesson 0 covers every Python feature the course uses; run examples with <code>uv run python</code> from <code>lessons/personal-agent/</code>.</p>
+    <table class="matrix-table">
+      <thead>
+        <tr>
+          <th scope="col">Lesson</th>
+          <th scope="col">Topic</th>
+          <th scope="col">Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for lesson in course_lessons %}
+        <tr>
+          <td class="mono-sm">{{ "%02d"|format(lesson.number) }}</td>
+          <td>
+            <a href="{{ lesson.href }}" target="_blank" rel="noopener noreferrer">{{ lesson.title }}</a>
+            {% if lesson.number == 0 %}<span class="badge badge-p2">Start here</span>{% endif %}
+          </td>
+          <td>{{ lesson.time }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
   </div>
 
 </div>

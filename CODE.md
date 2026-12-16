@@ -8,7 +8,8 @@ Applications, scripts and tooling. Pointers only: each project's README or plan 
 | --- | --- | --- |
 | Dashboard (Command Center) | `dashboard-app/` | FastAPI + Jinja2 at `127.0.0.1:8000`. **Read [`dashboard-app/CLAUDE.md`](dashboard-app/CLAUDE.md) first** (file map, data sources, recipes) |
 | Dashboard references | `dashboard-app/` | [README](dashboard-app/README.md), [`DESIGN.md`](dashboard-app/DESIGN.md), [browser contract](dashboard-app/static/README.md), [weekly report logic](dashboard-app/core/work_search.py), [weekly report controller](dashboard-app/static/work-search.js), [drift report](dashboard-app/docs/2026-11-12_DRIFT_REPORT.md), [agent registry](dashboard-app/docs/agent-registry.md) (definition folders, loader rules, memory writer and exposure), `scripts/screenshot.sh`, `tests/` |
-| Agentic OS | `agentic-os/` | TypeScript/Bun mission-control monorepo (`apps/`, `packages/`); API on `127.0.0.1:8787` via `agentic-os/launchd/`; this workspace is its project `Cloudtransition`. See `agentic-os/README.md`. Mission Control Hub (mailbox, orchestrator, session view, first application slice): [evals in review, not built](docs/plans/mission-control-hub/) |
+| NYC Explorer | [Dashboard Tool panel](dashboard-app/templates/pages/nyc-explorer.html), [2 train stops](dashboard-app/static/nyc-stations.json), [neighborhood guide](dashboard-app/static/nyc-explorer.js) | Places to work, activities and sights near daytime 2 train stops |
+| Agentic OS | `agentic-os/` | TypeScript/Bun mission-control monorepo (`apps/`, `packages/`); API on `127.0.0.1:8790` via `agentic-os/launchd/`; this workspace is its project `Cloudtransition`. See `agentic-os/README.md`. Mission Control Hub (mailbox, orchestrator, session view, first application slice): [evals in review, not built](docs/plans/mission-control-hub/) |
 | Deterministic Second Brain | `second-brain/` | Stdlib Python retrieval and memory store (`brain.py`). See `second-brain/README.md`; [global OMP adapter](tools/second-brain-memory/README.md) and [approved integration evals](docs/plans/omp-global-second-brain/) |
 | Visual Second Brain | `visual-second-brain/` | Workspace map with Atlas and dark/Paper Graph views at `/workspace-map/?view=graph`; `refresh-index.py` rebuilds its index. See its `README.md` and `DESIGN.md` |
 | ARMS Review | `tools/arms/` | Loopback review app (`127.0.0.1:8790`), parked feedback, routine reports, clipper. See `tools/arms/README.md` |
@@ -20,7 +21,7 @@ Applications, scripts and tooling. Pointers only: each project's README or plan 
 | Jev routing | [`tools/jev-routing/`](tools/jev-routing/README.md) | Omp extension: `/jev on` and `/jev skills on`; opt-in optional-skill adapters for Claude Code, Codex, Gemini CLI, OpenCode and pi (not installed globally) |
 | Global OMP memory | [`tools/second-brain-memory/`](tools/second-brain-memory/README.md) | Default-profile CLI-backed recall/save, fixed shared root, native-memory cutover and rollback |
 | Button Runner | `button-runner/` | Standalone headless Claude skill buttons |
-| Brain home base | `bot/` | OpenCode V2 personal assistant (brain + workspace agents), phone pairing via `start.sh` on tailnet :8443. Live dashboard read access: [evals in review, not built](docs/plans/bot-dashboard-access/) |
+| Brain home base | `bot/` | OpenCode V2 personal assistant (brain + workspace agents), phone pairing via `start.sh` on tailnet :8443. [Live dashboard tool](bot/tools/README.md) reads bounded state only when the bot and dashboard run on the same host. |
 | RoboNuggets reference | `robonugget-second-brain-app/` | Static page; open `index.html` directly (the dashboard does not serve it) |
 | Pomodoro timer | `orca-plugins/pomodoro-timer/` | Orca desktop plugin. See its README |
 

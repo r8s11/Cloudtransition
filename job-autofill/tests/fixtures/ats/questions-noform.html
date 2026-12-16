@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Apply — Northwind</title>
+  <style>
+    body { font: 14px Arial, sans-serif; margin: 24px; max-width: 600px; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-weight: 700; margin-bottom: 4px; }
+    textarea, input[type=text] { width: 100%; padding: 8px; border: 1px solid #bbb; border-radius: 4px; font: inherit; }
+  </style>
+</head>
+<body>
+  <h1>IT Support Specialist</h1>
+  <!-- Div-based ATS layout: the questions are NOT inside a <form>. -->
+  <div id="application">
+    <div class="field"><label for="answer">Why do you want to work at Northwind?</label>
+      <textarea id="answer" maxlength="500" rows="5"></textarea></div>
+    <div class="field"><label for="years">Years of IT support experience</label><input id="years" type="text"></div>
+    <button id="submit_app" type="button">Submit</button>
+  </div>
+  <script>
+    document.body.dataset.submitClicks = '0';
+    document.getElementById('submit_app').addEventListener('click', function () {
+      document.body.dataset.submitClicks = String(Number(document.body.dataset.submitClicks) + 1);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "status": "no_match",
+  "question": "zebra quantum banana",
+  "evidence": [],
+  "files_opened": 0,
+  [..],
+  "keywords": [
+    "zebra",
+    "quantum",
+    "banana"
+  ],
+  "source": null,
+  "pointer": null,
+  "candidates": [],
+  "opened": [],
+  "bytes_opened": 0,
+  "redactions": 0,
+  "message": "no catalogue entry matched the question keywords"
+}

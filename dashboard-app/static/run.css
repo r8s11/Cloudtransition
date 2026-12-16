@@ -137,6 +137,7 @@ details.card > summary.card-title::-webkit-details-marker {
 }
 
 details.card > summary.card-title::after {
+	content: "Show"; /* engines without alt-text content keep the word */
 	content: "Show" / "";
 	margin-left: auto;
 	font-family: var(--mono);
@@ -148,6 +149,7 @@ details.card > summary.card-title::after {
 }
 
 details.card[open] > summary.card-title::after {
+	content: "Hide";
 	content: "Hide" / "";
 }
 
@@ -231,13 +233,13 @@ details.card:not([open]) > summary.card-title {
 }
 
 .run-tag-api {
-	border-color: color-mix(in srgb, var(--yellow) 40%, transparent);
+	border-color: var(--ember-line);
 	background: var(--yellow-light);
 	color: var(--yellow);
 }
 
 .run-tag-model {
-	border-color: rgba(255, 122, 26, 0.4);
+	border-color: var(--ember-line);
 	background: var(--rose-soft);
 	color: var(--ember-text);
 }
@@ -394,13 +396,15 @@ textarea.run-input {
 	color: var(--text-muted);
 	font-variant-numeric: tabular-nums;
 }
-
-.run-log-dur {
-	text-align: right;
+.run-log-time {
+	grid-column: 3;
 }
-
 .run-log-out {
-	overflow-wrap: anywhere;
+	grid-column: 5;
+}
+.run-log-dur {
+	grid-column: 4;
+	text-align: right;
 }
 
 @media (max-width: 640px) {
@@ -408,15 +412,12 @@ textarea.run-input {
 		min-height: 44px;
 	}
 	.run-log-row {
-		grid-template-columns: 76px minmax(0, 1fr) auto;
+		grid-template-columns: 76px minmax(0, 1fr);
 		row-gap: 2px;
 	}
-	.run-log-status {
-		font-size: 12px;
-		letter-spacing: 0.2px;
-	}
 	.run-log-time,
-	.run-log-out {
+	.run-log-out,
+	.run-log-dur {
 		grid-column: 2 / -1;
 	}
 }
@@ -427,15 +428,67 @@ textarea.run-input {
 	max-height: calc(100dvh - 48px);
 	margin: auto;
 	padding: 0;
-	background: var(--panel-hi);
+	background: var(--glass-hi);
+	backdrop-filter: var(--glass-blur-hi);
 	color: var(--text);
 	border: 1px solid var(--border);
 	border-radius: var(--radius);
 	box-shadow: var(--shadow-lg);
 }
+/* The surface arrives instead of popping: a short fade and settle on open. */
+.run-output-dialog[open] {
+	opacity: 1;
+	transform: none;
+	transition:
+		opacity 200ms var(--ease-out),
+		transform 200ms var(--ease-out);
+}
+@starting-style {
+	.run-output-dialog[open] {
+		opacity: 0;
+		transform: scale(0.98);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.run-output-dialog[open] {
+		transition: opacity 200ms var(--ease-out);
+	}
+	@starting-style {
+		.run-output-dialog[open] {
+			transform: none;
+		}
+	}
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+	.run-output-dialog {
+		background: var(--panel-hi);
+		backdrop-filter: none;
+	}
+}
 
 .run-output-dialog::backdrop {
 	background: rgba(2, 6, 14, 0.7);
+}
+
+.stop-all-dialog {
+	width: min(440px, calc(100vw - 24px));
+}
+
+.stop-all-dialog:modal,
+.stop-all-dialog::backdrop {
+	overscroll-behavior: contain;
+}
+
+.stop-all-dialog::backdrop {
+	overflow: hidden;
+}
+
+.stop-all-actions {
+	display: flex;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 14px 16px 16px;
 }
 
 .run-output-head {
@@ -501,9 +554,11 @@ textarea.run-input {
 }
 
 @media (max-width: 640px) {
-	/* iOS zooms into any focused field under 16px. */
-	.run-input,
-	.run-select {
+	/* iOS zooms into any focused field under 16px. On the Run page the deck
+	 * rules below load later with higher specificity, so raise specificity here
+	 * too so the guard actually applies where phone access is a supported path. */
+	#page-run .run-input,
+	#page-run .run-select {
 		font-size: 16px;
 	}
 }

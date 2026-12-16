@@ -636,5 +636,46 @@ class DurationIntentTests(WorkspaceCase):
         self.assertEqual((result["status"], result["evidence"]), ("no_match", []), result)
 
 
+class LinkedProjectTests(WorkspaceCase):
+    def link(self, include: list) -> None:
+        write(self.root, "linked-projects.json",
+              json.dumps({"_comment": "x", "Sib": {"path": "../Sib", "include": include}}))
+
+    def test_included_parts_are_indexed_and_answered_with_real_paths(self) -> None:
+        sib = self.base / "Sib"
+        write(sib, "docs/flamingo.md", "# Flamingo reel\n\n## Flamingo render\n\nRender flamingo at 30 fps.\n")
+        write(sib, "docs/.env", "flamingocanary\n")
+        write(sib, "docs/private/notes.md", "# Flamingo\n\nflamingocanary private\n")
+        write(sib, "src/flamingo.md", "# Flamingo\n\nflamingocanary out of scope\n")
+        self.link(["docs", "README.md"])
+        self.index()
+        cat = self.catalogue_text()
+        self.assertIn("(../../Sib/docs/flamingo.md) · source · sib ·", cat)
+        self.assertNotIn("flamingocanary", cat)
+        self.assertNotIn("Sib/src", cat)
+        self.assertNotIn("outside.md", cat)
+        result, code = self.call("query", "flamingo render fps")
+        self.assertEqual((result["status"], code), ("ok", 0), result)
+        self.assertEqual(result["evidence"][0]["path"], "../Sib/docs/flamingo.md")
+        self.assertIn("30 fps", result["evidence"][0]["text"])
+        check, _ = self.call("check")
+        self.assertEqual(check["status"], "ok", check)
+
+    def test_symlinked_include_and_bad_config_are_refused(self) -> None:
+        sib = self.base / "Sib"
+        sib.mkdir()
+        try:
+            os.symlink(self.base, sib / "docs")
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable")
+        self.link(["docs"])
+        payload = self.index()
+        self.assertIn("symlink", payload["skipped"])
+        self.assertNotIn("zebra", self.catalogue_text())
+        self.link(["../escape"])
+        payload, code = self.call("index")
+        self.assertEqual((payload["status"], code), ("error", 2), payload)
+
+
 if __name__ == "__main__":
     unittest.main()

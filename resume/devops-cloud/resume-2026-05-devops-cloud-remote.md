@@ -1,6 +1,6 @@
 # Roosevelt Segura
 
-Bronx, NY | 978-444-0922 | mail@roosevelt.info | [GitHub](https://github.com/r8s11) | [LinkedIn](https://linkedin.com/in/rooseveltbsegura)
+Brooklyn, NY 11210 | 978-397-2353 | Roosevelt.bseg@gmail.com | [GitHub](https://github.com/r8s11) | [LinkedIn](https://linkedin.com/in/rooseveltbsegura)
 
 **Open to: 100% Remote (U.S.-based)** | Cross-time-zone collaboration with teammates in India & Europe
 
@@ -66,7 +66,7 @@ Cloud-certified IT professional with 10+ years of experience supporting enterpri
 **Ventus Therapeutics** — Waltham, MA | Jul 2022 – Jun 2023
 
 - Co-managed the Microsoft 365 tenant for 100+ users, handling provisioning, licensing, and security configurations
-- **Implemented Jira Service Management from scratch**, streamlining IT support workflows and establishing a formal ticketing process where none existed
+- **Implemented Jira Service Management from scratch**, streamlining service-request workflows and establishing a formal ticketing process where none existed
 - **Introduced and deployed GitHub Enterprise** for the development team, enabling version control and distributed code collaboration
 - **Established a centralized SQL Server infrastructure** for lab data management, improving data accessibility for researchers
 - Managed IT inventory and lab equipment tracking systems, ensuring accurate asset records

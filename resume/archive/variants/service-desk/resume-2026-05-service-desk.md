@@ -55,7 +55,7 @@ IT Technician (L2/L3) with 10+ years of combined IT experience supporting distri
 **IT Specialist** — Ventus Therapeutics, Waltham, MA _Jul 2022 – Jun 2023_
 
 - **Co-managed the Microsoft 365 tenant for 100+ users — provisioning, licensing, security policies, and compliance configuration**
-- **Built Jira Service Management from the ground up, formalizing IT support workflows, SLAs, and request catalogs where no system existed**
+- **Built Jira Service Management from the ground up, formalizing service workflows, SLAs, and request catalogs where no system existed**
 - Led IT infrastructure setup during office relocation — zero unplanned downtime
 - Supported a mixed Windows / macOS endpoint fleet, including imaging, configuration, and lifecycle management
 

@@ -64,12 +64,17 @@
     let node = el.parentElement;
     for (let i = 0; i < 4 && node; i += 1, node = node.parentElement) {
       if (distinctControls(node) > 1) break;
-      for (const lab of node.querySelectorAll('label, legend, .label, [class*="label"], [data-label]')) {
-        if (lab.contains(el)) continue;
-        const forId = lab.getAttribute && lab.getAttribute('for');
-        if (forId && forId !== el.id) continue;
-        const t = clean(textWithoutControls(lab));
-        if (t) return t;
+      const labs = node.querySelectorAll('label, legend, .label, [class*="label"], [data-label]');
+      // The control's own label wins over a section heading that happens to sit earlier.
+      for (const pass of el.id ? [1, 0] : [0]) {
+        for (const lab of labs) {
+          if (lab.contains(el)) continue;
+          const forId = lab.getAttribute && lab.getAttribute('for');
+          if (forId && forId !== el.id) continue;
+          if (pass === 1 && forId !== el.id) continue;
+          const t = clean(textWithoutControls(lab));
+          if (t) return t;
+        }
       }
     }
     return '';
@@ -89,7 +94,7 @@
   }
 
   // Question text for a radio group: legend, group aria label, or the wrapper's label.
-  function groupLabel(radio) {
+  function groupLabel(radio, members) {
     const group = radio.closest('[role=radiogroup], [role=group]');
     if (group) {
       const t = clean(byIds(group, group.getAttribute('aria-labelledby')) || group.getAttribute('aria-label'));
@@ -100,7 +105,22 @@
       const lg = fs.querySelector('legend');
       if (lg) { const t = clean(textWithoutControls(lg)); if (t) return t; }
     }
-    return wrapperLabel(radio);
+    // Per-option wrappers: climb to the wrapper holding the whole group; an option's own
+    // label ("Yes", "Female") is never the question.
+    const all = members && members.length ? members : [radio];
+    let node = radio.parentElement;
+    for (let i = 0; i < 6 && node; i += 1, node = node.parentElement) {
+      if (!all.every((r) => node.contains(r))) continue;
+      for (const lab of node.querySelectorAll('label, legend, .label, [class*="label"], [data-label]')) {
+        if (all.some((r) => lab.contains(r))) continue;
+        const forId = lab.getAttribute && lab.getAttribute('for');
+        if (forId && all.some((r) => r.id === forId)) continue;
+        const t = clean(textWithoutControls(lab));
+        if (t) return t;
+      }
+      break;
+    }
+    return '';
   }
 
   // Text of one radio option.

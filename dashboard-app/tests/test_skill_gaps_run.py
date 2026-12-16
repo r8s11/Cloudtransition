@@ -102,6 +102,7 @@ def test_published_read_coalesces_with_manual_requests_even_after_failed_run(wor
 
     monkeypatch.setattr(runs, "_log_run", record)
     monkeypatch.setattr(runs.subprocess, "run", execute)
+    monkeypatch.setattr(runs._BatchRun, "run", lambda self, argv, **kw: execute(argv, **kw))
     app = FastAPI()
     app.include_router(runs.router)
     client = TestClient(app)

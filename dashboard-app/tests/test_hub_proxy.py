@@ -1,7 +1,7 @@
 """Mission Control proxy: only pause and stop-runs are writable (U6, U14, R6).
 
 The fake upstream records every request; nothing here touches the real
-agentic-os server on :8787 or the real tracker file.
+agentic-os server on :8790 or the real tracker file.
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ def upstream(monkeypatch):
 
 def test_pause_and_stop_reach_the_hub(upstream):
     pause = "/mission-control/api/hub/missions/m-1/pause"
-    with TestClient(module.app) as client:
+    with TestClient(module.app, headers={"X-Requested-With": "XMLHttpRequest"}) as client:
         first = client.post(pause, json={})
         stop = client.post("/mission-control/api/hub/stop-runs", json={})
         second = client.post(pause, json={})  # a second pause is a 200 no-op upstream
@@ -86,7 +86,7 @@ def test_only_pause_and_stop_are_writable(upstream):
         "/mission-control/api/hub/missions/m-1/resume",
         "/mission-control/api/approvals/a-1/resolve",
     ]
-    with TestClient(module.app) as client:
+    with TestClient(module.app, headers={"X-Requested-With": "XMLHttpRequest"}) as client:
         for path in blocked:
             r = client.post(path, json={"decision": "approve"})
             assert r.status_code == 405, path
@@ -140,7 +140,7 @@ def test_mission_link_only_on_local_hosts(tracker, upstream):
     for host in ("localhost", "127.0.0.1:8000"):
         page = interviews_page(host)
         assert ">Mission</a>" in page, host
-        assert "http://localhost:8787/#session-prepare?company=Acme%20Health" in page
+        assert "http://localhost:8790/#session-prepare?company=Acme%20Health" in page
         assert "role=Systems%20Administrator" in page
         assert "url=https%3A//example.com/job/123%3Fx%3D1" in page
 

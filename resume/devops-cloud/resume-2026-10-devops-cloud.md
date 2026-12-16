@@ -2,7 +2,7 @@
 
 **Cloud & DevOps · Infrastructure · Automation**
 
-Brooklyn, NY | 978-444-0922 | mail@roosevelt.info | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
+Brooklyn, NY 11210 | 978-397-2353 | Roosevelt.bseg@gmail.com | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
 
 Open to on-site (NYC), hybrid, or remote
 
@@ -10,7 +10,7 @@ Open to on-site (NYC), hybrid, or remote
 
 ## Professional Summary
 
-Cloud-certified IT professional with 10+ years supporting enterprise infrastructure across retail, healthcare, biotech, and scientific organizations. AWS Certified Cloud Practitioner and Microsoft Azure Fundamentals (AZ-900) certified. Most recently replaced a manual, spreadsheet-driven PC refresh workflow with a tested JavaScript tracking tool, while deploying 100+ endpoints through Windows Autopilot and Intune. Previously introduced GitHub Enterprise, Jira Service Management, and centralized SQL Server infrastructure where none existed. Building DevOps skills in Python, Docker, CI/CD, and Infrastructure as Code — seeking a Cloud or DevOps Engineering role.
+IT infrastructure professional moving into cloud and DevOps. Recognizes operational inefficiencies and turns them into practical technology solutions. Deployed GitHub Enterprise with branching standards and access controls at Ventus Therapeutics. Built a tested JavaScript tracker for my refresh queue and helped refresh approximately 100 Windows endpoints at the NY Ross Buying Office. Building hands-on skills in Python, Docker, CI/CD, and infrastructure as code.
 
 ---
 
@@ -27,7 +27,7 @@ Cloud-certified IT professional with 10+ years supporting enterprise infrastruct
 | --- | --- |
 | **Cloud Platforms** | AWS (EC2, S3, IAM, VPC), Microsoft Azure, Microsoft 365 Administration, Entra ID (Azure AD) |
 | **Scripting & Dev Tools** | JavaScript, Node.js, HTML/CSS, Git, Bash; currently building: Python, Docker, GitHub Actions, Terraform, Kubernetes |
-| **Endpoint Automation** | Windows Autopilot, Intune MDM, Apple Business Manager (ABM), zero-touch provisioning (ADE) |
+| **Endpoint Automation** | Windows Autopilot, Intune MDM, Apple Business Manager (ABM), zero-touch provisioning (ADE), helpdesk |
 | **Infrastructure** | Active Directory, Group Policy, DNS, DHCP, Windows Server, VMware (basic), SQL Server (basic admin) |
 | **ITSM & Collaboration** | Jira Service Management, GitHub Enterprise, Zendesk, ServiceNow, ConnectWise |
 | **Security & Networking** | CyberArk SSO, Okta, SAML, Cortex XDR, Microsoft Defender, FortiGate, Cisco Meraki, VPN, TCP/IP |
@@ -41,15 +41,14 @@ Cloud-certified IT professional with 10+ years supporting enterprise infrastruct
 
 **Asset Inventories — Client: NY Ross Buying Office** — New York, NY | Jun 2026 – Oct 2026
 
-- **Built a browser-based refresh tracker (JavaScript) to replace manual Excel workbooks** — barcode serial capture, user-to-device pairing, per-device status pipeline, CSV import/export, and a printable status report, covered by a Node test suite
-- **Deployed 100+ Windows endpoints via Windows Autopilot, imaging, and Intune enrollment** for the NY Ross Buying Office computer refresh project
-- Maintained accurate asset records for every device — serial, assigned user, location, and status — across the refresh lifecycle
+- **Built and tested a JavaScript tracker to replace Excel in the refresh queue I managed**, with barcode scans, user-to-device pairing, status tracking, and CSV import/export.
+- **Helped refresh approximately 100 Windows endpoints** using Autopilot or imaging, Intune enrollment, and pre-handoff quality checks.
 
 ### IT Service Delivery Specialist
 
 **Peak Scientific** — Westford, MA (Remote) | Apr 2024 – Feb 2026
 
-- **Implemented Apple Business Manager (ABM) integrated with Intune MDM**, enabling automated device enrollment (ADE) and zero-touch provisioning across the macOS and iOS fleet — eliminating manual setup steps
+- **Integrated Apple Business Manager with Microsoft Intune** for zero-touch Mac and iOS provisioning. The iPhone enrollment rollout targeted approximately 45–50 devices.
 - Partnered with development, QA, and business teams to deliver tested system changes with minimal production impact
 - Delivered Tier 1/2 support to 200+ employees in a 24/7 model with global IT teams in India and Europe; maintained 95%+ SLA compliance in Zendesk
 - Analyzed recurring ticket patterns and recommended infrastructure improvements, reducing repeat issues
@@ -67,7 +66,7 @@ Cloud-certified IT professional with 10+ years supporting enterprise infrastruct
 
 - **Introduced GitHub Enterprise** for the development team — evaluated, procured, and deployed it, establishing branching standards and access controls
 - **Established centralized SQL Server infrastructure** for lab data management, improving data accessibility for researchers
-- **Built Jira Service Management from the ground up** — workflows, SLAs, and escalation paths where no system existed
+- **Built Jira Service Management from scratch**, configuring workflows and escalation paths so the three-person IT team could share one queue across the U.S. and Canada.
 - Co-managed the Microsoft 365 tenant for 100+ users — provisioning, licensing, security configurations, and compliance
 
 ### Sr. Desktop Support Specialist

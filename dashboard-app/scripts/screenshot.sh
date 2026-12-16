@@ -99,7 +99,8 @@ try {
   await page("Runtime.evaluate", {
     expression: `(async () => {
       while (document.readyState !== "complete" ||
-             !document.querySelector("#page-${tab}.active")) {
+             !document.querySelector("#page-${tab}.active") ||
+             document.getElementById("boot")) {
         await new Promise(resolve => setTimeout(resolve, 50));
       }
       await document.fonts.ready;

@@ -1,0 +1,17 @@
+{
+  "status": "not_indexed",
+  "question": "nebulizer",
+  "evidence": [],
+  "files_opened": 0,
+  [..],
+  "keywords": [
+    "nebuliz"
+  ],
+  "source": null,
+  "pointer": null,
+  "candidates": [],
+  "opened": [],
+  "bytes_opened": 0,
+  "redactions": 0,
+  "message": "catalogue missing or unreadable; run `brain.py index`"
+}

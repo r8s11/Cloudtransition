@@ -74,6 +74,131 @@ class ToolTests(unittest.TestCase):
         self.assertNotIn("Traceback", proc.stderr)
 
 
+def serve(handler):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f"http://127.0.0.1:{server.server_address[1]}"
+
+
+def reply(status, ctype, body, location=None):
+    class H(BaseHTTPRequestHandler):
+        hits = []
+
+        def do_GET(self):
+            H.hits.append((self.path, self.headers.get("Host"), self.headers.get("Origin")))
+            self.send_response(status)
+            if ctype:
+                self.send_header("Content-Type", ctype)
+            if location:
+                self.send_header("Location", location)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    return H
+
+
+class HardeningTests(unittest.TestCase):
+    def call(self, handler, *args, env=None):
+        server, base = serve(handler)
+        try:
+            import os
+
+            proc = subprocess.run(
+                [sys.executable, str(TOOL), "state", "--url", base, *args],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                env={**os.environ, **(env or {})},
+            )
+        finally:
+            server.shutdown()
+            server.server_close()
+        return proc
+
+    def assert_refused(self, proc, text):
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertEqual(proc.stdout, "")
+        self.assertEqual(len(proc.stderr.strip().splitlines()), 1)
+        self.assertIn(text, proc.stderr)
+
+    def test_request_is_plain_loopback_get(self):
+        handler = reply(200, "application/json", b"{}")
+        proc = self.call(handler)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        (path, host, origin), = handler.hits
+        self.assertTrue(host.startswith("127.0.0.1:"))
+        self.assertIsNone(origin)
+        self.assertEqual(path, "/api/assistant/state?include=tasks,interviews,runs,missions")
+
+    def test_redirect_is_not_followed(self):
+        # Would leave loopback if followed; the target must never be requested.
+        target = reply(200, "application/json", b"{}")
+        other, other_url = serve(target)
+        try:
+            proc = self.call(reply(302, "text/plain", b"", location=other_url + "/api/assistant/state"))
+        finally:
+            other.shutdown()
+            other.server_close()
+        self.assert_refused(proc, "redirect")
+        self.assertEqual(target.hits, [])
+
+    def test_env_proxy_is_ignored(self):
+        proc = self.call(
+            reply(200, "application/json", b"{}"),
+            env={"HTTP_PROXY": "http://127.0.0.1:1", "http_proxy": "http://127.0.0.1:1", "NO_PROXY": ""},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_non_json_and_non_object_responses_are_refused(self):
+        self.assert_refused(self.call(reply(200, "text/html", b"{}")), "expected JSON")
+        self.assert_refused(self.call(reply(200, "application/json", b"not json")), "JSON object")
+        self.assert_refused(self.call(reply(200, "application/json", b"[1]")), "JSON object")
+
+    def test_oversized_response_is_refused(self):
+        body = b'{"x": "' + b"a" * (1 << 20) + b'"}'
+        self.assert_refused(self.call(reply(200, "application/json", body)), "refusing")
+
+    def test_forbidden_answer_is_one_clean_line(self):
+        proc = self.call(reply(403, "application/json", b'{"error":\n"Loopback requests only"}'))
+        self.assert_refused(proc, "answered 403")
+
+    def test_odd_urls_are_refused(self):
+        for url in (
+            "https://127.0.0.1:8000",
+            "http://user:pw@127.0.0.1:8000",
+            "http://127.0.0.1:8000/other",
+            "http://127.0.0.1:8000/?x=1",
+            "http://127.0.0.1:99999999",
+            "http://127.0.0.1.evil.example",
+            "http://100.64.0.9:8000",
+        ):
+            proc = run_tool("state", "--url", url)
+            self.assertEqual(proc.returncode, 2, url)
+            self.assertEqual(proc.stdout, "", url)
+            self.assertIn("refusing", proc.stderr, url)
+
+    def test_env_default_url_must_be_loopback(self):
+        import os
+
+        proc = subprocess.run(
+            [sys.executable, str(TOOL), "state"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            env={**os.environ, "DASHBOARD_URL": "http://roosevelts-macbook-air.tail9aa23.ts.net:8000"},
+        )
+        self.assert_refused(proc, "loopback-only")
+
+    def test_not_colocated_reports_offline_without_remote_fallback(self):
+        proc = run_tool("state", "--url", "http://127.0.0.1:1")
+        self.assert_refused(proc, "dashboard offline on this host")
+        self.assertIn("never falls back", proc.stderr)
+
+
 class ConfigTests(unittest.TestCase):
     def rules(self):
         return json.loads((BOT / "opencode.jsonc").read_text())["permissions"]
@@ -83,10 +208,13 @@ class ConfigTests(unittest.TestCase):
             text = (BOT / rel).read_text().lower()
             self.assertIn("tools/dashboard.py", text, rel)
             self.assertIn("untrusted", text, rel)
+            self.assertIn("offline", text, rel)
+            self.assertIn("tailnet", text, rel)
         script = (
             "import sys; sys.path.insert(0, '.'); import app as m;"
             "from fastapi.testclient import TestClient;"
-            "m._brain = lambda *a: {'ok': True, 'echo': list(a)};"
+            "from fastapi.responses import JSONResponse; from routes import files;"
+            "files._brain = lambda *a: JSONResponse({'ok': True, 'echo': list(a)});"
             "c = TestClient(m.app);"
             "r = c.get('/api/brain/query', params={'q': 'hello'});"
             "assert r.status_code == 200, r.text;"

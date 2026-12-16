@@ -100,12 +100,12 @@ books:
     tags: ["python", "ddd", "architecture"]
 
   # Azure & Cloud
-  - title: "Exam Ref AZ-204"
-    author: "Santiago Fernández Muñoz"
+  - title: "Exam Ref AZ-104 Microsoft Azure Administrator"
+    author: "Harshul Patel"
     category: "Azure & Cloud"
     quarter: "Q3"
     in_plan: true
-    tags: ["azure", "certification", "az-204"]
+    tags: ["azure", "certification", "az-104"]
 
   - title: "Azure in Action"
     author: "Brian Benz"

@@ -1,0 +1,90 @@
+<div class="page" id="page-nyc-explorer" role="tabpanel" aria-labelledby="tab-nyc-explorer">
+  <header class="page-header hud-header"><div class="hud-title">
+    <h2><span class="nyc-bullet" aria-label="2 train">2</span> NYC Explorer</h2><p>Ride the <span data-line-id>2</span> train. Find a place to work, then explore the neighborhood.</p>
+  </div></header>
+  <div class="nyc-layout">
+    <section class="card nyc-next" id="nyc-next" aria-labelledby="nyc-next-title" hidden>
+      <h3 class="card-title" id="nyc-next-title">Next stop</h3>
+      <div id="nyc-next-body" aria-live="polite"></div>
+      <div class="nyc-next-actions">
+        <button type="button" id="nyc-next-done" class="action-btn">Done</button>
+        <button type="button" id="nyc-next-skip" class="action-btn action-btn-ghost">Skip</button>
+        <button type="button" id="nyc-next-undo" class="action-btn action-btn-ghost">Undo</button>
+      </div>
+      <p class="nyc-meta">Your place in the day is saved in this browser on every tap, so it is still here after Maps or a reload. Done and Skip do not record station visits.</p>
+    </section>
+    <section class="card" aria-labelledby="nyc-start">
+      <h3 class="card-title" id="nyc-start">Start at a station</h3>
+      <p id="nyc-load" role="status">Loading station guide…</p>
+      <button class="action-btn" type="button" id="nyc-retry" hidden>Reload guide</button>
+      <fieldset id="nyc-picker" disabled>
+        <div class="nyc-actions"><button type="button" id="nyc-locate" class="action-btn action-btn-ghost">Find nearest <span data-line-id>2</span> stop</button></div>
+        <p class="nyc-meta">Asks for your location once. It is ranked on this device, never saved or sent anywhere.</p>
+        <p id="nyc-locate-status" role="status"></p><ol class="nyc-results" id="nyc-nearest"></ol>
+        <label id="nyc-line-row" hidden>Line<select id="nyc-line"></select></label>
+        <label>Station<select id="nyc-station"></select></label>
+        <label>Borough<select id="nyc-borough"><option value="">All boroughs</option></select></label>
+        <label>Station name<input type="search" id="nyc-query" placeholder="Try Grand Army Plaza"></label>
+        <label>Order<select id="nyc-sort"><option value="az">A–Z</option><option value="flatbush">Toward Flatbush Av–Brooklyn College</option><option value="wakefield">Toward Wakefield–241 St</option></select></label>
+        <p class="nyc-meta">Riding order follows the MTA weekday daytime <span data-line-id>2</span> line map, not current service.</p>
+        <p class="nyc-meta" id="nyc-line-note" hidden></p>
+      </fieldset>
+      <div id="nyc-station-detail" hidden>
+        <p><a id="nyc-station-gmaps" target="_blank" rel="noreferrer">Open station in Google Maps</a></p>
+        <details id="nyc-entrances"><summary>Entrances and exits</summary>
+          <p id="nyc-access"></p><p id="nyc-intersections" class="nyc-meta"></p>
+          <ul class="nyc-results" id="nyc-entrance-list"></ul>
+          <p class="nyc-meta">Entrances: <a href="https://data.ny.gov/d/i9wp-a4ja" target="_blank" rel="noreferrer">MTA entrances and exits</a>, checked 2026-11-29. Step-free is marked only for elevator entrances. Direction-specific entrances are not published here. Elevators can be out of service: <a href="https://www.mta.info/elevator-escalator-status" target="_blank" rel="noreferrer">check current elevator status</a>.</p>
+        </details>
+        <details id="nyc-log"><summary id="nyc-log-label">Record a visit</summary>
+          <form id="nyc-visit"><label>Date and time<input id="nyc-date" type="datetime-local" required></label>
+            <label>Visit note <small>(optional)</small><textarea id="nyc-note" rows="2" maxlength="2000"></textarea></label>
+            <div class="nyc-actions"><button type="submit" class="action-btn">Save visit</button><button type="button" id="nyc-remove" class="action-btn action-btn-ghost" hidden>Remove visit</button></div>
+          </form>
+        </details>
+      </div>
+      <p id="nyc-progress"></p><p class="nyc-meta">Visits stay in this browser. Stations: <a href="https://data.ny.gov/d/39hk-dx4f" target="_blank" rel="noreferrer">MTA station directory</a>, not live service.</p>
+      <p id="nyc-save-status" role="status"></p>
+    </section>
+    <section class="card" aria-labelledby="nyc-near"><h3 class="card-title" id="nyc-near">Around the station</h3>
+      <label>What are you looking for?<select id="nyc-category"><option value="work">Sit &amp; work</option><option value="do">Things to do</option><option value="see">Things to see</option></select></label>
+      <div class="nyc-when" id="nyc-need-row"><label>Must have (confirmed)<select id="nyc-need"><option value="">Anything</option><option value="seating">Seating</option><option value="laptops">Laptops allowed</option><option value="wifi">Wi-Fi</option><option value="outlets">Outlets</option><option value="quiet">Quiet</option></select></label></div>
+      <div class="nyc-actions"><label class="nyc-check"><input type="checkbox" id="nyc-free-only"> No purchase needed (free entry at the planned time)</label><button type="button" id="nyc-need-clear" class="action-btn action-btn-ghost" hidden>Clear filters</button></div>
+      <p class="nyc-meta" id="nyc-need-status" role="status"></p>
+      <p class="nyc-meta">Free entry means getting in without paying. Events, food, rentals and holding a table can still cost money or need permission.</p>
+      <div class="nyc-when"><label>Planned for (New York time)<input type="datetime-local" id="nyc-when"></label><button type="button" id="nyc-when-now" class="action-btn action-btn-ghost">Now</button></div>
+      <p class="nyc-meta" id="nyc-hours-status" role="status">Hours come from each venue's published schedule. Check with the venue before you travel.</p>
+      <div class="nyc-actions nyc-view-controls" role="group" aria-label="Results view"><button type="button" id="nyc-view-list" class="action-btn action-btn-ghost" aria-pressed="true">List</button><button type="button" id="nyc-view-map" class="action-btn action-btn-ghost" aria-pressed="false">Map</button></div>
+      <div id="nyc-mapview" hidden>
+        <div class="nyc-actions"><button type="button" id="nyc-show-line" class="action-btn action-btn-ghost">Show entire 2 line</button><button type="button" id="nyc-zoom-in" class="action-btn action-btn-ghost" aria-label="Zoom in">+</button><button type="button" id="nyc-zoom-out" class="action-btn action-btn-ghost" aria-label="Zoom out">−</button></div>
+        <div id="nyc-canvas" class="nyc-canvas" data-gesture-owner tabindex="0" role="application" aria-label="Map of the selected station and nearby places. Drag or use arrow keys to pan, plus and minus to zoom."><div id="nyc-layer" class="nyc-layer"></div>
+          <p class="nyc-attrib"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p></div>
+        <p class="nyc-meta">Squares are <span data-line-id>2</span> train stations; numbered circles are places in the list below. Pick a station square to go to its neighborhood.<span id="nyc-other-lines" hidden> Gray squares are stations on other lines; picking one switches to its line.</span></p>
+        <p id="nyc-map-status" role="status"></p>
+        <div id="nyc-pin-detail" class="nyc-pin-detail" hidden></div>
+      </div>
+      <h4>Guide picks</h4><p id="nyc-context" role="status"></p><ul class="nyc-results" id="nyc-guide"></ul>
+      <h4>Live nearby search</h4><p class="nyc-meta">Searches OpenStreetMap within 1 km through Maps Mail.ru. Sends the station coordinates and category, not your location or notes. Check hours, seating and laptop rules with the venue.</p>
+      <div class="nyc-actions"><button id="nyc-search" type="button" class="action-btn" disabled>Search nearby</button><a id="nyc-fallback" target="_blank" rel="noreferrer" hidden>Search in Maps</a></div>
+      <p role="status" id="nyc-live-status"></p><ul class="nyc-results" id="nyc-live"></ul>
+    </section>
+    <section class="card nyc-day" aria-labelledby="nyc-day-title"><h3 class="card-title" id="nyc-day-title">Your day</h3>
+      <p class="nyc-meta">One draft, saved in this browser only. Notes and visit history are not part of it. Times are New York time; travel time is your own allowance, never an estimate.</p>
+      <div class="nyc-when"><label>Day<input type="date" id="nyc-day-date"></label>
+        <label>Train direction<select id="nyc-day-dir"><option value="flatbush">Toward Flatbush Av–Brooklyn College</option><option value="wakefield">Toward Wakefield–241 St</option></select></label>
+        <button type="button" id="nyc-day-arrange" class="action-btn action-btn-ghost">Arrange by train direction</button>
+        <button type="button" id="nyc-day-clear" class="action-btn action-btn-ghost">Clear day</button></div>
+      <div class="nyc-service" aria-labelledby="nyc-service-title"><h4 id="nyc-service-title">Before you leave</h4>
+        <div class="nyc-actions"><button type="button" id="nyc-service-check" class="action-btn">Check 2 service</button><a href="https://www.mta.info/alerts" target="_blank" rel="noreferrer">Official MTA service alerts</a></div>
+        <p id="nyc-service-status" role="status"></p><ul class="nyc-results" id="nyc-service-list"></ul>
+        <p class="nyc-meta">Checked only when you tap. Alerts come from the MTA feed, retrieved by this dashboard's server, and may not be real time, accurate or complete. Confirm on the official page.</p>
+      </div>
+      <p id="nyc-day-status" role="status"></p>
+      <ol class="nyc-results nyc-day-list" id="nyc-day-list"></ol>
+      <p class="nyc-meta">Google Maps may suggest other transit routes; a transit link is not a promise of a <span data-line-id>2</span> train ride.</p>
+      <h4 id="nyc-saved-title">Saved for later</h4>
+      <p class="nyc-meta">Private to this browser and kept apart from your day and visits. Removing a saved place does not remove it from your day.</p>
+      <p id="nyc-saved-status" role="status"></p><ul class="nyc-results" id="nyc-saved-list" aria-labelledby="nyc-saved-title"></ul>
+    </section>
+  </div>
+</div>

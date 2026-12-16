@@ -1,0 +1,41 @@
+/* =========================================================================
+   MODULE 01 // DESIGN TOKENS & ADDITIVE OPTICAL SUBSTRATE
+   - On Transparent OLEDs (T-OLED), #000000 pixels power off to clear glass.
+   - On web viewports, --fui-bg-void (#04070d) provides a deep optical substrate
+     so additive light strokes and selective HDR bloom read cleanly.
+   ========================================================================= */
+:root {
+  --fui-bg-void: #04070d;
+  --fui-cyan: #5ce1e6;
+  --fui-cyan-bright: #9efaff;
+  --fui-cyan-dim: rgba(92, 225, 230, 0.24);
+  --fui-amber: #ffaa2b;
+  --fui-amber-bright: #ffd48a;
+  --fui-amber-dim: rgba(255, 170, 43, 0.28);
+  --fui-emerald: #38f2af;
+  --fui-crimson: #ff3b5c;
+  --fui-text-primary: rgba(235, 248, 255, 0.94);
+  --fui-text-muted: rgba(155, 195, 215, 0.65);
+  --fui-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --fui-font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --stage-tilt-x: 0deg;
+  --stage-tilt-y: 0deg;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--fui-bg-void);
+  color: var(--fui-text-primary);
+  font-family: var(--fui-font-mono);
+}

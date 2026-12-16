@@ -1,0 +1,4 @@
+bin.name = "brain"
+args = ["--root", "rust/fixtures/ws", "remember", "--title", "", "--summary", "s", "--body", "b"]
+status.code = 2
+fs.sandbox = true

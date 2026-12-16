@@ -1,4 +1,4 @@
-/* Calendar reads and local schedules. Publishing belongs to the server worker. */
+/* Google reads and explicit edits; local schedule publishing remains create-only. */
 (() => {
   const $ = (id) => document.getElementById(id);
   const card = $("calendarCard");
@@ -8,6 +8,89 @@
   let reviewed = null;
   let busy = false;
   const configForm = $("calendarConfigForm");
+  const editor = $("calendarEditor");
+  const editForm = $("calendarEditForm");
+  let editing = null;
+  let editOrigin = null;
+  let saving = false;
+  function editButton(item) {
+    const button = node("button", "Edit", "action-btn action-btn-ghost calendar-edit-button");
+    button.type = "button";
+    button.disabled = !item.editable || item.stale || !item.etag;
+    button.setAttribute("aria-label", `Edit ${item.title || "Untitled"} in Google`);
+    button.title = button.disabled ? "Read-only or stale. Sync to reload available edits." : "Edit in Google";
+    button.addEventListener("click", () => openEditor(item, button));
+    return button;
+  }
+  function openEditor(item, origin) {
+    if (!item.editable || item.stale || !item.etag || saving) return;
+    editing = {...item}; editOrigin = origin;
+    const task = item.kind === "task";
+    const timezone = snapshot?.agenda?.timezone || snapshot?.config?.timezone || zone;
+    $("calendarEditorTitle").textContent = task ? "Edit Google Task" : "Edit Google event";
+    $("calendarEditTarget").textContent = `Save changes to “${item.title || "Untitled"}” in ${item.source || (task ? "the selected Google Tasks list" : "Google Calendar")}.`;
+    editForm.elements.title.value = item.title || "";
+    editForm.querySelectorAll("[data-edit-task]").forEach(el => { el.hidden = !task; });
+    editForm.querySelectorAll("[data-edit-event]").forEach(el => { el.hidden = task; });
+    editForm.elements.date.value = item.date || "";
+    editForm.elements.status.value = item.status || "needsAction";
+    for (const name of ["start", "end"]) {
+      const input = editForm.elements[name];
+      input.disabled = task; input.required = !task;
+      input.type = item.all_day ? "date" : "datetime-local";
+      if (task) input.value = "";
+      else if (item.all_day) input.value = (item[name] || (name === "start" ? item.date : "") || "").slice(0, 10);
+      else {
+        const date = new Date(item[name]);
+        const parts = new Intl.DateTimeFormat("en-CA", {timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"}).formatToParts(date);
+        const part = type => parts.find(p => p.type === type)?.value;
+        input.value = `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
+      }
+    }
+    editing.before = Object.fromEntries(["title", "date", "status", "start", "end"].map(name => [name, editForm.elements[name].value]));
+    $("calendarEditTimeNote").textContent = task ? "An empty date keeps this task undated. Completion changes only after Save." : item.all_day ? "All-day dates. End is exclusive: use the following date for a one-day event." : `Times use ${timezone}. No invitations will be sent.`;
+    $("calendarEditStatus").textContent = "";
+    $("calendarEditSave").disabled = false;
+    editor.showModal();
+    editForm.elements.title.focus();
+  }
+  editor.addEventListener("cancel", event => { if (saving) event.preventDefault(); });
+  editor.addEventListener("close", () => { editing = null; (editOrigin?.isConnected ? editOrigin : $("calendarRefresh")).focus(); });
+  $("calendarEditCancel").addEventListener("click", () => { if (!saving) editor.close(); });
+  editForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!editing || saving || !editForm.reportValidity()) return;
+    const item = editing;
+    const payload = {kind: item.kind, id: item.id, calendar: item.calendar, etag: item.etag};
+    const value = (name) => editForm.elements[name].value;
+    const title = value("title").trim();
+    if (!title) { $("calendarEditStatus").textContent = "Enter a title."; return; }
+    if (title !== item.before.title.trim()) payload.title = title;
+    if (item.kind === "task") {
+      for (const name of ["date", "status"]) if (value(name) !== item.before[name]) payload[name] = value(name);
+    } else if (["start", "end"].some(name => value(name) !== item.before[name])) {
+      Object.assign(payload, {start: value("start"), end: value("end")});
+    }
+    if (Object.keys(payload).length === 4) { $("calendarEditStatus").textContent = "No changes to save."; return; }
+    saving = true; $("calendarEditSave").disabled = true; $("calendarEditCancel").disabled = true;
+    $("calendarEditStatus").textContent = "Saving to Google…";
+    try {
+      await request("/edit", payload);
+      editor.close();
+      await refresh();
+      $("calendarRefresh").focus();
+    } catch (error) {
+      $("calendarEditStatus").textContent = `${error.message} Your inputs are preserved. Close and Sync before retrying a conflict.`;
+    } finally { saving = false; $("calendarEditSave").disabled = false; $("calendarEditCancel").disabled = false; }
+  });
+  function renderTasks(data) {
+    const tasks = data.google_tasks || {state: "unavailable", items: []};
+    const messages = {ready: "Tasks from the selected Google list.", empty: "No tasks in the selected Google list.", stale: "Google Tasks unavailable. Last synced tasks are read-only. Retry sync.", disconnected: "Google Tasks disconnected. Open Connection settings to reconnect on the Mac.", unavailable: "Google Tasks unavailable. Check the selected list in Connection settings, then Retry sync."};
+    $("googleTasksStatus").textContent = `${messages[tasks.state] || messages.unavailable}${tasks.updated ? ` Last synced: ${tasks.updated}.` : ""}`;
+    $("googleTasksConnect").hidden = ["ready", "empty"].includes(tasks.state);
+    const list = $("googleTasksList"); list.replaceChildren();
+    for (const task of tasks.items || []) addItem(list, {...task, kind: "task", editable: task.editable && ["ready", "empty"].includes(tasks.state)}, `${task.date || "Undated"} · ${task.status === "completed" ? "Completed" : "Open"}${task.stale || tasks.state === "stale" ? " · Stale" : ""}`);
+  }
   function node(tag, text, cls) {
     const el = document.createElement(tag);
     if (text !== undefined) el.textContent = text;
@@ -39,7 +122,7 @@
     if (schedule.start) return `${schedule.start} – ${schedule.end} · ${schedule.timezone} · Event`;
     return "Needs date · local only";
   }
-  function addItem(list, item, detail) {
+  function addItem(list, item, detail, allowEdit = true) {
     const li = node("li");
     const body = node("div");
     body.append(node("strong", item.title || "Untitled event"), node("p", detail, "calendar-note"));
@@ -50,6 +133,7 @@
       a.href = link; a.target = "_blank"; a.rel = "noopener noreferrer";
       li.append(a);
     }
+    if (allowEdit && ["task", "event"].includes(item.kind)) li.append(editButton(item));
     list.append(li);
   }
   function options(container, choices, selected, name) {
@@ -83,21 +167,45 @@
     $("calendarUpdated").textContent = `${data.enabled ? "Automation enabled" : data.status === "disabled" ? "Automation off" : "Automation paused"} · ${agenda.updated ? `Last successful refresh: ${agenda.updated}` : "No successful refresh yet"}. ${data.pause_note || "A request already in progress may finish."}`;
     const failures = Object.values(agenda.errors || {});
     const status = agenda.state;
-    say(["ready", "empty"].includes(status) ? ((agenda.items || []).length ? "Upcoming events and tracked Google Tasks" : "No upcoming events") : status === "partial" ? "Some sources unavailable — successful results remain visible; stale rows are labeled." : status === "stale" ? "Unavailable — showing stale results from the last successful refresh. Refresh to retry." : "Calendar unavailable or not connected. Open Settings, connect on the Mac, then Refresh.");
+    say(["ready", "empty"].includes(status) ? ((agenda.items || []).length ? "Upcoming events and dated Google Tasks" : "No upcoming items") : status === "partial" ? "Some sources unavailable — successful results remain visible; stale rows are labeled." : status === "stale" ? "Unavailable — showing stale results from the last successful sync." : "Calendar unavailable or not connected. Open Settings, connect on the Mac, then Sync.");
     if (failures.length) say(`${$("calendarStatus").textContent} ${failures.join(" · ")}`);
     if (agenda.truncated) say(`${$("calendarStatus").textContent} Results truncated; open Google for the full agenda.`);
     const list = $("calendarAgenda"); list.replaceChildren();
     for (const item of agenda.items || []) {
-      let when = item.date || "";
+      let when = item.date || (item.all_day ? (item.start || "").slice(0, 10) : "");
       if (item.start && !item.all_day) {
         const start = new Date(item.start);
         when = Number.isNaN(start.getTime()) ? item.start : new Intl.DateTimeFormat(undefined, {timeZone: agenda.timezone || config.timezone || zone, dateStyle: "medium", timeStyle: "short"}).format(start);
       }
-      addItem(list, item, `${when}${item.all_day ? " · All day" : ""} · ${item.kind === "task" ? "Task" : "Event"} · ${item.calendar || item.source || "Google"}${item.stale ? " · Stale" : ""}`);
+      addItem(list, item, `${when}${item.all_day ? " · All day" : ""} · ${item.kind === "task" ? "Task" : "Event"} · ${item.source || "Google"}${item.stale ? " · Stale" : ""}`);
     }
     const outcomes = $("calendarOutcomeList"); outcomes.replaceChildren();
-    for (const item of data.outcomes || []) addItem(outcomes, item, `${["published", "already_published"].includes(item.status) ? "Added to Google" : "Needs review"} · ${item.kind || ""} · ${item.source || ""} · ${item.status}`);
+    for (const item of data.outcomes || []) addItem(outcomes, item, `${["published", "already_published"].includes(item.status) ? "Added to Google" : "Needs review"} · ${item.kind || ""} · ${item.source || ""} · ${item.status}`, false);
     $("calendarOutcomes").hidden = !(data.outcomes || []).length;
+    // Needs review: old (in Google) and new (in the source) schedules side by side; one click settles one item.
+    const review = $("calendarReviewList"); review.replaceChildren();
+    for (const item of data.needs_review || []) {
+      addItem(review, item, `In Google: ${item.old_schedule ? scheduleText(item.old_schedule) : "not published"} · Source now: ${scheduleText(item.new_schedule || {})} · ${item.source}`, false);
+      const li = review.lastElementChild;
+      const actions = node("div", "", "calendar-actions");
+      for (const [choice, label] of [["keep", "Keep Google as is"], ["publish", "Publish new schedule"]]) {
+        if (choice === "keep" && !item.published) continue;
+        const button = node("button", label, `action-btn${choice === "keep" ? " action-btn-ghost" : ""}`);
+        button.type = "button";
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            render(await request("/review", {key: item.key, choice}));
+            say(choice === "keep" ? `Kept the Google item for ${item.title}.` : `${item.title}: the new schedule will be added as a new Google item on the next sync. The old one stays.`);
+          } catch (error) { say(error.message); button.disabled = false; }
+        });
+        actions.append(button);
+      }
+      li.append(actions);
+    }
+    $("calendarReview").hidden = !(data.needs_review || []).length;
+    renderTasks(data);
+    document.dispatchEvent(new CustomEvent("calendar:agenda", {detail: data}));
     if (updateSettings) {
       options($("calendarReadChoices"), data.choices?.calendars || [], config.calendars || [], "calendars");
       options($("calendarSourceChoices"), data.sources || [], config.sources || [], "sources");
@@ -115,12 +223,18 @@
   }
   async function refresh() {
     if (busy) return;
-    busy = true; $("calendarRefresh").disabled = true; say("Loading events…");
+    busy = true; $("calendarRefresh").disabled = true; $("googleTasksRetry").disabled = true; say("Syncing Google Calendar and Tasks…");
     try { render(await request("/refresh", {}), true); }
-    catch (error) { say(`Unavailable — ${error.message} Last displayed data is stale.`); }
-    finally { busy = false; $("calendarRefresh").disabled = false; }
+    catch {
+      if (snapshot) render({...snapshot, agenda: {...snapshot.agenda, state: "stale", items: (snapshot.agenda?.items || []).map(item => ({...item, stale: true, editable: false}))}, google_tasks: {...snapshot.google_tasks, state: "stale", items: (snapshot.google_tasks?.items || []).map(item => ({...item, stale: true, editable: false}))}});
+      else { $("googleTasksStatus").textContent = "Google Tasks unavailable. Retry sync or open Connection settings to reconnect on the Mac."; $("googleTasksConnect").hidden = false; }
+      say(snapshot ? "Calendar sync failed. Showing the last synced data as read-only. Select Sync to retry." : "Calendar sync failed. No calendar data is available. Select Sync to retry.");
+    }
+    finally { busy = false; $("calendarRefresh").disabled = false; $("googleTasksRetry").disabled = false; }
   }
   $("calendarRefresh").addEventListener("click", refresh);
+  $("googleTasksRetry").addEventListener("click", refresh);
+  $("googleTasksConnect").addEventListener("click", () => { $("calendarSettings").open = true; $("calendarSettings").querySelector("summary").focus(); });
   $("calendarPause").addEventListener("click", async () => {
     try {
       render(await request("/pause", {})); resetReview();
@@ -252,7 +366,7 @@
       button.dataset.calendarSchedule = JSON.stringify(step.schedule); wrap.append(node("span", step.task), button); main.append(wrap);
     }
   }
-  window.dashboardCalendar = {readSchedule, updateInterviews};
+  window.dashboardCalendar = {readSchedule, updateInterviews, editButton, get snapshot() { return snapshot; }};
   document.querySelectorAll("[data-calendar-fields]").forEach(el => fields(el));
   attachTaskButtons();
   async function load(settings) {
@@ -261,6 +375,6 @@
   }
   load(true).then(refresh);
   setInterval(() => {
-    if (!document.hidden && $("page-today").classList.contains("active") && !$("calendarSettings").open) refresh();
+    if (!document.hidden && $("page-today").classList.contains("active") && !$("calendarSettings").open && !editor.open && !card.contains(document.activeElement)) refresh();
   }, 60000);
 })();

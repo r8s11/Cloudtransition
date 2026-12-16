@@ -38,8 +38,8 @@ hub:
     specialized-chief-of-staff:
       name: Chief of Staff
       coordinator: null
-      memoryDir: workspace/agents/chief-of-staff/memory
-      outputDirs: workspace/agents/chief-of-staff/outputs
+      memoryDir: workspace/agents/specialized-chief-of-staff/memory
+      outputDirs: workspace/agents/specialized-chief-of-staff/outputs
       costClass: free
       installed: true
     forge:
@@ -89,5 +89,33 @@ hub:
       coordinator: specialized-chief-of-staff
       memoryDir: workspace/agents/organizational-psychologist/memory
       outputDirs: workspace/agents/organizational-psychologist/outputs
+      costClass: free
+      installed: false
+    gmail-reader:
+      name: Gmail Reader
+      coordinator: specialized-chief-of-staff
+      memoryDir: workspace/agents/gmail-reader/memory
+      outputDirs: workspace/agents/gmail-reader/outputs
+      costClass: free
+      installed: true
+    forge-review:
+      name: Forge Review
+      coordinator: specialized-chief-of-staff
+      memoryDir: workspace/agents/forge-review/memory
+      outputDirs: workspace/agents/forge-review/outputs
+      costClass: free
+      installed: false
+    gmail-application-review:
+      name: Gmail Application Review
+      coordinator: specialized-chief-of-staff
+      memoryDir: workspace/agents/gmail-application-review/memory
+      outputDirs: workspace/agents/gmail-application-review/outputs
+      costClass: free
+      installed: false
+    motion-director:
+      name: Motion Director
+      coordinator: specialized-chief-of-staff
+      memoryDir: workspace/agents/motion-director/memory
+      outputDirs: workspace/agents/motion-director/outputs
       costClass: free
       installed: false

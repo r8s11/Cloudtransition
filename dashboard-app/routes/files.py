@@ -15,6 +15,7 @@ from fastapi.responses import (
 from pydantic import BaseModel
 
 from core import config
+from core import cv_documents
 from core import workspace_content as wc
 from routes.common import templates
 
@@ -22,7 +23,9 @@ router = APIRouter()
 
 
 # ── Markdown File Discovery ───────────────────────────────────
-EXCLUDED_DIRS = {"node_modules", ".git", "venv", "__pycache__", "dashboard-app"}
+EXCLUDED_DIRS = {"node_modules", ".git", "venv", "__pycache__", ".trail", ".scratch", "dashboard-app"}
+# dashboard-app/docs is workspace content (the plans); the rest of dashboard-app is tooling and output.
+DOCS_PREFIX = "dashboard-app/docs/"
 
 
 def discover_md_files() -> list[dict]:
@@ -31,9 +34,11 @@ def discover_md_files() -> list[dict]:
     for md in sorted(config.WORKSPACE.rglob("*.md")):
         # Skip excluded directories and anything the privacy rules protect
         rel = md.relative_to(config.WORKSPACE)
-        if md.is_symlink() or any(part in EXCLUDED_DIRS for part in rel.parts) or wc.privacy_violation(
-            rel.as_posix()
-        ):
+        rel_str = rel.as_posix()
+        excluded = any(part in EXCLUDED_DIRS for part in rel.parts)
+        if excluded and rel_str.startswith(DOCS_PREFIX):
+            excluded = any(part in EXCLUDED_DIRS for part in rel.parts if part != "dashboard-app")
+        if md.is_symlink() or excluded or wc.privacy_violation(rel_str):
             continue
         files.append(
             {
@@ -160,6 +165,34 @@ def api_file(path: str = Query(...)):
     if target.suffix.lower() not in ALLOWED_EXTENSIONS:
         return JSONResponse({"error": "File type not allowed"}, status_code=403)
     return JSONResponse({"path": path, "content": target.read_text(errors="replace")})
+
+
+# ── Tailored CV pickup (core/cv_documents.py) ──────────────────
+CV_MEDIA = {
+    "html": "text/html; charset=utf-8",
+    "pdf": "application/pdf",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+}
+
+
+@router.get("/api/cv/document")
+def cv_document(job_id: str = Query(..., max_length=80), format: str = Query(...)):
+    """One tailored CV file by job id: HTML inline (preview), PDF and Word as downloads."""
+    if format not in CV_MEDIA:
+        return JSONResponse({"error": "Format must be html, pdf or docx"}, status_code=400)
+    try:
+        path = cv_documents.document(job_id, format)
+    except ValueError:
+        return JSONResponse({"error": "Not a job id"}, status_code=400)
+    if path is None:
+        return JSONResponse({"error": "File not found"}, status_code=404)
+    _, headers = wc.file_headers(path, download=format != "html")
+    headers.pop("Content-Disposition")
+    headers["Cache-Control"] = "private, no-store"
+    if format == "html":
+        headers["Content-Security-Policy"] = "sandbox; default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'"
+    filename = None if format == "html" else f"Roosevelt-Segura-{job_id}.{format}"
+    return FileResponse(path, media_type=CV_MEDIA[format], filename=filename, headers=headers)
 
 
 # ── Second brain (second-brain/brain.py, deterministic, no model) ──

@@ -1,5 +1,9 @@
 # Skills Inventory
 # Track your skills, proficiency levels, and evidence of expertise
+#
+# Levels come from the base CV (resume/master.md): "advanced" = repeated
+# hands-on bullets, "intermediate" = hands-on bullets, "beginner" = listed
+# competency without a hands-on bullet, "unassessed" = no evidence yet.
 
 technical_skills:
   - category: Programming Languages
@@ -20,6 +24,41 @@ technical_skills:
         evidence:
           -
 
+      - name: Bash
+        proficiency: beginner
+        evidence:
+          - "Base CV: listed under languages; no hands-on bullet yet"
+      - name: "API"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+      - name: "API authentication"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+      - name: "business applications"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+      - name: "REST APIs"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+      - name: "application support"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+      - name: "application security"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+
+
+
+
+
+
+
   - category: Tools & Frameworks
     skills:
       - name: Git
@@ -29,7 +68,74 @@ technical_skills:
         evidence:
           -
 
-  - category: Cloud & Infrastructure
+      - name: PowerShell
+        proficiency: unassessed
+        evidence:
+          - "Skill Gaps 2026-11-23: required in 1 posting; no recorded evidence yet"
+
+      - name: Slack
+        proficiency: beginner
+        evidence:
+          - "Base CV: listed under remote collaboration; no hands-on bullet yet"
+
+      - name: Zoom
+        proficiency: beginner
+        evidence:
+          - "Base CV: listed under remote collaboration; no hands-on bullet yet"
+
+      - name: Zoom Rooms
+        proficiency: unassessed
+        evidence:
+          - "Skill Gaps 2026-11-23: alternative in 1 posting; no recorded evidence yet"
+
+      - name: 1Password
+        proficiency: unassessed
+        evidence:
+          - "Skill Gaps 2026-11-23: alternative in 1 posting; no recorded evidence yet"
+
+  - category: Endpoint & Device Management
+    skills:
+      - name: Windows
+        proficiency: advanced
+        evidence:
+          - "Base CV: ~100-endpoint Autopilot refresh, 200+ workstation Windows 10 upgrade, imaging and lifecycle work"
+
+      - name: macOS
+        proficiency: intermediate
+        evidence:
+          - "Base CV: mixed Windows/macOS fleet support; Intune-enrolled Macs, ABM and configuration profiles"
+
+      - name: ChromeOS
+        proficiency: unassessed
+        evidence:
+          - "Skill Gaps 2026-11-23: alternative in 1 posting; no recorded evidence yet"
+
+      - name: Intune
+        proficiency: intermediate
+        evidence:
+          - "Base CV: Intune enrollment and MDM for Windows/macOS/iOS; ABM zero-touch provisioning"
+
+      - name: Jamf
+        proficiency: unassessed
+        evidence:
+          - "Skill Gaps 2026-11-23: preferred in 1 posting; no recorded evidence yet"
+
+      - name: Apple Business Manager
+        proficiency: intermediate
+        evidence:
+          - "Base CV: integrated ABM with Intune for zero-touch Mac and iOS provisioning (ADE)"
+      - name: "endpoint security"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+      - name: "MDM"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+
+
+
+  - category: Cloud & Identity
     skills:
       - name: AWS
         proficiency: intermediate
@@ -46,16 +152,104 @@ technical_skills:
           - AZ-900 Azure Fundamentals certified
           - Azure free account active; exploring Static Web Apps
 
-  - category: Data & Databases
-    skills:
-      - name: SQL
+      - name: Terraform
         proficiency: beginner
-        years_experience: 1
-        last_used: 2026-03
         evidence:
-          - Working through SQLBolt lessons
+          - "Base CV: in progress — Terraform and Infrastructure as Code"
 
-  - category: Current Role
+      - name: Entra ID
+        proficiency: intermediate
+        evidence:
+          - "Base CV: new-hire identities, group membership, Conditional Access; L1 Azure AD support"
+
+      - name: MFA
+        proficiency: unassessed
+        evidence:
+          - "Skill Gaps 2026-11-23: required in 2 postings; no recorded evidence yet"
+
+      - name: Okta
+        proficiency: beginner
+        evidence:
+          - "Base CV: listed under networking and security with SAML/SSO; no hands-on bullet yet"
+
+      - name: Google Workspace
+        proficiency: unassessed
+        evidence:
+          - "Skill Gaps 2026-11-23: required in 1 posting; no recorded evidence yet"
+
+      - name: Microsoft 365
+        proficiency: advanced
+        evidence:
+          - "Base CV: co-managed the M365 tenant for 100+ users — provisioning, licensing, security, compliance"
+
+      - name: OneDrive
+        proficiency: beginner
+        evidence:
+          - "Base CV: listed in the M365 skill group; no hands-on bullet yet"
+
+      - name: SharePoint
+        proficiency: beginner
+        evidence:
+          - "Base CV: listed in the M365 skill group; no hands-on bullet yet"
+
+      - name: Citrix
+        proficiency: unassessed
+        evidence:
+          - "Skill Gaps 2026-11-23: alternative in 1 posting; no recorded evidence yet"
+
+  - category: Networking & Infrastructure
+    skills:
+      - name: Active Directory
+        proficiency: intermediate
+        evidence:
+          - "Base CV: L1 Active Directory support; accounts and group membership work"
+
+      - name: Group Policy
+        proficiency: beginner
+        evidence:
+          - "Base CV: listed under infrastructure; no hands-on bullet yet"
+
+      - name: DNS
+        proficiency: beginner
+        evidence:
+          - "Base CV: listed under infrastructure; no hands-on bullet yet"
+
+      - name: DHCP
+        proficiency: beginner
+        evidence:
+          - "Base CV: listed under infrastructure; no hands-on bullet yet"
+
+      - name: TCP/IP
+        proficiency: beginner
+        evidence:
+          - "Base CV: listed under networking; no hands-on bullet yet"
+
+      - name: VLANs
+        proficiency: unassessed
+        evidence:
+          - "Skill Gaps 2026-11-23: required in 2 postings; no recorded evidence yet"
+
+      - name: Windows Server
+        proficiency: beginner
+        evidence:
+          - "Base CV: listed under infrastructure; SQL Server administration is the documented server work"
+      - name: "networking concepts"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+      - name: "desktop operating systems"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+      - name: "network infrastructure"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+
+
+
+
+  - category: IT Service Management
     skills:
       - name: IT Support Engineering
         proficiency: intermediate
@@ -65,6 +259,50 @@ technical_skills:
           - Troubleshooting hardware, software, and network issues
           - Managing user accounts, permissions, and system configurations
           - Supporting cloud-based and on-premises infrastructure
+
+      - name: ITIL
+        proficiency: intermediate
+        evidence:
+          - "Base CV: built Jira Service Management workflows, SLAs and escalation paths on ITIL-aligned incident/problem/change practice"
+      - name: "customer service"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-23: added from Skills · Demand across postings; not on the base CV yet"
+      - name: "access management"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+      - name: "analytical skills"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+      - name: "documentation"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+      - name: "group management"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+      - name: "ITSM tools"
+        proficiency: beginner
+        evidence:
+          - "Self-assessed 2026-11-24: added from Skills · Demand across postings; not on the base CV yet"
+
+
+
+
+
+
+
+  - category: Data & Databases
+    skills:
+      - name: SQL
+        proficiency: beginner
+        years_experience: 1
+        last_used: 2026-03
+        evidence:
+          - Working through SQLBolt lessons
 
 soft_skills:
   - name: Troubleshooting & Problem Solving
@@ -98,90 +336,231 @@ certifications:
   - name: Security+ CE
     issuer: CompTIA
     date_obtained: 2016
-    expires: 2019  # EXPIRED — consider renewing or pivoting to AZ-500
+    expires: 2019  # EXPIRED — consider renewing or pivoting to SC-500 (AZ-500 retired 2026-08-31)
     credential_id:
 
 skills_to_develop:
+  # Dated plan built from Skills → Demand across postings (13 saved postings,
+  # 2026-11-23). Re-dated 2026-11-27 around the cert path in goals/career-goals.yml:
+  # Feb–Jul 2027 Mon/Wed = plans/skill-gaps-learning-plan.md, Fri + Sat = AZ-104.
+  - skill: PowerShell
+    priority: high
+    reason: "Required in 1 posting; the automation layer under the Windows, AD and Intune work you already do"
+    target_proficiency: beginner
+    target_date: 2026-12-31
+    resources:
+      - "PowerShell in a Month of Lunches (Don Jones)"
+      - Microsoft Learn: Automate administration with PowerShell
+
+  - skill: macOS
+    priority: medium
+    reason: "Required in 3 postings; you already support a mixed Windows/macOS fleet — deepen it to zero-touch"
+    target_proficiency: advanced
+    target_date: 2027-01-31
+    resources:
+      - Apple Platform Deployment guide
+      - Jamf 100 course
+
+  - skill: Entra ID
+    priority: high
+    reason: "Required in 4 postings; intermediate from account and Conditional Access work — target advanced for hybrid identity roles"
+    target_proficiency: advanced
+    target_date: 2027-06-30
+    resources:
+      - Microsoft Learn SC-300 path
+      - AZ-104 identity and governance labs (Apr–Jun 2027)
+
+  - skill: Intune
+    priority: high
+    reason: "Required in 3 postings; enrollment and MDM are in place — add compliance, Autopilot and app protection depth"
+    target_proficiency: advanced
+    target_date: 2027-08-31  # Mon/Wed slots after the skill-gaps plan ends Jun 14
+    resources:
+      - Microsoft Learn MD-102 path
+      - Microsoft Learn: Microsoft Intune fundamentals
+
+  - skill: Active Directory
+    priority: medium
+    reason: "Required in 2 postings; pair with Group Policy for the hybrid identity and systems roles you are targeting"
+    target_proficiency: intermediate
+    target_date: 2027-10-29  # Mon/Wed slots after Intune
+    resources:
+      - Microsoft Learn: Active Directory Domain Services
+      - "Group Policy: Fundamentals, Security, and the Managed Desktop"
+
   - skill: Docker & Containerization
     priority: high
     reason: Required for DevOps/Cloud roles; biggest current gap
     target_proficiency: intermediate
-    target_date: 2026-05
+    target_date: 2027-03-31
     resources:
       - Docker official docs
       - "Docker Deep Dive by Nigel Poulton"
+      - "AZ-104 compute labs: Dockerize dashboard-app → ACR → Container Apps (goal ST-02)"
 
   - skill: CI/CD (GitHub Actions)
     priority: high
     reason: Standard requirement for DevOps roles; needed for portfolio projects
     target_proficiency: intermediate
-    target_date: 2026-05
+    target_date: 2027-09-30
     resources:
       - GitHub Actions documentation
-      - Hands-on with Task Manager project
+      - "Hands-on: dashboard-app pipeline — pytest, build image, deploy (goal ST-02, AZ-401 prep)"
 
   - skill: Terraform / Infrastructure as Code
     priority: medium
-    reason: Key differentiator for DevOps roles
+    reason: Key differentiator for DevOps roles; Bicep comes first through AZ-104 and AZ-401
     target_proficiency: beginner
-    target_date: 2026-09
+    target_date: 2027-12-31
     resources:
+      - Bicep in the AZ-104 labs (Feb–Jul 2027)
       - HashiCorp Learn
       - "Terraform Up & Running"
 
-  - skill: Azure (AZ-204 Developer Associate)
-    priority: medium
-    reason: Certification path toward AZ-400; deepens cloud expertise
+  - skill: Azure Administrator (AZ-104)
+    priority: high
+    reason: "Prerequisite for AZ-401 Agentic DevOps Engineer Expert (AZ-204 retired 2026-07-31)"
     target_proficiency: intermediate
-    target_date: 2026-09
+    target_date: 2027-07-31
     resources:
-      - Microsoft Learn AZ-204 path
+      - plans/az104-study-plan.md
+      - Microsoft Learn AZ-104 path + free practice assessment
+
+  - skill: Agentic DevOps (AZ-401)
+    priority: high
+    reason: "Replaces AZ-400 (retires 2027-02-01); the DevOps Expert cert on the path to LT-01"
+    target_proficiency: intermediate
+    target_date: 2027-12-31
+    resources:
+      - Microsoft Learn plan "Optimize DevOps with AI agents on Azure"
+      - AZ-401 study guide (Azure DevOps + GitHub, GitHub Copilot, YAML/KQL/Bicep)
 
   - skill: Linux Administration
     priority: medium
     reason: Foundation for infrastructure and DevOps roles
     target_proficiency: intermediate
-    target_date: 2026-06
+    target_date: 2027-07-31
     resources:
+      - AZ-104 Linux VM labs (SSH, systemd, nginx, cloud-init)
       - Linux Academy / A Cloud Guru
 
   - skill: Kubernetes / AKS
     priority: high
     reason: Required for DevOps roles paying $199K+; natural next step after Docker
     target_proficiency: intermediate
-    target_date: 2026-12
+    target_date: 2028-06-30
     resources:
       - Kubernetes official docs
       - "Kubernetes Up & Running"
       - Microsoft Learn AKS modules
 
-  - skill: Azure Security (AZ-500)
+  - skill: Cloud and AI Security (SC-500)
     priority: high
-    reason: Cybersecurity + Cloud is highest-paying combo in NYC ($215K+); leverages expired Security+ knowledge
+    reason: Cybersecurity + Cloud is highest-paying combo in NYC ($215K+); leverages expired Security+ knowledge. SC-500 replaced AZ-500 (retired 2026-08-31)
     target_proficiency: intermediate
-    target_date: 2027-03
+    target_date: 2028-06-30
     resources:
-      - Microsoft Learn AZ-500 path
-      - John Savill AZ-500 Study Cram (YouTube)
+      - Microsoft Learn SC-500 path
 
-  - skill: AI/ML Foundations (AI-102 Azure AI Engineer)
+  - skill: AI Foundations (AI-901 → AI-103 Azure AI Apps and Agents Developer)
     priority: medium
-    reason: 1 in 5 NYC tech postings require AI skills; fits Azure certification path
+    reason: 1 in 5 NYC tech postings require AI skills; fits Azure certification path. AI-901 and AI-103 replaced AI-900 and AI-102 (retired 2026-06-30)
     target_proficiency: beginner
-    target_date: 2027-06
+    target_date: 2028-12-31
     resources:
-      - Microsoft Learn AI-102 path
-      - Microsoft Learn AI Fundamentals (AI-900) as stepping stone
+      - Microsoft Learn AI-901 path as stepping stone
+      - Microsoft Learn AI-103 path
 
   - skill: SQL (intermediate)
     priority: high
     reason: Near-universal requirement across cloud, DevOps, and data roles
     target_proficiency: intermediate
-    target_date: 2026-06
+    target_date: 2027-06-02
     resources:
-      - SQLBolt (complete all lessons)
-      - "Mode Analytics SQL Tutorial"
-      - Build a database-backed project with PostgreSQL
+      - "O'Reilly: Learn SQL in a Month of Lunches (Iannucci, 2025)"
+      - "O'Reilly: Learning SQL, 3rd ed. (Beaulieu) as reference"
+      - "Proof: 10 saved queries over job-search data (plans/skill-gaps-learning-plan.md blocks 11-12)"
+  - skill: "Windows Autopilot pre-provisioning"
+    priority: low
+    reason: "User-added 2026-11-24; deepens the Intune plan item — White Glove / technician-led pre-provisioning before user enrollment"
+    target_proficiency: beginner
+
+  - skill: "Intune device-context application deployment"
+    priority: low
+    reason: "User-added 2026-11-24; deepens the Intune plan item — deploying apps to devices without a signed-in user"
+    target_proficiency: beginner
+
+  - skill: "Windows Enrollment Status Page (ESP)"
+    priority: low
+    reason: "User-added 2026-11-24; deepens the Intune/Autopilot plan items — Enrollment Status Page configuration and troubleshooting"
+    target_proficiency: beginner
+
+  - skill: "Microsoft Entra Temporary Access Pass"
+    priority: low
+    reason: "User-added 2026-11-24; deepens the Entra ID plan item — Temporary Access Pass for bootstrap and recovery, where appropriate"
+    target_proficiency: beginner
+
+  - skill: "Credential management and secure provisioning"
+    priority: low
+    reason: "User-added 2026-11-24; credential handling and secure provisioning across endpoint and identity work"
+    target_proficiency: beginner
+
+  - skill: "Least-privilege access and security exception procedures"
+    priority: low
+    reason: "User-added 2026-11-24; least-privilege access design and security exception procedures for identity/endpoint roles"
+    target_proficiency: beginner
+  - skill: "Google Workspace"
+    priority: high
+    reason: "In demand: required in 3 posting(s), preferred in 0. Added from Skills → Demand across postings to build a learning plan."
+    target_proficiency: beginner
+    target_date: 2027-02-17
+    resources:
+      - "O'Reilly: Google Workspace Administration Bootcamp 2026 (Nednur, Packt)"
+      - Google Workspace free trial tenant for hands-on admin console practice
+      - "Proof: admin runbook, user lifecycle + groups + SSO (plans/skill-gaps-learning-plan.md blocks 1-2)"
+  - skill: "provisioning"
+    priority: medium
+    reason: "In demand: required in 1 posting(s), preferred in 0. Added from Skills → Demand across postings to build a learning plan."
+    target_proficiency: beginner
+
+  - skill: "API"
+    priority: high
+    reason: "Skills → Demand 2026-11-24: API required in 2, preferred in 1; REST APIs, HTTP, JSON, webhooks, OAuth each in 1 more"
+    target_proficiency: beginner
+    target_date: 2027-03-10
+    resources:
+      - "O'Reilly: Fundamentals of APIs (Amundsen, 2024)"
+      - "O'Reilly: API Testing and Development with Postman, 2nd ed. (Westerveld, 2024)"
+      - "Proof: Postman collection + PowerShell webhook receiver (plans/skill-gaps-learning-plan.md blocks 3-4)"
+
+  - skill: "networking"
+    priority: high
+    reason: "Skills → Demand 2026-11-24: networking required in 2; switching, wireless, multi-site, firewalls, network fundamentals each in 1 more"
+    target_proficiency: intermediate
+    target_date: 2027-04-21
+    resources:
+      - "O'Reilly: CompTIA Network+ (N10-009) Crash Course (Wallace, 2024)"
+      - "O'Reilly: CompTIA Network+ Practice Tests, 3rd ed. (Zacker, 2024)"
+      - "Proof: network triage script + home-lab diagram (plans/skill-gaps-learning-plan.md blocks 5-8)"
+
+  - skill: "security operations (EDR, SIEM, incident response)"
+    priority: medium
+    reason: "Skills → Demand 2026-11-24: EDR, SIEM, incident response, vulnerability management, security monitoring, logs each required in 1"
+    target_proficiency: beginner
+    target_date: 2027-05-12
+    resources:
+      - "O'Reilly: CompTIA Security+ SY0-701 (Greene), Security Operations domain only"
+      - "O'Reilly: Detection and Response with XDR (Pearson, 2024)"
+      - "Proof: event-log script + one-page incident write-up (plans/skill-gaps-learning-plan.md blocks 9-10)"
+
+  - skill: "ITIL / ITSM"
+    priority: low
+    reason: "Skills → Demand 2026-11-24: ticketing systems, ITSM tools, SLA-driven support, software incident management each required in 1"
+    target_proficiency: beginner
+    target_date: 2027-06-14
+    resources:
+      - "O'Reilly: ITIL 4 Foundation Certification Exam Prep Course (Parri, 2025)"
+
 
 notes: |
   This inventory should be updated quarterly or when:

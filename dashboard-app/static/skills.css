@@ -1,5 +1,14 @@
 /* Skills and Certifications tab (templates/pages/skills.html), moved from style.css. */
 
+.skill-gap-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
 .skill-gap-surface {
 	margin-bottom: 24px;
 }
@@ -19,6 +28,283 @@
 .skill-gap-note {
 	color: var(--text-muted);
 	font-size: 13px;
+}
+
+/* State pill: hue and a matching ground repeat what the word says (DESIGN: Colour Is State).
+   ok = covered/done, act = needs your action, plan = already planned, bad = failed. */
+.skill-gap-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 0 7px;
+	border-radius: 999px;
+	font-size: 12px;
+	line-height: 1.6;
+	white-space: nowrap;
+	color: var(--text-muted);
+	background: color-mix(in srgb, var(--ink-muted) 10%, transparent);
+}
+
+.skill-gap-state::before {
+	content: "";
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+.skill-gap-state[data-state="ok"] { color: var(--green); background: var(--green-light); }
+.skill-gap-state[data-state="act"] { color: var(--yellow); background: var(--yellow-light); }
+.skill-gap-state[data-state="plan"] { color: var(--blue); background: var(--blue-light); }
+.skill-gap-state[data-state="bad"] { color: var(--red); background: var(--red-light); }
+
+/* Proficiency is a magnitude, not a verdict: the one-hue blue ladder, never red or green. */
+.skill-gap-level { font-weight: 500; color: var(--level-2); }
+.skill-gap-level[data-level="beginner"] { color: var(--level-1); }
+.skill-gap-level[data-level="advanced"] { color: var(--level-3); }
+.skill-gap-level[data-level="expert"] { color: var(--level-4); }
+.skill-gap-level[data-level="unassessed"] { font-weight: 400; color: var(--text-muted); }
+
+/* "I have this" confirm toggle: a priority mark. Confirmed = green "Have it", pushed down. */
+.skill-gap-confirm {
+	display: inline-flex;
+	align-items: center;
+	min-height: 24px;
+	padding: 0 9px;
+	margin-left: 6px;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	background: transparent;
+	color: var(--text-mid);
+	font-family: var(--sans);
+	font-size: 12px;
+	cursor: pointer;
+	vertical-align: middle;
+	transition:
+		transform 140ms var(--ease-out),
+		background 140ms var(--ease),
+		color 140ms var(--ease),
+		border-color 140ms var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+	.skill-gap-confirm:hover {
+		border-color: var(--ember-deep);
+		color: var(--ink-strong);
+	}
+}
+.skill-gap-confirm:active {
+	transform: scale(0.97);
+}
+.skill-gap-confirm:focus-visible {
+	outline: 2px solid var(--gold);
+	outline-offset: 2px;
+}
+.skill-gap-confirm.is-confirmed {
+	border-color: color-mix(in srgb, var(--green) 40%, transparent);
+	background: var(--green-light);
+	color: var(--green);
+}
+.skill-gap-confirm:disabled {
+	opacity: 0.6;
+	cursor: progress;
+}
+/* Confirmed rows are deprioritized: a touch dimmer so the gaps lead the eye. */
+.skill-gap-list > li:has(.skill-gap-confirm.is-confirmed) {
+	opacity: 0.72;
+}
+
+/* Learning-plan selection checkbox, inline before the skill name. */
+.skill-gap-pick {
+	display: inline-flex;
+	align-items: center;
+	margin-right: 8px;
+	vertical-align: middle;
+}
+.skill-gap-pick input {
+	width: 16px;
+	height: 16px;
+}
+/* "Have it" rows (on the base CV or confirmed) are deprioritized and quiet. */
+.skill-gap-list > li.is-have {
+	opacity: 0.72;
+}
+
+/* Ticked = the active choice: the one signal colour, not the OS blue. */
+#page-skills input[type="checkbox"] {
+	accent-color: var(--ember);
+}
+
+/* ── Demand chart: what postings ask for that the CV does not show yet ── */
+.skill-gap-chart {
+	margin-bottom: 16px;
+}
+
+.skill-gap-chart-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 4px 16px;
+}
+
+.skill-gap-chart-head .card-title {
+	flex: 1 1 auto;
+}
+
+/* Required, preferred and alternative are one quantity in three strengths: one ink, three densities. */
+.skill-gap-chart [data-kind="required"] { --seg: color-mix(in srgb, var(--ink-strong) 78%, transparent); }
+.skill-gap-chart [data-kind="preferred"] { --seg: color-mix(in srgb, var(--ink-strong) 42%, transparent); }
+.skill-gap-chart [data-kind="alternative"] { --seg: color-mix(in srgb, var(--ink-strong) 18%, transparent); }
+
+.skill-gap-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 14px;
+	margin: 0;
+	font-size: 12px;
+	color: var(--text-muted);
+}
+
+.skill-gap-legend span::before {
+	content: "";
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	margin-right: 6px;
+	border-radius: 2px;
+	background: var(--seg);
+	vertical-align: -1px;
+}
+
+/* Every bar shares one set of columns, so names, bars, totals and pills line up. */
+.skill-gap-bars {
+	display: grid;
+	grid-template-columns: minmax(0, 16ch) minmax(64px, 1fr) 3ch max-content;
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.skill-gap-bars > li {
+	display: contents;
+}
+
+.skill-gap-bar {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+	align-items: center;
+	gap: 12px;
+	min-height: 32px;
+	padding: 2px 8px;
+	margin-inline: -8px;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--ink);
+	font: inherit;
+	font-size: 13px;
+	text-align: left;
+	cursor: pointer;
+	transition:
+		transform 140ms var(--ease-out),
+		background 140ms var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+	.skill-gap-bar:hover {
+		background: var(--panel-hi);
+	}
+}
+.skill-gap-bar:active {
+	transform: scale(0.98);
+}
+
+.skill-gap-bar:focus-visible {
+	outline: 2px solid var(--gold);
+	outline-offset: 0;
+}
+
+.skill-gap-bar-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--ink-strong);
+}
+
+.skill-gap-bar-track {
+	display: flex;
+	gap: 1px;
+	height: 10px;
+	border-radius: 2px;
+	background: var(--panel-deep);
+	overflow: hidden;
+}
+
+.skill-gap-bar-track > span {
+	height: 100%;
+	background: var(--seg);
+}
+
+.skill-gap-bar-total {
+	text-align: right;
+	color: var(--ink-strong);
+}
+
+/* ── Bulk add: Jev picks rows, the operator checks, one button adds them all ── */
+.skill-gap-bulk {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	margin: 4px 0 8px;
+}
+
+.skill-gap-bulk .action-btn {
+	font-family: var(--sans);
+}
+
+.skill-gap-bulk-status,
+.skill-gap-row-result {
+	margin: 6px 0 0;
+}
+
+.skill-gap-bulk-status[data-state="ok"],
+.skill-gap-row-result[data-state="ok"] { color: var(--green); }
+.skill-gap-bulk-status[data-state="act"],
+.skill-gap-bulk-status[data-state="running"],
+.skill-gap-row-result[data-state="running"] { color: var(--yellow); }
+.skill-gap-bulk-status[data-state="bad"],
+.skill-gap-row-result[data-state="bad"] { color: var(--red); }
+
+.skill-jev {
+	white-space: normal;
+	cursor: help;
+}
+
+/* The row a chart bar opened: a brief signal wash so the eye lands on it. */
+.skill-gap-list > li.is-target {
+	animation: skill-gap-target 700ms var(--ease-out);
+}
+
+@keyframes skill-gap-target {
+	from { background: var(--accent-soft); }
+	to { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.skill-gap-list > li.is-target {
+		animation: none;
+	}
+}
+
+@media (max-width: 520px) {
+	.skill-gap-bars {
+		grid-template-columns: minmax(0, 11ch) minmax(48px, 1fr) 3ch max-content;
+	}
+
+	.skill-gap-bar {
+		gap: 8px;
+	}
 }
 
 .skill-gap-columns :is(p, a, summary, strong) {
@@ -46,7 +332,7 @@
 
 .skill-gap-list > li {
 	border-top: 1px solid var(--border-light);
-	padding: 8px 0;
+	padding: 10px 0;
 }
 
 .skill-gap-list summary {
@@ -55,9 +341,55 @@
 	cursor: pointer;
 }
 
-.skill-gap-list summary > span {
+.skill-gap-list summary > span.skill-gap-note {
 	display: block;
 	margin-left: 16px;
+}
+
+/* One demand row: name and counts on one line, evidence under it, actions in one row. */
+.skill-gap-head {
+	margin: 0;
+}
+
+.skill-gap-head strong {
+	color: var(--ink-strong);
+}
+
+.skill-gap-num {
+	font-family: var(--mono);
+	font-variant-numeric: tabular-nums;
+}
+
+.skill-gap-head + .skill-gap-note {
+	margin: 2px 0 0;
+}
+
+.skill-gap-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	column-gap: 20px;
+	margin-top: 2px;
+}
+
+/* An opened action takes its own line so its form or list has room. */
+.skill-gap-actions > details[open] {
+	flex-basis: 100%;
+}
+
+.skill-gap-fold > summary {
+	min-height: 32px;
+	padding-block: 6px;
+	font-size: 13px;
+	color: var(--ink-mid);
+	cursor: pointer;
+}
+
+.skill-gap-list .skill-gap-actions summary {
+	min-height: 32px;
+	padding-block: 6px;
+	font-size: 13px;
+	color: var(--ink-mid);
 }
 
 .skill-gap-list summary:hover,
@@ -67,39 +399,92 @@
 }
 
 .skill-gap-columns a {
-	color: var(--ember-text);
+	color: var(--ink-mid);
 }
 
-.skill-gap-quote,
-.skill-gap-subhead {
+.skill-gap-quote {
 	margin: 8px 0;
 }
 
-.skill-gap-counts {
-	display: flex;
-	flex-wrap: wrap;
-	column-gap: 14px;
-	row-gap: 4px;
-	margin: 5px 0 0;
-	font-size: 13px;
-}
-
-.skill-gap-counts div {
-	display: flex;
-	gap: 5px;
-}
-
-.skill-gap-counts dt {
-	color: var(--text-muted);
-}
-
-.skill-gap-counts dd {
-	margin: 0;
-	font-variant-numeric: tabular-nums;
+/* More room above a subhead than below: it opens a new group. */
+.skill-gap-subhead {
+	margin: 20px 0 6px;
 }
 
 .skill-gap-sources {
 	padding-left: 18px;
+}
+
+.skill-add-form {
+	display: grid;
+	gap: 10px;
+	margin: 2px 0 10px;
+}
+
+.skill-add-fields {
+	display: grid;
+	grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+	gap: 10px;
+}
+
+.skill-add-form button {
+	justify-self: start;
+	min-height: 40px;
+	padding: 8px 14px;
+	font: inherit;
+	font-size: 13px;
+	color: var(--text);
+	background: var(--panel);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+}
+
+.skill-add-form button:hover {
+	border-color: var(--gold);
+}
+
+.skill-add-form button:disabled {
+	opacity: 0.6;
+	cursor: progress;
+}
+
+/* Add to base CV: the row picker gets a full line (row names are long); the
+   checkbox and the button that act on it share the line below. */
+.skill-add-form.skill-cv-form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 16px;
+	margin: 8px 0 0;
+}
+
+.skill-cv-row {
+	flex: 1 1 100%;
+	min-width: 0;
+}
+
+.skill-cv-row select {
+	width: 100%;
+	min-width: 0;
+}
+
+.skill-add-check {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 40px;
+	font-size: 13px;
+}
+
+.skill-add-check input {
+	flex: none;
+}
+
+@media (max-width: 520px) {
+	.skill-add-fields {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 @media (max-width: 760px) {
@@ -118,17 +503,14 @@
 	border-bottom: none;
 }
 
-.skill-meta {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin-top: 5px;
+/* "intermediate · 3 yrs" stays one measured value; the skill name wraps instead. */
+.skill-row .progress-label .name {
+	min-width: 0;
 }
 
-.skill-years {
-	font-family: var(--mono);
-	font-size: 12px;
-	color: var(--text-muted);
+.skill-row .progress-label .pct {
+	flex: none;
+	white-space: nowrap;
 }
 
 /* ── Certifications ────────────────────────────────────────── */
@@ -151,18 +533,30 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: 18px;
 	flex-shrink: 0;
 }
 
+/* The tile repeats its Active / Pending badge: green check, or yellow clock. */
+.cert-icon svg {
+	width: 18px;
+	height: 18px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
 .cert-icon-obtained {
+	color: var(--green);
 	background: var(--green-light);
 	border: 1px solid color-mix(in srgb, var(--green) 35%, transparent);
 }
 
 .cert-icon-pending {
-	background: var(--surface-alt);
-	border: 1px solid var(--border);
+	color: var(--yellow);
+	background: var(--yellow-light);
+	border: 1px solid color-mix(in srgb, var(--yellow) 35%, transparent);
 }
 
 .cert-info {
@@ -189,3 +583,104 @@
 	white-space: nowrap;
 }
 
+
+/* ── Motion craft: press feedback + smooth disclosures ─────────────── */
+/* Disclosures and small buttons confirm the press; feedback is fast (<=160ms). */
+.skill-gap-list summary,
+.skill-gap-fold summary,
+.skill-add-form button {
+	transition: transform 140ms var(--ease-out), background 140ms var(--ease), color 140ms var(--ease);
+}
+.skill-gap-list summary:active,
+.skill-gap-fold summary:active,
+.skill-add-form button:active {
+	transform: scale(0.98);
+}
+
+/* Open/close a disclosure with a short height+fade instead of a snap.
+   interpolate-size lets height:auto animate; unsupported browsers ignore the
+   ::details-content rules entirely, so content still shows. */
+#page-skills details {
+	interpolate-size: allow-keywords;
+}
+#page-skills details::details-content {
+	height: 0;
+	opacity: 0;
+	overflow: clip;
+	transition:
+		height 200ms var(--ease-out),
+		opacity 200ms var(--ease),
+		content-visibility 200ms allow-discrete;
+}
+#page-skills details[open]::details-content {
+	height: auto;
+	opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+	#page-skills details::details-content {
+		transition: none;
+	}
+	.skill-gap-list summary:active,
+	.skill-gap-fold summary:active,
+	.skill-add-form button:active,
+	.skill-gap-confirm:active,
+	.skill-gap-bar:active {
+		transform: none;
+	}
+}
+
+/* One Signal: summaries and links rest in ink; ember returns on hover/open,
+   and the primary action button stays the panel's only resting ember. */
+@media (hover: hover) and (pointer: fine) {
+	.skill-gap-fold > summary:hover,
+	.skill-gap-list .skill-gap-actions summary:hover,
+	.skill-gap-columns a:hover {
+		color: var(--ember-text);
+	}
+}
+.skill-gap-fold[open] > summary,
+.skill-gap-list .skill-gap-actions details[open] > summary {
+	color: var(--ember-text);
+}
+
+/* Stale agent copy: one banner with the fix, instead of per-row contradictions. */
+.skill-gap-stale {
+	margin-bottom: 16px;
+	border-color: var(--yellow);
+}
+
+/* The learning-plan action follows the ticking: sticky at the panel's foot. */
+.skill-gap-tickbar {
+	position: sticky;
+	bottom: 8px;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	margin-top: 12px;
+	padding: 8px 12px;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: var(--panel);
+}
+.skill-gap-tickbar[hidden] {
+	display: none;
+}
+.skill-gap-tick-result {
+	margin: 6px 0 0;
+}
+.skill-gap-tick-result[data-state="ok"] { color: var(--green); }
+.skill-gap-tick-result[data-state="running"] { color: var(--yellow); }
+.skill-gap-tick-result[data-state="bad"] { color: var(--red); }
+
+/* Touch: the whole name is the checkbox target, at the 44px floor. */
+@media (pointer: coarse) {
+	.skill-gap-pick {
+		min-height: 44px;
+	}
+	.skill-gap-pick input {
+		width: 20px;
+		height: 20px;
+	}
+}

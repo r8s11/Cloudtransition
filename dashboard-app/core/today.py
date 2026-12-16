@@ -591,6 +591,7 @@ def command_centre(
                 "note": interview_action["company"],
                 "value": f"{interview_action['when']} \u00b7 {interview_action['date']}",
                 "warn": interview_action["overdue"],
+                "warning": f"{interview_action['company']} · Overdue",
             }
         )
     daily += [
@@ -641,6 +642,7 @@ def command_centre(
             if index["ok"]
             else index["reason"],
             "warn": not index["ok"] or index["stale"],
+            "warning": "Snapshot is out of date" if index["ok"] else index["reason"],
         },
         {
             "label": "Mission Control",
@@ -654,6 +656,7 @@ def command_centre(
             else "Offline",
             "note": "agentic-os",
             "warn": not mission["ok"] or mission["approvals"] > 0,
+            "warning": f"{mission['approvals']} approvals waiting" if mission["ok"] else "Offline",
         },
         {
             "label": "Second brain",
@@ -680,8 +683,3 @@ def command_centre(
         "map_index": index,
         "shortcuts": shortcut_groups(),
     }
-
-
-def money_available() -> bool:
-    """True when a money/debt tracker exists in the workspace."""
-    return any(p.exists() for p in config.MONEY_CANDIDATES)

@@ -20,6 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import app as module  # noqa: E402
 from core import config  # noqa: E402
 from core.interview_view import build_interview_view, next_interview_action  # noqa: E402
+from core.views import build_career_view  # noqa: E402
+from routes.common import templates  # noqa: E402
 
 CSRF = {"X-Requested-With": "XMLHttpRequest"}
 TODAY = date(2026, 11, 16)
@@ -82,6 +84,22 @@ def interviews_page(client) -> str:
     return html[start:end]
 
 
+@pytest.mark.parametrize(
+    ("tracker_data", "expected"),
+    [
+        ({"statistics": {"2026": {"applications_sent": 0}}}, ["Unknown"] * 5),
+        ({"active_applications": []}, ["0"] * 5),
+        ({"active_applications": APPLICATIONS}, ["4", "1", "1", "2", "1"]),
+    ],
+)
+def test_career_shows_current_pipeline(tracker_data, expected):
+    html = templates.env.get_template("pages/career.html").render(
+        **build_career_view(tracker_data, {}, {}),
+        **build_interview_view(tracker_data, TODAY),
+    )
+    assert re.findall(r'data-interview-count="\w+">([^<]+)</dd>', html) == expected
+
+
 def entry_html(page: str, company: str) -> str:
     start = page.index(f'data-interview data-company="{company}"')
     nxt = page.find('class="interview-entry"', start)
@@ -118,8 +136,8 @@ def test_waiting_option_is_offered(tracker):
 
 def test_waiting_rows_get_their_own_bottom_card(tracker):
     view = view_of()
-    assert [r["company"] for r in view["interview_waiting"]] == ["Parked"]
-    assert sorted(r["company"] for r in view["interview_active"]) == ["Sent", "Talks"]
+    assert [r["company"] for r in view["interview_waiting"]] == ["Sent", "Parked"]
+    assert [r["company"] for r in view["interview_active"]] == ["Talks"]
     assert [r["company"] for r in view["interview_leads"]] == ["Fresh"]
 
     with TestClient(module.app) as client:
@@ -130,15 +148,16 @@ def test_waiting_rows_get_their_own_bottom_card(tracker):
     closed_at = page.index('<details class="interview-closed">')
     assert waiting_at < closed_at
     card = page[waiting_at:closed_at]
-    assert re.search(r"Waiting\s*<span[^>]*data-interview-count=\"waiting\"[^>]*>1</span>", card)
+    assert re.search(r"Waiting\s*<span[^>]*data-interview-count=\"waiting\"[^>]*>2</span>", card)
     assert "Applied or interviewed; waiting to hear back. Not counted as active work." in card
     assert 'data-company="Parked"' in card
-    assert 'data-company="Sent"' not in card
+    assert 'data-company="Sent"' in card
+    assert 'data-company="Talks"' not in card
 
 
 def test_waiting_round_trip_restores_counts(tracker):
     with TestClient(module.app) as client:
-        start = set_status(client, "Sent", "Support Engineer", "applied").json()["counts"]
+        start = set_status(client, "Sent", "Support Engineer", "interviewing").json()["counts"]
         parked = set_status(client, "Sent", "Support Engineer", "waiting").json()["counts"]
         back = set_status(client, "Sent", "Support Engineer", "interviewing")
     assert parked["active"] == start["active"] - 1
@@ -151,12 +170,32 @@ def test_waiting_round_trip_restores_counts(tracker):
     assert next(a for a in apps if a["company"] == "Sent")["status"] == "interviewing"
 
 
+def test_archive_moves_job_out_of_live_work_and_can_be_reopened(tracker):
+    with TestClient(module.app) as client:
+        response = set_status(client, "Sent", "Support Engineer", "archived")
+        assert response.status_code == 200, response.text
+        archived = response.json()
+        assert archived["row"]["archived"] is True
+        assert archived["counts"]["tracked"] == 3
+        assert archived["counts"]["closed"] == 2
+        page = interviews_page(client)
+        assert re.search(r'data-company="Sent"[^>]*data-archived', page)
+        assert "Archived. Change Status to reopen this job." in page
+        saved = next(a for a in yaml.safe_load(tracker.read_text())["active_applications"] if a["company"] == "Sent")
+        assert saved["job_url"] == "https://example.com/sent"
+
+        reopened = set_status(client, "Sent", "Support Engineer", "waiting").json()
+        assert reopened["row"]["archived"] is False
+        assert reopened["counts"]["tracked"] == 4
+        assert reopened["counts"]["closed"] == 1
+
+
 def test_counts_include_waiting_only_in_tracked(tracker):
     counts = view_of()["interview_counts"]
     assert counts["tracked"] == 4
-    assert counts["active"] == 2
+    assert counts["active"] == 1
     assert counts["leads"] == 1
-    assert counts["waiting"] == 1
+    assert counts["waiting"] == 2
     assert counts["closed"] == 1
 
     with TestClient(module.app) as client:
@@ -222,10 +261,11 @@ def test_update_panel_is_grouped(tracker):
     with TestClient(module.app) as client:
         page = interviews_page(client)
     row = entry_html(page, "Talks")
-    panel = row[row.index('<details class="interview-tools">') : row.index("</details>")]
+    tools_at = row.index('<details class="interview-tools">')
+    panel = row[tools_at : row.index("</details>", tools_at)]
     assert panel.count("<fieldset") == 4
     assert re.findall(r"<legend>([^<]+)</legend>", panel) == [
-        "Status and priority",
+        "Status",
         "Next action",
         "Log a signal",
         "Interview notes",
@@ -262,7 +302,7 @@ def test_unknown_status_still_rejected(tracker):
 def test_no_waiting_card_when_empty(tmp_path, monkeypatch):
     target = write_tracker(
         tmp_path / "job-applications.yml",
-        [a for a in APPLICATIONS if a["status"] != "waiting"],
+        [a for a in APPLICATIONS if a["status"] not in ("waiting", "applied")],
     )
     monkeypatch.setattr(config, "JOBS_FILE", target)
     with TestClient(module.app) as client:

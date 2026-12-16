@@ -1,0 +1,43 @@
+# Stop order for the 5, weekday daytime, copied from the MTA line map: the Eastchester-Dyre Avenue branch table, then the Brooklyn table.
+# The Nereid Avenue branch runs only in rush hours, so it is skipped; those stations stay on the 2.
+# source: https://www.mta.info/maps/subway-line-maps/5-line
+# checked: 2026-12-01
+# name: 5 Train (Lexington Avenue Express)
+# color: #00933c
+# skip: 417 418 419 420 421 422 423 424 425 (rush-hour Nereid Av branch)
+Eastchester-Dyre Av
+Baychester Av
+Gun Hill Rd = 444
+Pelham Pkwy = 445
+Morris Park
+E 180 St
+West Farms Sq-E Tremont Av
+174 St
+Freeman St
+Simpson St
+Intervale Av
+Prospect Av
+Jackson Av
+3 Av-149 St
+149 St-Hostos
+138 St-Grand Concourse
+125 St
+86 St
+59 St
+Grand Central-42 St
+14 St-Union Sq
+Brooklyn Bridge-City Hall
+Fulton St
+Wall St
+Bowling Green
+Borough Hall
+Nevins St
+Atlantic Av-Barclays Ctr
+Franklin Av-Medgar Evers College
+President St-Medgar Evers College
+Sterling St
+Winthrop St
+Church Av
+Beverly Rd
+Newkirk Av-Little Haiti
+Flatbush Av-Brooklyn College

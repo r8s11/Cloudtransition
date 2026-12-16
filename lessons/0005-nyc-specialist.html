@@ -16,6 +16,7 @@
     <details>
       <summary><span>Course map</span><span class="course-progress">Lesson 5 of 8</span></summary>
       <ol class="course-links">
+        <li><a href="0000-python-for-this-course.html">00 Python</a></li>
         <li><a href="0001-first-agent.html">01 First agent</a></li>
         <li><a href="0002-tools-and-dependencies.html">02 Tools</a></li>
         <li><a href="0003-gmail-reader.html">03 Gmail</a></li>
@@ -30,7 +31,17 @@
   </nav>
 </header>
 <main id="lesson-content">
-  <p class="meta">Time: 7 minutes · Win: turn official data into a narrow, sourced specialist</p>
+  <p class="meta">Time: 12 minutes · Win: turn official data into a narrow, sourced specialist whose citations your code can check</p>
+  <details class="python-help">
+    <summary>Python in this lesson</summary>
+    <ul>
+      <li><code>Borough = Literal[…]</code>: a named type holding the five allowed boroughs. <a href="0000-python-for-this-course.html#literal">Literal</a></li>
+      <li><code>class CityEvidence(BaseModel)</code> with <code>datetime</code> and <code>list[dict[str, str | None]]</code>: a checked shape for evidence. Read nested types from the outside in: a list of dicts whose values are text or nothing. <a href="0000-python-for-this-course.html#basemodel">Pydantic models</a></li>
+      <li><code>datetime.now(timezone.utc)</code>: the current time, labelled as UTC so it can be compared safely.</li>
+      <li><code>ALLOWED_SOURCES = {…}</code>: a set, used for a fast “is it on the list?” check. <a href="0000-python-for-this-course.html#collections">Sets</a></li>
+      <li><code>async def recent_311(…)</code> and <code>await ctx.deps.get(…)</code>: an async tool. <a href="0000-python-for-this-course.html#async">async and await</a></li>
+    </ul>
+  </details>
 
   <h2>Pick one slice first</h2>
   <p>“NYC specialist” is too broad for one reliable tool. Start with a slice such as recent 311 request records, then add transportation, city services, or neighborhood references as separate vetted sources. NYC publishes an API guide and a 311 dataset with a queryable endpoint. <a href="https://www.nyc.gov/opendata/get-started/user-guides/open-data-apis">NYC Open Data API guide</a> · <a href="https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9">311 dataset</a></p>
@@ -109,12 +120,42 @@ async def recent_311(
 
   <h2>Make evidence part of the output</h2>
   <p>For a production specialist, return a Pydantic model with an answer, source URL, retrieval time, and caveats. A validated model guarantees shape—not that a citation is real or supports the claim. Test citation membership and date handling in application code.</p>
+  <pre><code>class CityAnswer(BaseModel):
+    answer: str
+    source_url: str
+    retrieved_at: datetime
+    caveats: list[str]
+
+ALLOWED_SOURCES = {
+    "https://data.cityofnewyork.us/Social-Services/"
+    "311-Service-Requests-from-2020-to-Present/erm2-nwe9",
+}
+
+def check_citation(answer: CityAnswer) -&gt; CityAnswer:
+    if answer.source_url not in ALLOWED_SOURCES:
+        raise ValueError(f"Unapproved source: {answer.source_url}")
+    if answer.retrieved_at &gt; datetime.now(timezone.utc):
+        raise ValueError("Retrieval time is in the future.")
+    return answer</code></pre>
+  <p>Run the check on <code>result.output</code> before showing anything. An allow-list of sources is short today and grows one vetted dataset at a time; a URL the model invents fails it. Pair it with the Lesson 3 check that the cited source actually came back from a tool in this run.</p>
   <p>A 311 record reports a service request. It does not by itself establish city policy, legal rights, or what caused a neighborhood trend. Add the official source that owns each kind of answer.</p>
+
+  <h2>Be a good API citizen</h2>
+  <ul>
+    <li><strong>Send an app token once you query regularly.</strong> Without one, Socrata throttles by IP address from a shared pool. With one, requests are attributed to your application and get a higher limit. Send it in the <code>X-App-Token</code> header, from configuration, never from the model. <a href="https://dev.socrata.com/docs/app-tokens.html">App tokens</a></li>
+    <li><strong>Keep the filter code-built.</strong> The <code>$where</code> clause is assembled from a <code>Literal</code>, so it only ever contains one of five fixed borough names. If you add a free-text filter later, validate it against a pattern first; never pass the model's text into the query. <a href="https://dev.socrata.com/docs/queries/where.html">$where</a></li>
+    <li><strong>Read the dataset's own notes.</strong> Field names, update frequency and known gaps live on the dataset page. Put the relevant ones in <code>caveats</code>.</li>
+    <li><strong>Count small, sample small.</strong> Ten recent rows answer “what is being reported”. They do not answer “how many”, which needs an aggregate query and its own test.</li>
+  </ul>
 
   <h2>Self-check</h2>
   <details>
     <summary>Can the agent claim a building-code rule from 311 complaint counts?</summary>
     <p>No. Counts are not the authority for legal requirements. Retrieve the relevant official code or city guidance, cite it, and state its date and limits.</p>
+  </details>
+  <details>
+    <summary>The model returns a correct-looking answer citing <code>https://www.nyc.gov/311</code>. What does <code>check_citation</code> do, and is that right?</summary>
+    <p>It rejects it: that URL is not on the allow-list. That is right until someone vets that page as a source for this kind of answer and adds it deliberately.</p>
   </details>
 
   <nav class="lesson-nav" aria-label="Lesson navigation">
@@ -126,6 +167,8 @@ async def recent_311(
     <li><a href="https://www.nyc.gov/opendata/get-started/user-guides/open-data-apis">NYC Open Data API guide</a></li>
     <li><a href="https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9">NYC 311 data page</a></li>
     <li><a href="https://dev.socrata.com/docs/endpoints.html">Socrata API endpoints</a></li>
+    <li><a href="https://dev.socrata.com/docs/app-tokens.html">Socrata app tokens</a></li>
+    <li><a href="https://dev.socrata.com/docs/queries/where.html">Socrata $where filters</a></li>
   </ul>
 </main>
 <footer><p>Specialist quality = trusted sources + narrow tools + explicit uncertainty.</p></footer>

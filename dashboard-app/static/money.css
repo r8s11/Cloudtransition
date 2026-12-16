@@ -1,0 +1,995 @@
+/* Money tab — the planned month as one ledger rule, then verify rows.
+   Colour has three jobs and never decorates:
+     flow ink   where a dollar goes (tokens --flow-*): cash in, the spending
+                ramp, debt, kept; a swatch beside every name repeats it
+     texture    hatched = draft amount, solid = verified amount
+     state      Alarm Coral only for the run past income; badges keep their
+                DESIGN state hues (green verified, yellow needs action)
+
+   Type roles (sans text sits on two steps; mono carries every figure):
+     text      Inter 14 / 1.5+  row names, bar labels, notes, audit, wing prose
+     meta      Inter 12 / 1.5   item notes, legends, axis, field labels, badges
+     figure    Mono 13 tabular  amounts in rows, bars, tables (DESIGN label/data 12–13)
+     count     Mono 12 muted    shares, verified counts, ticks, sources
+     headline  Mono clamp(24–34) / 600  the shortfall dimension over the rule: the
+               system's one emphasized KPI size (Metrics' CPU busy), once per tab */
+
+.money-page {
+	--tone: var(--ink-muted); /* neutral texture keys inherit this */
+}
+.money-page [data-tone="in"] { --tone: var(--flow-in); }
+.money-page [data-tone="out-1"] { --tone: var(--flow-out-1); }
+.money-page [data-tone="out-2"] { --tone: var(--flow-out-2); }
+.money-page [data-tone="out-3"] { --tone: var(--flow-out-3); }
+.money-page [data-tone="out-4"] { --tone: var(--flow-out-4); }
+.money-page [data-tone="debt"] { --tone: var(--flow-debt); }
+.money-page [data-tone="kept"] { --tone: var(--flow-kept); }
+.money-swatch {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin-right: 8px;
+	background: var(--tone);
+	vertical-align: 1px;
+}
+.money-page .hud-readout dd.money-ink {
+	color: var(--tone);
+}
+.money-page .hud-wing p {
+	font-size: 14px;
+	line-height: 1.6;
+	text-wrap: pretty;
+}
+/* inline paths and figures inside prose: JetBrains' tall x-height reads a step larger */
+.money-page p:not(.money-lede) .mono {
+	font-size: 0.93em;
+}
+.money-page .mono {
+	font-family: var(--mono);
+	font-variant-numeric: tabular-nums;
+}
+.money-page .color-red {
+	color: var(--red);
+}
+.money-page .card-title .mono {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--ink-mid);
+}
+.money-title-figure {
+	margin-left: auto;
+}
+
+.money-lede {
+	font-size: 16px;
+	line-height: 1.5;
+	color: var(--ink);
+	margin: 0 0 20px;
+	text-wrap: balance;
+}
+/* the lede states the gap in words; the dimension over the rule is the figure */
+.money-lede strong {
+	font-weight: 600;
+}
+
+/* ── Ledger rule ─────────────────────────────────────────────── */
+.money-rule {
+	margin: 0 0 24px;
+}
+.money-track {
+	position: relative;
+	display: flex;
+	height: 64px;
+	border: 1px solid var(--border);
+	background: var(--panel-deep);
+}
+.money-seg {
+	position: relative;
+	flex: 0 0 var(--w);
+	min-width: 0;
+	/* draft: hatched in the section's flow ink; the verified share fills solid from the left */
+	background:
+		linear-gradient(color-mix(in oklch, var(--tone) 52%, var(--panel)), color-mix(in oklch, var(--tone) 52%, var(--panel))) left / var(--v) 100% no-repeat,
+		repeating-linear-gradient(135deg, color-mix(in oklch, var(--tone) 42%, var(--panel)) 0 5px, color-mix(in oklch, var(--tone) 16%, var(--panel)) 5px 8px);
+	border-right: 1px solid var(--void);
+	transition: background-size 320ms var(--ease-out);
+}
+.money-seg:last-of-type {
+	border-right: 0;
+}
+.money-seg span {
+	position: absolute;
+	left: 6px;
+	bottom: 6px;
+	padding: 0 3px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--ink-strong);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: calc(100% - 12px);
+	background: color-mix(in srgb, var(--panel-deep) 82%, transparent);
+	z-index: 3;
+}
+.money-seg.is-narrow span {
+	display: none;
+}
+.money-short {
+	position: absolute;
+	inset: 0 0 0 var(--at);
+	/* a light wash; the coral bracket above names the span */
+	background: color-mix(in srgb, var(--red) 9%, transparent);
+	pointer-events: none;
+}
+
+/* Shortfall dimension: a coral bracket from the income mark to the end of the
+   rule, the figure right-aligned above it like a drawing's dimension callout. */
+.money-dim {
+	position: relative;
+	height: 64px;
+	margin-bottom: 6px;
+}
+.money-dim::before {
+	content: "";
+	position: absolute;
+	left: var(--at);
+	right: 0;
+	bottom: 0;
+	height: 10px;
+	border: 2px solid var(--red);
+	border-bottom: 0;
+}
+.money-dim-figure {
+	position: absolute;
+	right: 0;
+	bottom: 18px;
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	white-space: nowrap;
+}
+.money-dim-figure .mono {
+	font-size: clamp(24px, 2.35vw, 34px);
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: -0.03em;
+	color: var(--red);
+}
+.money-dim-unit {
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--ink-mid);
+}
+.money-mark {
+	position: absolute;
+	top: -8px;
+	bottom: -8px;
+	left: var(--at);
+	width: 2px;
+	margin-left: -1px;
+	background: var(--ink-strong);
+	pointer-events: none;
+	z-index: 2;
+}
+
+.money-scale {
+	position: relative;
+	display: flex;
+	justify-content: flex-end;
+	height: 20px;
+	margin-top: 10px;
+	font-size: 12px;
+	color: var(--ink-muted);
+}
+.money-scale-income {
+	position: absolute;
+	left: var(--at);
+	/* proportional anchor: left-aligned near $0, centred mid-rule, right-aligned at the end */
+	transform: translateX(calc(var(--at) * -1));
+	color: var(--ink-strong);
+	font-weight: 600;
+	white-space: nowrap;
+}
+.money-scale-surplus {
+	font-weight: 600;
+}
+
+.money-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+	margin-top: 12px;
+	font-size: 12px;
+	color: var(--ink-muted);
+}
+.money-legend span {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+.money-key {
+	width: 14px;
+	height: 10px;
+	border: 1px solid var(--border);
+}
+.money-key.is-draft {
+	background: repeating-linear-gradient(135deg, color-mix(in oklch, var(--tone) 34%, var(--panel)) 0 3px, color-mix(in oklch, var(--tone) 14%, var(--panel)) 3px 5px);
+}
+.money-key.is-verified {
+	background: color-mix(in oklch, var(--tone) 52%, var(--panel));
+}
+.money-key.is-short {
+	background: var(--red-light);
+	border-color: var(--red);
+}
+
+/* ── Sections and item rows ──────────────────────────────────── */
+.money-sections {
+	border-top: 1px solid var(--border-light);
+}
+.money-section {
+	border-bottom: 1px solid var(--border-light);
+}
+.money-section summary {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 96px 104px 124px;
+	align-items: center;
+	gap: 12px;
+	min-height: 44px;
+	padding: 6px 0;
+	cursor: pointer;
+	list-style: none;
+	font-size: 14px;
+}
+.money-section summary::-webkit-details-marker {
+	display: none;
+}
+.money-section summary:hover .money-section-name {
+	color: var(--ink-strong);
+}
+.money-section summary:hover {
+	background: rgba(106, 169, 255, 0.035);
+}
+.money-section summary:focus-visible {
+	outline: 2px solid var(--gold);
+	outline-offset: 2px;
+}
+.money-section-name {
+	font-weight: 600;
+	color: var(--ink);
+}
+.money-section-name::before {
+	content: "";
+	display: inline-block;
+	width: 0;
+	height: 0;
+	margin-right: 10px;
+	border-left: 5px solid var(--ink-muted);
+	border-top: 4px solid transparent;
+	border-bottom: 4px solid transparent;
+	transition: transform 160ms var(--ease-out);
+	vertical-align: 1px;
+}
+.money-section[open] .money-section-name::before {
+	transform: rotate(90deg);
+}
+.money-section summary > .money-section-amount {
+	text-align: right;
+	font-size: 13px;
+	color: var(--ink);
+}
+.money-section-share,
+.money-section-count {
+	font-size: 12px;
+	color: var(--ink-muted);
+	text-align: right;
+}
+
+.money-items {
+	list-style: none;
+	margin: 0;
+	padding: 0 0 12px;
+}
+/* One row = two lines: name | amount, then note | state. Each row is its own
+   container, so the same rule holds in the focal panel, the bills columns and
+   on a phone; under 440px the state drops to its own line. */
+.money-item-wrap {
+	container-type: inline-size;
+	break-inside: avoid;
+}
+.money-item {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-areas: "name amount" "note state";
+	align-items: center;
+	gap: 2px 16px;
+	padding: 10px 0 10px 12px;
+	border-top: 1px solid var(--border-light);
+	font-size: 14px;
+}
+.money-item-name {
+	grid-area: name;
+	color: var(--ink);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.money-item-amount {
+	grid-area: amount;
+	text-align: right;
+	font-size: 13px;
+}
+.money-item > .money-item-note {
+	grid-area: note;
+}
+.money-item-note {
+	display: block;
+	font-size: 12px;
+	color: var(--ink-muted);
+	line-height: 1.5;
+	text-wrap: pretty;
+}
+
+.money-state {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	white-space: nowrap;
+}
+.money-item > .money-state {
+	grid-area: state;
+}
+@container (max-width: 360px) {
+	.money-item {
+		grid-template-areas: "name amount" "note note" "state state";
+	}
+	.money-item > .money-state {
+		margin-top: 6px;
+	}
+	.money-state .badge {
+		margin-right: auto;
+	}
+}
+.money-bills .money-item {
+	padding-left: 0;
+}
+.money-state .badge .mono {
+	font-weight: 400;
+}
+.money-btn {
+	font-family: var(--sans);
+	min-width: 64px;
+	min-height: 32px;
+}
+.money-page [data-pending] {
+	opacity: 0.6;
+}
+.money-page [hidden] {
+	display: none !important;
+}
+.money-page .sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+/* ── Edit dialog (ui-sdk dialog, field, select, number input, checkbox) ── */
+.money-dialog {
+	position: fixed;
+	inset: 0;
+	width: min(640px, calc(100vw - 24px));
+	height: fit-content;
+	max-height: calc(100dvh - 48px);
+	margin: auto;
+	padding: 0;
+	overflow: auto;
+	background: var(--glass-hi);
+	backdrop-filter: var(--glass-blur);
+	color: var(--text);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow-lg);
+	white-space: normal;
+	text-align: left;
+}
+.money-dialog-backdrop {
+	position: fixed;
+	inset: 0;
+	background: rgba(2, 6, 14, 0.7);
+}
+.money-dialog-head {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 16px;
+	background: var(--panel-deep);
+	border-bottom: 1px solid var(--border);
+}
+.money-dialog-head [data-slot="dialog-title"] {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--ink-strong);
+	overflow-wrap: anywhere;
+}
+.money-edit {
+	padding: 16px;
+}
+.money-edit-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+	gap: 12px;
+}
+.money-edit [data-slot="field"]:not(.money-confirm) {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+.money-edit [data-slot="field-label"] {
+	font-size: 12px;
+	color: var(--ink-muted);
+}
+.money-edit-wide {
+	grid-column: 1 / -1;
+}
+.money-edit .run-input,
+.money-edit .run-select {
+	min-height: 44px;
+}
+.money-edit [data-invalid] .run-input,
+.money-edit .run-input[data-invalid] {
+	border-color: var(--red);
+}
+.money-edit [data-slot="field-error"] {
+	font-size: 12px;
+	color: var(--red);
+}
+.money-select {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	text-align: left;
+	cursor: pointer;
+}
+.money-select::after {
+	content: "";
+	width: 7px;
+	height: 7px;
+	margin-left: 8px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: translateY(-2px) rotate(45deg);
+}
+.money-select-list {
+	min-width: var(--anchor-width);
+	max-height: var(--available-height);
+	overflow: auto;
+	margin: 0;
+	padding: 4px;
+	background: var(--panel-deep);
+	color: var(--text);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	box-shadow: var(--shadow-lg);
+}
+.money-select-list [data-slot="select-item"] {
+	display: flex;
+	align-items: center;
+	min-height: 36px;
+	padding: 0 10px;
+	border-radius: var(--radius-sm);
+	font-size: 13px;
+	cursor: pointer;
+}
+.money-select-list [data-slot="select-item"][data-highlighted] {
+	background: var(--panel-hi);
+	color: var(--ink-strong);
+}
+.money-select-list [data-slot="select-item"][data-selected] {
+	color: var(--ember-text);
+	font-weight: 600;
+}
+.money-confirm {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+	margin-top: 8px;
+	font-size: 14px;
+	color: var(--ink);
+	cursor: pointer;
+}
+.money-confirm [data-slot="checkbox"] {
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	width: 20px;
+	height: 20px;
+	border: 1px solid var(--ink-muted);
+	border-radius: 4px;
+	background: var(--panel);
+	color: var(--on-ember);
+	font-size: 13px;
+	line-height: 1;
+	cursor: pointer;
+}
+.money-confirm [data-slot="checkbox"][data-checked] {
+	background: var(--ember);
+	border-color: var(--ember-deep);
+}
+.money-confirm [data-slot="checkbox"]:focus-visible {
+	outline: 2px solid var(--gold);
+	outline-offset: 2px;
+}
+.money-edit-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-top: 8px;
+}
+.money-edit-actions .action-btn {
+	font-family: var(--sans);
+	min-height: 36px;
+}
+.money-remove {
+	margin-left: auto;
+}
+.money-remove[data-armed] {
+	border-color: var(--red);
+	color: var(--red);
+}
+.money-edit-actions .run-status {
+	flex-basis: 100%;
+	margin: 0;
+}
+.money-edit-actions .run-status:empty {
+	display: none;
+}
+.money-row-error {
+	margin: 0 0 10px;
+	padding-left: 15px;
+	font-size: 12px;
+}
+.money-add {
+	margin-top: 12px;
+}
+.money-add .action-btn {
+	font-family: var(--sans);
+	min-height: 36px;
+}
+
+/* ── Charts ──────────────────────────────────────────────────── */
+.money-bars {
+	list-style: none;
+	margin: 0 0 12px;
+	padding: 0;
+}
+.money-bar {
+	display: grid;
+	grid-template-columns: minmax(96px, 0.9fr) minmax(0, 1.4fr) 68px;
+	align-items: center;
+	gap: 12px;
+	padding: 5px 0;
+	font-size: 14px;
+}
+.money-bar > .mono {
+	font-size: 13px;
+}
+.money-bar-label {
+	color: var(--ink);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.money-bar-track {
+	height: 14px;
+	background: var(--panel-deep);
+}
+.money-bar-track span {
+	display: block;
+	height: 100%;
+	width: var(--w);
+	background: repeating-linear-gradient(135deg, color-mix(in oklch, var(--tone) 40%, var(--panel)) 0 3px, color-mix(in oklch, var(--tone) 16%, var(--panel)) 3px 5px);
+	box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--tone) 55%, var(--panel));
+}
+.money-bar.is-verified .money-bar-track span {
+	background: color-mix(in oklch, var(--tone) 58%, var(--panel));
+}
+.money-bar > .mono {
+	text-align: right;
+}
+
+.money-hist {
+	margin: 0 0 12px;
+}
+.money-hist-plot {
+	position: relative;
+	height: 180px;
+	margin: 8px 0 0 64px;
+	border-bottom: 1px solid var(--border);
+}
+.money-hist-tick {
+	position: absolute;
+	left: -64px;
+	right: 0;
+	bottom: var(--at);
+	border-bottom: 1px dashed var(--border-light);
+	font-size: 12px;
+	color: var(--ink-muted);
+	line-height: 0;
+}
+.money-hist-cols {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+}
+.money-hist-col {
+	position: relative;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	gap: 2px;
+}
+.money-hist-bar {
+	width: min(12px, 30%);
+	height: var(--h);
+}
+.money-hist-bar.is-in {
+	background: color-mix(in oklch, var(--flow-in) 72%, var(--panel));
+}
+.money-hist-bar.is-out {
+	background: color-mix(in oklch, var(--flow-out-2) 55%, var(--panel));
+}
+.money-hist-plan {
+	position: absolute;
+	left: 18%;
+	right: 18%;
+	bottom: var(--at);
+	border-top: 2px solid var(--ink-strong);
+}
+.money-hist-axis {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	margin: 6px 0 0 64px;
+	font-size: 12px;
+	color: var(--ink-muted);
+	text-align: center;
+}
+.money-key.is-in {
+	background: color-mix(in oklch, var(--flow-in) 72%, var(--panel));
+}
+.money-key.is-out {
+	background: color-mix(in oklch, var(--flow-out-2) 55%, var(--panel));
+}
+.money-key.is-plan {
+	height: 0;
+	border: 0;
+	border-top: 2px solid var(--ink-strong);
+}
+.money-figures summary {
+	min-height: 44px;
+	display: flex;
+	align-items: center;
+	cursor: pointer;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--ink-mid);
+}
+.money-figures summary:focus-visible {
+	outline: 2px solid var(--gold);
+	outline-offset: 2px;
+}
+
+.money-note {
+	font-size: 14px;
+	line-height: 1.55;
+	color: var(--ink-mid);
+	margin: 0 0 12px;
+	max-width: 70ch;
+	text-wrap: pretty;
+}
+
+/* ── Facts (wing) ────────────────────────────────────────────── */
+.money-facts {
+	margin: 12px 0 0;
+}
+.money-facts div {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 8px 0;
+	border-top: 1px solid var(--border-light);
+	font-size: 14px;
+}
+.money-facts dd.mono {
+	font-size: 13px;
+}
+.money-facts dt {
+	color: var(--ink-muted);
+}
+.money-facts dd {
+	margin: 0;
+	text-align: right;
+	color: var(--ink);
+}
+
+/* ── Tables (debts, history) ─────────────────────────────────── */
+.money-row {
+	display: grid;
+	align-items: center;
+	gap: 12px;
+	padding: 8px 0;
+	border-top: 1px solid var(--border-light);
+	font-size: 14px;
+}
+/* Debts: a real <table>; numbers right-aligned on tabular figures; the card
+   scrolls it sideways when narrow. Payments-left draws one tick per payment. */
+.money-dtable-wrap {
+	overflow-x: auto;
+}
+.money-dtable {
+	width: 100%;
+	min-width: 760px;
+	border-collapse: collapse;
+	font-size: 14px;
+	font-variant-numeric: tabular-nums;
+}
+.money-dtable th,
+.money-dtable td {
+	padding: 10px 12px;
+	border-top: 1px solid var(--border-light);
+	text-align: left;
+	vertical-align: middle;
+}
+.money-dtable :is(th, td):first-child {
+	padding-left: 0;
+}
+.money-dtable :is(th, td):last-child {
+	padding-right: 0;
+}
+.money-dtable thead th {
+	border-top: 0;
+	padding-top: 0;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--ink-muted);
+	white-space: nowrap;
+}
+.money-dtable .num {
+	text-align: right;
+}
+.money-dtable td.mono {
+	font-size: 13px;
+	color: var(--ink);
+}
+.money-dtable tbody th {
+	font-weight: 400;
+	color: var(--ink-strong);
+}
+.money-dtable tbody tr:not(.money-edit-box):hover {
+	background: color-mix(in srgb, var(--flow-debt) 7%, transparent);
+}
+#moneyDebtTitle .money-title-figure {
+	color: var(--flow-debt);
+}
+.money-dtable .money-state {
+	justify-content: flex-end;
+}
+.money-dtable tr.money-row-error > td {
+	padding: 0 0 10px;
+}
+.money-dtable tfoot :is(th, td) {
+	border-top: 1px solid var(--border);
+	color: var(--ink-strong);
+	font-weight: 600;
+	background: color-mix(in srgb, var(--flow-debt) 8%, transparent);
+}
+.money-dtable tfoot td.mono {
+	color: var(--ink-strong);
+}
+.money-dtable-foot {
+	font-size: 12px;
+	font-weight: 400;
+	color: var(--ink-mid);
+}
+.money-payoff {
+	white-space: nowrap;
+}
+.money-payoff-note {
+	display: block;
+	font-size: 12px;
+	color: var(--ink-muted);
+}
+.money-payoff-missing {
+	font-size: 12px;
+	color: var(--yellow);
+}
+.money-runway {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.money-runway-ticks {
+	display: block;
+	height: 12px;
+	width: calc(var(--n) * 7px);
+	background: repeating-linear-gradient(90deg, color-mix(in oklch, var(--flow-debt) 70%, var(--panel)) 0 4px, transparent 4px 7px);
+}
+.money-runway-ticks.is-unknown {
+	width: 84px;
+	background: none;
+	border: 1px dashed var(--border);
+	height: 10px;
+}
+.money-history .money-row {
+	grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 1fr));
+}
+.money-row > .mono {
+	text-align: right;
+	font-size: 13px;
+}
+.money-head {
+	border-top: 0;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--ink-muted);
+}
+.money-head span:not(:first-child) {
+	text-align: right;
+}
+
+/* ── Audit ───────────────────────────────────────────────────── */
+.money-audit {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+	gap: 0 32px;
+}
+.money-audit li {
+	display: grid;
+	grid-template-columns: 76px minmax(0, 1fr);
+	align-items: start;
+	gap: 12px;
+	padding: 10px 0;
+	border-top: 1px solid var(--border-light);
+}
+.money-audit .badge {
+	justify-content: center;
+}
+/* priority by intensity of the one warning hue: critical solid, high tint, medium neutral */
+.money-priority[data-priority="critical"] {
+	background: var(--yellow);
+	border-color: var(--yellow);
+	color: var(--on-ember);
+}
+.money-priority[data-priority="high"] {
+	background: var(--yellow-light);
+	border-color: color-mix(in srgb, var(--yellow) 40%, transparent);
+	color: var(--yellow);
+}
+.money-audit p {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.5;
+	text-wrap: pretty;
+}
+.money-audit-issue {
+	color: var(--ink);
+}
+.money-audit-fix {
+	color: var(--ink-mid);
+	margin-top: 4px !important;
+}
+.money-audit-fix .mono {
+	font-size: 12px;
+	color: var(--ink-muted);
+}
+
+/* ── Narrow ──────────────────────────────────────────────────── */
+/* The stage folds to one column on the page container, not the viewport.
+   Bills reflow in a row-first grid with 300px minimum columns; the debts
+   table keeps its columns and scrolls sideways inside its card. */
+.money-bills {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+	column-gap: 24px;
+	align-content: start;
+	padding: 8px 12px;
+	border: 1px solid color-mix(in srgb, var(--blue) 58%, var(--border));
+	background: color-mix(in srgb, var(--blue) 18%, var(--panel-deep));
+}
+.money-bills > .money-item-wrap {
+	min-width: 0;
+}
+.money-bills .money-item {
+	padding: 12px 8px;
+	border-color: color-mix(in srgb, var(--blue) 22%, var(--border-light));
+}
+.money-bills .money-item-amount {
+	color: var(--blue);
+	font-weight: 600;
+}
+#moneyBillsTitle .money-title-figure {
+	color: var(--blue);
+}
+@media (max-width: 640px) {
+	.money-rule {
+		margin-bottom: 16px;
+	}
+	.money-track {
+		height: 56px;
+	}
+	.money-dim {
+		height: 56px;
+	}
+	.money-dim-figure {
+		gap: 6px;
+	}
+	.money-dim-figure .mono {
+		font-size: 24px;
+	}
+	.money-dim-unit {
+		max-width: 112px;
+		white-space: normal;
+		text-align: right;
+		line-height: 1.25;
+	}
+	.money-section summary {
+		grid-template-columns: minmax(0, 1fr) auto;
+		column-gap: 8px;
+	}
+	.money-section-share {
+		display: none;
+	}
+	.money-section-count {
+		grid-column: 1 / -1;
+		text-align: left;
+		padding-left: 15px;
+	}
+	.money-bar {
+		grid-template-columns: minmax(0, 1fr) 68px;
+	}
+	.money-bar-track {
+		grid-column: 1 / -1;
+		grid-row: 2;
+	}
+	.money-seg.is-small span {
+		display: none;
+	}
+	.money-btn {
+		min-height: 44px;
+	}
+	/* platform guard (as on Run): iOS zooms the page into fields under 16px */
+	.money-edit .run-input,
+	.money-edit .run-select {
+		font-size: 16px;
+	}
+	.money-history .money-head {
+		display: none;
+	}
+	.money-history .money-row > .mono {
+		font-size: 12px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.money-seg,
+	.money-section-name::before {
+		transition: none;
+	}
+}

@@ -62,6 +62,7 @@ TMP_PREFIX = ".brain-"
 TMP_SUFFIX = ".tmp"
 FORMAT_MARKER = "<!-- brain-catalogue v1 -->"
 DEFAULT_QUESTIONS_NAME = "benchmark-questions.json"
+LINKED_NAME = "linked-projects.json"  # sibling projects scanned as `../Name/...` (see load_linked)
 
 TITLE_MAX = 120
 SUMMARY_MAX = 500
@@ -201,9 +202,42 @@ def sha8(data: bytes) -> str:
     return hashlib.sha1(data).hexdigest()[:8]
 
 
-def inside(root_real: str, target: str) -> bool:
+def inside(allowed_reals: Sequence[str], target: str) -> bool:
     real = os.path.realpath(target)
-    return real == root_real or real.startswith(root_real + os.sep)
+    return any(real == r or real.startswith(r + os.sep) for r in allowed_reals)
+
+
+def load_linked(root: Path) -> List[Tuple[Path, List[str]]]:
+    """(project root, included subpaths) for each sibling project in `linked-projects.json`.
+
+    Paths are scanned and cited root-relative, e.g. `../Salsa/docs/x.md`; the usual exclusion
+    policy still applies. A missing file means no linked projects.
+    """
+    try:
+        raw = json.loads((root / LINKED_NAME).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError) as exc:
+        raise BrainError(EXIT_INVALID, "bad_linked_config", f"{LINKED_NAME}: {exc}")
+    out = []
+    for name, spec in raw.items() if isinstance(raw, dict) else ():
+        if name.startswith("_"):
+            continue
+        path = spec.get("path") if isinstance(spec, dict) else None
+        include = spec.get("include") if isinstance(spec, dict) else None
+        ok = isinstance(path, str) and isinstance(include, list) and include and all(
+            isinstance(s, str) and not s.startswith("/")
+            and all(p not in ("", ".", "..") for p in s.split("/")) for s in include)
+        if not ok:
+            raise BrainError(EXIT_INVALID, "bad_linked_config", f"{LINKED_NAME}: invalid entry {name!r}")
+        out.append((Path(os.path.normpath(root / path)), include))
+    return out
+
+
+def allowed_reals(root: Path) -> Tuple[str, ...]:
+    """Real paths a catalogue entry may live under: the workspace and each linked project."""
+    return (os.path.realpath(str(root)),) + tuple(
+        os.path.realpath(str(base)) for base, _ in load_linked(root))
 
 
 def clean_cell(s: str) -> str:
@@ -394,6 +428,8 @@ def dir_exclusion(rel: str, name: str) -> Optional[str]:
     low = name.lower()
     if low in {".kb-private", ".kb-venv", "personal-kb", "eval-evidence"}:
         return "private_kb"
+    if rel.lower() == "workspace/agents/gmail-reader":
+        return "private_kb"
     if name.startswith("."):
         return "hidden_dir"
     if low in VENDOR_DIR_NAMES:
@@ -459,45 +495,67 @@ class Candidate:
     size: int
 
 
+def _scan_file(root: Path, full: str, found: List[Candidate], skipped: Counter) -> None:
+    f = os.path.basename(full)
+    rel = relposix(root, full)
+    ext = os.path.splitext(f.lower())[1]
+    if os.path.islink(full):
+        if ext in ALLOWED_EXT:
+            skipped["symlink"] += 1
+        return
+    try:
+        size = os.stat(full).st_size
+    except OSError:
+        skipped["unreadable"] += 1
+        return
+    reason = file_exclusion(rel, f, size)
+    if reason:
+        if reason != "not_text_source":
+            skipped[reason] += 1
+        return
+    found.append(Candidate(rel, full, size))
+
+
 def scan_candidates(root: Path) -> Tuple[List[Candidate], Dict[str, int]]:
-    """Walk the workspace applying the exclusion policy. Does not open files."""
+    """Walk the workspace and the included parts of linked projects applying the exclusion
+    policy. Does not open files."""
     found: List[Candidate] = []
     skipped: Counter = Counter()
-    root_s = str(root)
-    for dirpath, dirnames, filenames in os.walk(root_s, followlinks=False):
-        rel_dir = relposix(root, dirpath)
-        keep = []
-        for d in sorted(dirnames):
-            full = os.path.join(dirpath, d)
-            rel = f"{rel_dir}/{d}" if rel_dir else d
-            if os.path.islink(full):
+    starts = [str(root)]
+    for base, include in load_linked(root):
+        for sub in include:
+            parts = sub.split("/")
+            steps = [base.joinpath(*parts[:i + 1]) for i in range(len(parts))]
+            full = steps[-1]
+            if base.is_symlink() or any(s.is_symlink() for s in steps):
                 skipped["symlink"] += 1
-                continue
-            reason = dir_exclusion(rel, d)
-            if reason:
-                skipped[reason] += 1
-                continue
-            keep.append(d)
-        dirnames[:] = keep
-        for f in sorted(filenames):
-            full = os.path.join(dirpath, f)
-            rel = f"{rel_dir}/{f}" if rel_dir else f
-            ext = os.path.splitext(f.lower())[1]
-            if os.path.islink(full):
-                if ext in ALLOWED_EXT:
-                    skipped["symlink"] += 1
-                continue
-            try:
-                size = os.stat(full).st_size
-            except OSError:
-                skipped["unreadable"] += 1
-                continue
-            reason = file_exclusion(rel, f, size)
-            if reason:
-                if reason != "not_text_source":
+            elif full.is_file():
+                _scan_file(root, str(full), found, skipped)
+            elif full.is_dir():
+                reason = next((r for s in steps if (r := dir_exclusion(relposix(root, str(s)), s.name))),
+                              None)
+                if reason:
                     skipped[reason] += 1
-                continue
-            found.append(Candidate(rel, full, size))
+                else:
+                    starts.append(str(full))
+    for start in starts:
+        for dirpath, dirnames, filenames in os.walk(start, followlinks=False):
+            rel_dir = relposix(root, dirpath)
+            keep = []
+            for d in sorted(dirnames):
+                full = os.path.join(dirpath, d)
+                rel = f"{rel_dir}/{d}" if rel_dir else d
+                if os.path.islink(full):
+                    skipped["symlink"] += 1
+                    continue
+                reason = dir_exclusion(rel, d)
+                if reason:
+                    skipped[reason] += 1
+                    continue
+                keep.append(d)
+            dirnames[:] = keep
+            for f in sorted(filenames):
+                _scan_file(root, os.path.join(dirpath, f), found, skipped)
     return found, dict(sorted(skipped.items()))
 
 
@@ -548,6 +606,8 @@ def area_for(rel: str, router_map: Dict[str, Tuple[str, str]]) -> Tuple[str, str
     if best:
         return router_map[best][0], ""
     top = low.split("/", 1)[0]
+    if top == ".." and low.count("/") >= 2:  # linked project: area is its folder name
+        return re.sub(r"[^a-z0-9-]+", "-", low.split("/")[1]).strip("-") or "other", ""
     if top in {"second-brain", "tools", "docs"}:
         return "code", ""
     return "other", ""
@@ -589,7 +649,7 @@ def render_entry(e: Entry) -> str:
             f"{clean_cell(e.summary)} ‖ k: {kw} ‖ h: {hd}")
 
 
-def parse_entry(line: str) -> Optional[Entry]:
+def parse_entry(line: str, linked_prefixes: Sequence[str] = ()) -> Optional[Entry]:
     m = _ENTRY_RE.match(line.rstrip("\n"))
     if not m:
         return None
@@ -598,7 +658,9 @@ def parse_entry(line: str) -> Optional[Entry]:
         return None
     path = link[3:]
     parts = path.split("/")
-    if not path or path.startswith("/") or ".." in parts or "" in parts:
+    # A leading `..` is allowed only into a configured linked project (`../Salsa/docs/x.md`).
+    skip = next((len(p.split("/")) for p in linked_prefixes if path.startswith(p + "/")), 0)
+    if not path or path.startswith("/") or ".." in parts[skip:] or "" in parts:
         return None
     return Entry(
         path=path, title=m.group("title"), kind=m.group("kind"), area=m.group("area"),
@@ -650,9 +712,10 @@ def load_catalogue(root: Path) -> Optional[Catalogue]:
     if FORMAT_MARKER not in text:
         return None
     entries, bad = [], []
+    prefixes = [relposix(root, str(base)) for base, _ in load_linked(root)]
     for i, line in enumerate(text.split("\n"), 1):
         if line.startswith("- ["):
-            e = parse_entry(line)
+            e = parse_entry(line, prefixes)
             if e is None:
                 bad.append((i, line[:120]))
             else:
@@ -1502,10 +1565,10 @@ class _Stale(Exception):
     pass
 
 
-def read_entry(root: Path, root_real: str, e: Entry) -> Tuple[str, List[str], int]:
+def read_entry(root: Path, root_reals: Sequence[str], e: Entry) -> Tuple[str, List[str], int]:
     """Open one catalogue entry's file, verifying containment and signature."""
     p = root / e.path
-    if not p.is_file() or p.is_symlink() or not inside(root_real, str(p)):
+    if not p.is_file() or p.is_symlink() or not inside(root_reals, str(p)):
         raise _Stale(f"{e.path}: missing, symlinked, or outside root")
     try:
         if os.stat(p).st_size > MAX_FILE_BYTES:
@@ -1535,7 +1598,8 @@ def resolve_pointer(raw: str, src_rel: str, known: set) -> Optional[Tuple[str, s
         return None
     for cand in (posixpath.join(posixpath.dirname(src_rel), path), path):
         cand = posixpath.normpath(cand)
-        if cand.startswith("/") or cand == ".." or cand.startswith("../") or cand == ".":
+        # `../x` (a linked project) is followed only when catalogued, like every pointer.
+        if cand.startswith("/") or cand in ("..", "."):
             continue
         if cand in known and cand != src_rel:
             return cand, frag
@@ -1665,7 +1729,7 @@ def _query_once(root: Path, question: str) -> Tuple[dict, int]:
     if not ranked:
         return done("no_match", EXIT_OK, "no catalogue entry matched the question keywords")
     best = ranked[0]
-    root_real = os.path.realpath(str(root))
+    root_real = allowed_reals(root)
     payload["source"] = {"path": best.entry.path, "title": best.entry.title,
                          "kind": best.entry.kind, "area": best.entry.area,
                          "score": round(best.score, 3)}
@@ -1863,7 +1927,7 @@ def cmd_check(root: Path) -> Tuple[dict, int]:
             add("postings_drift", e.path, "postings index missing or out of date; run `brain.py index`")
     for ln, text in cat.bad_lines:
         add("bad_line", f"{relposix(root, str(catalogue_path(root)))}:{ln}", text)
-    root_real = os.path.realpath(str(root))
+    root_real = allowed_reals(root)
     seen: Dict[str, int] = Counter()
     for e in cat.entries:
         seen[e.path] += 1
@@ -1893,17 +1957,24 @@ def cmd_check(root: Path) -> Tuple[dict, int]:
         if (len(data), sha8(data)) in hashes:
             continue
         add("unindexed_source", c.rel, "eligible file missing from catalogue; run `brain.py index`")
+    linked = [(relposix(root, str(b)), inc) for b, inc in load_linked(root)]
     for e in cat.entries:
         if e.kind == "memory":
             continue
         base = posixpath.basename(e.path)
         reason = file_exclusion(e.path, base, e.size)
         parts = e.path.split("/")
-        d_reason = None
-        for i in range(1, len(parts)):
-            d_reason = dir_exclusion("/".join(parts[:i]), parts[i - 1])
+        d_reason, start = None, 1
+        for prefix, include in linked:
+            if e.path.startswith(prefix + "/"):
+                sub = e.path[len(prefix) + 1:]
+                if not any(sub == s or sub.startswith(s + "/") for s in include):
+                    d_reason = "not_in_linked_include"
+                start = len(prefix.split("/")) + 1  # the `../Name` prefix itself is not policy
+        for i in range(start, len(parts)):
             if d_reason:
                 break
+            d_reason = dir_exclusion("/".join(parts[:i]), parts[i - 1])
         if reason or d_reason:
             add("excluded_in_catalogue", e.path, f"policy now excludes this path ({reason or d_reason})")
     on_disk = {relposix(root, str(p)) for p in memory_files(root)}

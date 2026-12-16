@@ -60,6 +60,10 @@ Keyboard input, pointer presses, search, scrolling, resizing, live reduced-motio
 
 GSAP and Flip 3.15.1 are shipped locally under the retained GSAP Standard License. There is no ScrollTrigger, Lenis or smooth-scroll wrapper. Existing pointer drawer entry/exit remains CSS/Web Animations (220ms), and control press feedback remains 120ms. [Approved Opening Fold study and checks](../docs/plans/workspace-opening-fold/).
 
+## Linked projects
+
+Sibling projects listed in the workspace-root `linked-projects.json` appear under a virtual top folder named after the project (for example `Salsa/docs/…`, `marketing/Salsasegura/…`). Only each entry's `include` parts are scanned, with the same exclusion rules. A name that matches a real workspace folder is refused. The dashboard opens these files only inside the included parts; `.mp4`, `.webm` and `.mov` files play inline. Files under `marketing/` and words such as video, reel, remotion, instagram get the `media` topic, and videos get the `video` type.
+
 ## Refresh the index
 
 The map is a **snapshot**. New, moved or deleted files appear only after a refresh. From the dashboard, press **Refresh map** under Quick tools on Today (or Local tools on Run). From a terminal:

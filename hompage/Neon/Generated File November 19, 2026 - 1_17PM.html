@@ -1,0 +1,4698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spatial FUI Home Command Dashboard — Calendar, To-Do's &amp; System Metrics</title>
+
+  <style>
+/* =========================================================================
+   SPATIAL FUI HOME COMMAND DASHBOARD // COMPLETE STYLESHEET
+   Optical void substrate, Z-layer stack, 2.5D volumetric glass windows,
+   interactive Calendar, To-Do Queue, and System Metrics widgets.
+   ========================================================================= */
+:root {
+  --fui-bg-void: #04070d;
+  --fui-cyan: #5ce1e6;
+  --fui-cyan-bright: #9efaff;
+  --fui-cyan-dim: rgba(92, 225, 230, 0.24);
+  --fui-amber: #ffaa2b;
+  --fui-amber-bright: #ffd48a;
+  --fui-amber-dim: rgba(255, 170, 43, 0.28);
+  --fui-emerald: #38f2af;
+  --fui-emerald-dim: rgba(56, 242, 175, 0.28);
+  --fui-crimson: #ff3b5c;
+  --fui-text-primary: rgba(235, 248, 255, 0.94);
+  --fui-text-muted: rgba(155, 195, 215, 0.65);
+  --fui-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --fui-font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --stage-tilt-x: 0deg;
+  --stage-tilt-y: 0deg;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--fui-bg-void);
+  color: var(--fui-text-primary);
+  font-family: var(--fui-font-mono);
+}
+
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: rgba(4, 12, 22, 0.45); }
+::-webkit-scrollbar-thumb { background: rgba(92, 225, 230, 0.35); }
+::-webkit-scrollbar-thumb:hover { background: var(--fui-cyan); }
+
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  cursor: grab;
+  touch-action: none;
+}
+#canvas-container:active { cursor: grabbing; }
+
+#callout-svg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+  mix-blend-mode: plus-lighter;
+}
+
+.svg-leader-line {
+  fill: none;
+  stroke: var(--fui-cyan);
+  stroke-width: 1.25;
+  stroke-opacity: 0.72;
+  filter: drop-shadow(0 0 4px rgba(92, 225, 230, 0.45));
+  transition: stroke 0.28s ease;
+}
+body[data-state="alert"] .svg-leader-line { stroke: var(--fui-amber); }
+body[data-state="command"] .svg-leader-line { stroke: var(--fui-emerald); }
+
+.svg-anchor-dot { fill: var(--fui-cyan-bright); transition: fill 0.28s ease; }
+body[data-state="alert"] .svg-anchor-dot { fill: var(--fui-amber-bright); }
+body[data-state="command"] .svg-anchor-dot { fill: var(--fui-emerald); }
+
+.svg-anchor-ring {
+  fill: none;
+  stroke: var(--fui-cyan);
+  stroke-width: 1;
+  stroke-opacity: 0.65;
+  transition: stroke 0.28s ease;
+}
+body[data-state="alert"] .svg-anchor-ring { stroke: var(--fui-amber); }
+body[data-state="command"] .svg-anchor-ring { stroke: var(--fui-emerald); }
+
+#callout-pills {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.callout-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  background: rgba(6, 18, 30, 0.68);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--fui-cyan-dim);
+  padding: 5px 9px;
+  cursor: pointer;
+  min-width: 158px;
+  box-shadow: inset 0 0 12px rgba(92, 225, 230, 0.08);
+  transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+  will-change: transform, opacity;
+}
+.callout-pill:hover,
+.callout-pill.win-active {
+  border-color: var(--fui-cyan);
+  background: rgba(92, 225, 230, 0.16);
+  box-shadow: 0 0 14px rgba(92, 225, 230, 0.25);
+}
+body[data-state="alert"] .callout-pill { border-color: var(--fui-amber-dim); }
+body[data-state="alert"] .callout-pill:hover,
+body[data-state="alert"] .callout-pill.win-active {
+  border-color: var(--fui-amber);
+  background: rgba(255, 170, 43, 0.16);
+}
+body[data-state="command"] .callout-pill.win-active {
+  border-color: var(--fui-emerald);
+  box-shadow: 0 0 14px rgba(56, 242, 175, 0.22);
+}
+
+.pill-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 9px;
+  letter-spacing: 0.11em;
+  color: var(--fui-cyan);
+}
+body[data-state="alert"] .pill-head { color: var(--fui-amber); }
+body[data-state="command"] .pill-head { color: var(--fui-emerald); }
+
+.pill-tag {
+  font-size: 8px;
+  padding: 1px 4px;
+  border: 1px solid rgba(92, 225, 230, 0.35);
+  color: var(--fui-text-primary);
+}
+.pill-val {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+#spatial-window-stage {
+  position: fixed;
+  inset: 0;
+  perspective: 1400px;
+  pointer-events: none;
+  z-index: 8;
+  overflow: hidden;
+}
+
+.window-rig {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--stage-tilt-x)) rotateY(var(--stage-tilt-y));
+  transition: transform 0.16s ease-out;
+}
+
+.volumetric-window {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(145deg, rgba(10, 26, 44, 0.68) 0%, rgba(4, 12, 22, 0.82) 100%);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  border: 1px solid var(--fui-cyan-dim);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.68), inset 0 0 24px rgba(92, 225, 230, 0.09);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  clip-path: inset(50% 0% 50% 0%);
+  transform-style: preserve-3d;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.volumetric-window.is-open { pointer-events: auto; }
+body[data-state="alert"] .volumetric-window {
+  border-color: var(--fui-amber-dim);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72), inset 0 0 24px rgba(255, 170, 43, 0.12);
+}
+body[data-state="command"] .volumetric-window {
+  border-color: rgba(56, 242, 175, 0.28);
+}
+
+#win-01 {
+  top: 158px;
+  left: 22px;
+  width: 326px;
+  max-height: calc(100vh - 238px);
+  transform: translateZ(30px) rotateY(8deg);
+  transform-origin: left center;
+}
+
+#win-02 {
+  top: 158px;
+  right: 22px;
+  width: 332px;
+  max-height: calc(52vh - 102px);
+  transform: translateZ(30px) rotateY(-8deg);
+  transform-origin: right center;
+}
+
+#win-03 {
+  bottom: 74px;
+  right: 22px;
+  width: 332px;
+  transform: translateZ(38px) rotateY(-7deg) rotateX(3deg);
+  transform-origin: right bottom;
+}
+
+.win-laser-bar {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--fui-cyan-bright), transparent);
+  box-shadow: 0 0 14px var(--fui-cyan);
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+body[data-state="alert"] .win-laser-bar {
+  background: linear-gradient(90deg, transparent, var(--fui-amber-bright), transparent);
+  box-shadow: 0 0 14px var(--fui-amber);
+}
+
+.win-bracket {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-color: var(--fui-cyan);
+  border-style: solid;
+  pointer-events: none;
+  opacity: 0.85;
+  transition: border-color 0.3s ease;
+}
+body[data-state="alert"] .win-bracket { border-color: var(--fui-amber); }
+body[data-state="command"] .win-bracket { border-color: var(--fui-emerald); }
+.win-bracket.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+.win-bracket.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+.win-bracket.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+.win-bracket.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+.win-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(92, 225, 230, 0.18);
+  padding-bottom: 6px;
+}
+.win-title-group { display: flex; flex-direction: column; gap: 2px; }
+.win-kicker { font-size: 8.5px; letter-spacing: 0.14em; color: var(--fui-cyan); }
+body[data-state="alert"] .win-kicker { color: var(--fui-amber); }
+body[data-state="command"] .win-kicker { color: var(--fui-emerald); }
+.win-name {
+  font-family: var(--fui-font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+.win-close-btn {
+  appearance: none;
+  background: rgba(92, 225, 230, 0.08);
+  border: 1px solid var(--fui-cyan-dim);
+  color: var(--fui-text-primary);
+  font-family: var(--fui-font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  cursor: pointer;
+}
+.win-close-btn:hover { background: rgba(92, 225, 230, 0.24); border-color: var(--fui-cyan); }
+
+.win-viewport {
+  position: relative;
+  width: 100%;
+  height: 92px;
+  background: rgba(2, 6, 12, 0.85);
+  border: 1px solid rgba(92, 225, 230, 0.16);
+  overflow: hidden;
+}
+.win-viewport canvas { display: block; width: 100%; height: 100%; }
+
+.win-scan-wipe {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(92, 225, 230, 0.25) 50%, rgba(158, 250, 255, 0.6) 52%, transparent 54%);
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
+.win-telem-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.telem-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+  background: rgba(92, 225, 230, 0.04);
+  border-left: 2px solid rgba(92, 225, 230, 0.35);
+}
+.telem-key { color: var(--fui-text-muted); }
+.telem-val {
+  color: var(--fui-cyan-bright);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.cal-nav-btn {
+  appearance: none;
+  background: rgba(92, 225, 230, 0.08);
+  border: 1px solid var(--fui-cyan-dim);
+  color: var(--fui-text-primary);
+  font-family: var(--fui-font-mono);
+  font-size: 9.5px;
+  padding: 3px 7px;
+  cursor: pointer;
+}
+.cal-nav-btn:hover { border-color: var(--fui-cyan); background: rgba(92, 225, 230, 0.2); }
+.cal-month-label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; color: #ffffff; }
+
+.cal-weekdays,
+.cal-days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal-weekdays span { text-align: center; font-size: 8.5px; color: var(--fui-text-muted); padding-bottom: 2px; }
+.cal-day {
+  appearance: none;
+  position: relative;
+  background: rgba(6, 18, 30, 0.55);
+  border: 1px solid rgba(92, 225, 230, 0.1);
+  color: var(--fui-text-primary);
+  font-family: var(--fui-font-mono);
+  font-size: 10px;
+  padding: 4px 0 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.cal-day.empty { background: transparent; border-color: transparent; cursor: default; }
+.cal-day:not(.empty):hover { border-color: var(--fui-cyan); background: rgba(92, 225, 230, 0.16); }
+.cal-day.is-today { border-color: var(--fui-cyan); color: var(--fui-cyan-bright); font-weight: 700; }
+.cal-day.is-selected {
+  background: rgba(56, 242, 175, 0.24);
+  border-color: var(--fui-emerald);
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(56, 242, 175, 0.24);
+}
+.cal-dot {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: transparent;
+}
+.cal-day.has-events .cal-dot { background: var(--fui-emerald); box-shadow: 0 0 5px var(--fui-emerald); }
+
+.cal-agenda-head {
+  font-size: 9px;
+  letter-spacing: 0.11em;
+  color: var(--fui-cyan);
+  border-top: 1px solid rgba(92, 225, 230, 0.14);
+  padding-top: 6px;
+}
+.cal-agenda-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 92px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.agenda-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
+  background: rgba(92, 225, 230, 0.06);
+  border-left: 2px solid var(--fui-emerald);
+  font-size: 10px;
+}
+.agenda-time { color: var(--fui-emerald); font-weight: 600; font-variant-numeric: tabular-nums; }
+.agenda-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fui-text-primary); }
+.agenda-del-btn,
+.todo-del-btn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--fui-text-muted);
+  font-family: var(--fui-font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0 3px;
+}
+.agenda-del-btn:hover,
+.todo-del-btn:hover { color: var(--fui-crimson); }
+
+.widget-form { display: flex; align-items: center; gap: 4px; }
+.widget-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(3, 10, 18, 0.85);
+  border: 1px solid var(--fui-cyan-dim);
+  color: var(--fui-text-primary);
+  font-family: var(--fui-font-mono);
+  font-size: 10px;
+  padding: 5px 7px;
+  outline: none;
+}
+.widget-input:focus { border-color: var(--fui-cyan); box-shadow: 0 0 8px rgba(92, 225, 230, 0.22); }
+.widget-time-input { width: 68px; flex: 0 0 auto; color-scheme: dark; }
+.widget-submit-btn {
+  appearance: none;
+  background: rgba(56, 242, 175, 0.16);
+  border: 1px solid var(--fui-emerald);
+  color: #ffffff;
+  font-family: var(--fui-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 5px 8px;
+  cursor: pointer;
+}
+.widget-submit-btn:hover { background: rgba(56, 242, 175, 0.3); }
+
+.todo-progress-wrap { display: flex; flex-direction: column; gap: 4px; }
+.todo-progress-top { display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; color: var(--fui-text-muted); }
+.todo-progress-track { width: 100%; height: 4px; background: rgba(92, 225, 230, 0.14); overflow: hidden; }
+.todo-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--fui-cyan), var(--fui-emerald)); transition: width 0.28s ease; }
+
+.todo-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.todo-filters { display: flex; gap: 4px; }
+.todo-filter-btn {
+  appearance: none;
+  background: rgba(6, 18, 30, 0.55);
+  border: 1px solid rgba(92, 225, 230, 0.2);
+  color: var(--fui-text-muted);
+  font-family: var(--fui-font-mono);
+  font-size: 8.5px;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.todo-filter-btn.active,
+.todo-filter-btn:hover { border-color: var(--fui-cyan); color: #ffffff; background: rgba(92, 225, 230, 0.18); }
+.todo-clear-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid rgba(255, 59, 92, 0.35);
+  color: #ff8ea1;
+  font-family: var(--fui-font-mono);
+  font-size: 8.5px;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.todo-clear-btn:hover { background: rgba(255, 59, 92, 0.2); color: #ffffff; }
+
+.todo-prio-toggle {
+  appearance: none;
+  background: rgba(92, 225, 230, 0.1);
+  border: 1px solid var(--fui-cyan-dim);
+  color: var(--fui-cyan-bright);
+  font-family: var(--fui-font-mono);
+  font-size: 9px;
+  padding: 5px 6px;
+  cursor: pointer;
+}
+.todo-prio-toggle[data-prio="HIGH"] { border-color: var(--fui-amber); color: var(--fui-amber); }
+
+.todo-list { display: flex; flex-direction: column; gap: 4px; max-height: 120px; overflow-y: auto; padding-right: 2px; }
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 6px;
+  background: rgba(92, 225, 230, 0.05);
+  border: 1px solid rgba(92, 225, 230, 0.12);
+  font-size: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.todo-item:hover { background: rgba(92, 225, 230, 0.12); border-color: rgba(92, 225, 230, 0.32); }
+.todo-item.is-done { opacity: 0.58; }
+.todo-item.is-done .todo-text { text-decoration: line-through; color: var(--fui-text-muted); }
+.todo-check {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--fui-cyan);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: var(--fui-emerald);
+  flex: 0 0 auto;
+}
+.todo-item.is-done .todo-check { border-color: var(--fui-emerald); background: rgba(56, 242, 175, 0.18); }
+.todo-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.todo-prio { font-size: 8px; padding: 1px 4px; border: 1px solid var(--fui-cyan-dim); color: var(--fui-cyan); }
+.todo-prio.prio-high { border-color: var(--fui-amber); color: var(--fui-amber); }
+.todo-prio.prio-low { border-color: rgba(155, 195, 215, 0.3); color: var(--fui-text-muted); }
+
+.widget-empty {
+  font-size: 9.5px;
+  color: var(--fui-text-muted);
+  text-align: center;
+  padding: 10px 6px;
+  border: 1px dashed rgba(92, 225, 230, 0.18);
+}
+.sparkline-box { width: 100%; height: 20px; border-top: 1px solid rgba(92, 225, 230, 0.14); padding-top: 3px; }
+
+.metrics-legend { display: flex; justify-content: space-between; align-items: center; font-size: 8.5px; color: var(--fui-text-muted); }
+.legend-chips { display: flex; gap: 8px; }
+.chip-cpu { color: var(--fui-cyan); }
+.chip-mem { color: var(--fui-emerald); }
+.chip-net { color: var(--fui-amber-bright); }
+
+.sys-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 3px 6px;
+  background: rgba(92, 225, 230, 0.04);
+  border-left: 2px solid rgba(92, 225, 230, 0.35);
+}
+.sys-bar-head { display: flex; justify-content: space-between; font-size: 9.5px; }
+.sys-meter-track { width: 100%; height: 3px; background: rgba(255, 255, 255, 0.08); }
+.sys-meter-fill { height: 100%; width: 20%; background: var(--fui-cyan); transition: width 0.25s ease; }
+.sys-meter-fill.mem { background: var(--fui-emerald); }
+.sys-meter-fill.net { background: var(--fui-amber); }
+
+#graph-inspector {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 222px;
+  background: rgba(5, 15, 27, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--fui-cyan);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.78);
+  padding: 9px 11px;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 14;
+  transition: opacity 0.18s ease;
+  will-change: transform, opacity;
+}
+#graph-inspector.visible { opacity: 1; }
+.gi-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(92, 225, 230, 0.22);
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+}
+.gi-id { font-size: 11px; font-weight: 700; color: #ffffff; letter-spacing: 0.08em; }
+.gi-role { font-size: 9px; color: var(--fui-cyan); letter-spacing: 0.08em; }
+.gi-grid { display: grid; grid-template-columns: auto auto; gap: 3px 10px; font-size: 10px; font-variant-numeric: tabular-nums; }
+.gi-k { color: var(--fui-text-muted); }
+.gi-v { color: var(--fui-cyan-bright); text-align: right; }
+
+.hud-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 22px;
+  z-index: 15;
+}
+.hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+.hud-card {
+  background: rgba(8, 20, 34, 0.56);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--fui-cyan-dim);
+  padding: 10px 14px;
+  position: relative;
+  box-shadow: inset 0 0 18px rgba(92, 225, 230, 0.07);
+  transition: border-color 0.3s ease;
+}
+body[data-state="alert"] .hud-card { border-color: var(--fui-amber-dim); }
+body[data-state="command"] .hud-card { border-color: var(--fui-emerald-dim); }
+.hud-card::before,
+.hud-card::after { content: ''; position: absolute; width: 8px; height: 8px; border-color: var(--fui-cyan); border-style: solid; }
+.hud-card::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+.hud-card::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+body[data-state="alert"] .hud-card::before,
+body[data-state="alert"] .hud-card::after { border-color: var(--fui-amber); }
+body[data-state="command"] .hud-card::before,
+body[data-state="command"] .hud-card::after { border-color: var(--fui-emerald); }
+
+.hud-kicker {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fui-cyan);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+body[data-state="alert"] .hud-kicker { color: var(--fui-amber); }
+body[data-state="command"] .hud-kicker { color: var(--fui-emerald); }
+
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--fui-cyan); box-shadow: 0 0 8px var(--fui-cyan); }
+body[data-state="command"] .status-dot { background: var(--fui-emerald); box-shadow: 0 0 8px var(--fui-emerald); }
+body[data-state="alert"] .status-dot { background: var(--fui-amber); box-shadow: 0 0 10px var(--fui-amber); animation: pulseDot 0.72s infinite alternate ease-in-out; }
+@keyframes pulseDot { from { opacity: 0.35; transform: scale(0.85); } to { opacity: 1; transform: scale(1.25); } }
+
+.hud-clock { font-size: 24px; font-weight: 700; letter-spacing: 0.08em; color: #ffffff; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.hud-date { font-size: 10px; letter-spacing: 0.12em; color: var(--fui-text-muted); margin-top: 2px; }
+
+.audio-status-row {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(92, 225, 230, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 9px;
+}
+.audio-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
+.audio-bar { width: 2.5px; height: 3px; background: var(--fui-cyan); transition: height 0.08s ease; }
+body[data-state="command"] .audio-bar { background: var(--fui-emerald); }
+body[data-state="alert"] .audio-bar { background: var(--fui-amber); }
+
+#topology-bar { pointer-events: auto; flex: 1 1 380px; max-width: 520px; display: flex; flex-direction: column; gap: 6px; z-index: 20; }
+.topo-top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.topo-counter { font-size: 9px; letter-spacing: 0.11em; color: var(--fui-text-muted); font-variant-numeric: tabular-nums; }
+.topo-counter strong { color: var(--fui-cyan-bright); }
+
+.search-box-wrap { position: relative; display: flex; align-items: center; background: rgba(4, 12, 22, 0.78); border: 1px solid var(--fui-cyan-dim); padding: 0 8px; }
+.search-box-wrap:focus-within { border-color: var(--fui-cyan); }
+.search-prefix { font-size: 9px; color: var(--fui-cyan); margin-right: 6px; }
+#node-search-input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--fui-text-primary); font-family: var(--fui-font-mono); font-size: 10.5px; padding: 5px 4px; }
+.search-clear-btn { appearance: none; background: transparent; border: none; color: var(--fui-text-muted); cursor: pointer; display: none; }
+.search-clear-btn.visible { display: inline-block; }
+.search-kbd-hint { font-size: 8.5px; padding: 1px 4px; border: 1px solid rgba(255, 255, 255, 0.18); color: var(--fui-text-muted); }
+
+#search-results-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: -1px;
+  right: -1px;
+  background: rgba(5, 14, 24, 0.96);
+  border: 1px solid var(--fui-cyan-dim);
+  max-height: 195px;
+  overflow-y: auto;
+  display: none;
+  z-index: 40;
+}
+#search-results-dropdown.open { display: block; }
+.search-result-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 9px; border-bottom: 1px solid rgba(92, 225, 230, 0.1); cursor: pointer; font-size: 9.5px; }
+.search-result-item:hover, .search-result-item.selected { background: rgba(92, 225, 230, 0.18); }
+.sri-left { display: flex; align-items: center; gap: 7px; }
+.sri-id { color: #ffffff; font-weight: 600; }
+.sri-role { font-size: 8.5px; padding: 1px 4px; border: 1px solid var(--fui-cyan-dim); color: var(--fui-cyan); }
+.sri-role.fault { border-color: var(--fui-amber-dim); color: var(--fui-amber); }
+.sri-meta { color: var(--fui-text-muted); }
+
+.filter-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+.filter-pill {
+  appearance: none;
+  background: rgba(6, 18, 30, 0.6);
+  border: 1px solid rgba(92, 225, 230, 0.22);
+  color: var(--fui-text-muted);
+  font-family: var(--fui-font-mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  cursor: pointer;
+}
+.filter-pill:hover, .filter-pill.active { border-color: var(--fui-cyan); background: rgba(92, 225, 230, 0.2); color: #ffffff; }
+
+.route-tracer-strip { padding: 5px 8px; background: rgba(3, 10, 19, 0.72); border: 1px solid rgba(92, 225, 230, 0.2); display: flex; flex-direction: column; gap: 3px; }
+.route-tracer-strip.has-route { border-color: var(--fui-emerald); }
+.route-top-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 9px; }
+.route-label { color: var(--fui-cyan); font-weight: 600; }
+.route-tracer-strip.has-route .route-label { color: var(--fui-emerald); }
+.route-metrics { color: var(--fui-text-muted); margin-left: auto; font-variant-numeric: tabular-nums; }
+.route-clear-btn { appearance: none; background: rgba(92, 225, 230, 0.1); border: 1px solid rgba(92, 225, 230, 0.32); color: #ffffff; font-family: var(--fui-font-mono); font-size: 8px; padding: 2px 5px; cursor: pointer; display: none; }
+.route-clear-btn.visible { display: inline-block; }
+.route-hops-trail { font-size: 9px; color: var(--fui-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.telemetry-grid { display: grid; grid-template-columns: auto auto; gap: 3px 14px; font-size: 10px; font-variant-numeric: tabular-nums; }
+.telemetry-label { color: var(--fui-text-muted); }
+.telemetry-val { color: var(--fui-cyan-bright); text-align: right; }
+
+.hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.dock-group { pointer-events: auto; display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.fui-btn {
+  appearance: none;
+  background: rgba(8, 22, 36, 0.66);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--fui-cyan-dim);
+  color: var(--fui-text-muted);
+  font-family: var(--fui-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 7px 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+.fui-btn:hover { border-color: var(--fui-cyan); color: #ffffff; background: rgba(92, 225, 230, 0.14); }
+.fui-btn .key-cap { font-size: 9px; padding: 1px 4px; border: 1px solid rgba(255, 255, 255, 0.22); }
+.fui-btn.active { border-color: var(--fui-cyan); background: rgba(92, 225, 230, 0.2); color: #ffffff; }
+.fui-btn[data-target="command"].active { border-color: var(--fui-emerald); background: rgba(56, 242, 175, 0.2); }
+.fui-btn[data-target="alert"].active { border-color: var(--fui-amber); background: rgba(255, 170, 43, 0.22); }
+
+@media (max-width: 1120px) {
+  .hud-top { flex-wrap: wrap; }
+  #topology-bar { order: 3; flex: 1 1 100%; max-width: 100%; }
+}
+
+@media (max-width: 820px) {
+  #spatial-window-stage { overflow-y: auto; pointer-events: none; }
+  .window-rig { transform: none; display: flex; flex-direction: column; gap: 12px; padding: 180px 14px 80px; }
+  #win-01, #win-02, #win-03 {
+    position: relative;
+    top: auto; left: auto; right: auto; bottom: auto;
+    width: 100%;
+    max-height: none;
+    transform: none;
+  }
+}
+
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://esm.sh/three@0.170.0",
+        "three/addons/": "https://esm.sh/three@0.170.0/examples/jsm/",
+        "gsap": "https://esm.sh/gsap@3.12.5"
+      }
+    }
+  </script>
+</head>
+<body data-state="command">
+  <div id="canvas-container"></div>
+
+  <svg id="callout-svg" aria-hidden="true">
+    <g id="svg-node-0">
+      <circle class="svg-anchor-ring" r="7" cx="0" cy="0"></circle>
+      <circle class="svg-anchor-dot" r="2.6" cx="0" cy="0"></circle>
+      <polyline class="svg-leader-line" points="0,0 0,0 0,0"></polyline>
+    </g>
+    <g id="svg-node-1">
+      <circle class="svg-anchor-ring" r="7" cx="0" cy="0"></circle>
+      <circle class="svg-anchor-dot" r="2.6" cx="0" cy="0"></circle>
+      <polyline class="svg-leader-line" points="0,0 0,0 0,0"></polyline>
+    </g>
+    <g id="svg-node-2">
+      <circle class="svg-anchor-ring" r="7" cx="0" cy="0"></circle>
+      <circle class="svg-anchor-dot" r="2.6" cx="0" cy="0"></circle>
+      <polyline class="svg-leader-line" points="0,0 0,0 0,0"></polyline>
+    </g>
+  </svg>
+
+  <div id="callout-pills">
+    <div class="callout-pill" id="pill-node-0" data-open-win="win1" role="button" tabindex="0">
+      <div class="pill-head"><span>NODE_01 // CALENDAR</span><span class="pill-tag">WIN_01</span></div>
+      <div class="pill-val" id="pill-val-0">SYNCING...</div>
+    </div>
+    <div class="callout-pill" id="pill-node-1" data-open-win="win2" role="button" tabindex="0">
+      <div class="pill-head"><span>NODE_02 // TO-DO LIST</span><span class="pill-tag">WIN_02</span></div>
+      <div class="pill-val" id="pill-val-1">0/0 DONE</div>
+    </div>
+    <div class="callout-pill" id="pill-node-2" data-open-win="win3" role="button" tabindex="0">
+      <div class="pill-head"><span>NODE_03 // SYS_METRICS</span><span class="pill-tag">WIN_03</span></div>
+      <div class="pill-val" id="pill-val-2">60 FPS • --% CPU</div>
+    </div>
+  </div>
+
+  <div id="spatial-window-stage">
+    <div class="window-rig">
+      <section class="volumetric-window" id="win-01" aria-label="Calendar and Daily Agenda">
+        <div class="win-laser-bar"></div>
+        <span class="win-bracket tl"></span><span class="win-bracket tr"></span>
+        <span class="win-bracket bl"></span><span class="win-bracket br"></span>
+
+        <div class="win-header">
+          <div class="win-title-group">
+            <span class="win-kicker">WIN_01 // SCHEDULE // LOCAL_SYNC</span>
+            <span class="win-name">CALENDAR &amp; AGENDA</span>
+          </div>
+          <button type="button" class="win-close-btn" data-close-win="win1">[×]</button>
+        </div>
+
+        <div class="cal-nav">
+          <button type="button" class="cal-nav-btn" id="cal-prev-btn" aria-label="Previous Month">&lt;</button>
+          <span class="cal-month-label" id="cal-month-label">NOV 2026</span>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="cal-nav-btn" id="cal-today-btn">TODAY</button>
+            <button type="button" class="cal-nav-btn" id="cal-next-btn" aria-label="Next Month">&gt;</button>
+          </div>
+        </div>
+
+        <div class="cal-weekdays" aria-hidden="true">
+          <span>SU</span><span>MO</span><span>TU</span><span>WE</span><span>TH</span><span>FR</span><span>SA</span>
+        </div>
+        <div class="cal-days-grid" id="cal-days-grid"></div>
+
+        <div class="cal-agenda-head" id="cal-agenda-date">AGENDA // TODAY</div>
+        <div class="cal-agenda-list" id="cal-agenda-list"></div>
+
+        <form class="widget-form" id="cal-add-form">
+          <input type="time" class="widget-input widget-time-input" id="cal-event-time" value="12:00" aria-label="Event time" />
+          <input type="text" class="widget-input" id="cal-event-title" placeholder="+ ADD EVENT..." autocomplete="off" aria-label="Event title" />
+          <button type="submit" class="widget-submit-btn">+</button>
+        </form>
+
+        <div class="win-telem-list">
+          <div class="telem-row"><span class="telem-key">NEXT_UP</span><span class="telem-val" id="cal-next-event">CLEAR SCHEDULE</span></div>
+          <div class="telem-row"><span class="telem-key">TODAY_LOAD</span><span class="telem-val" id="cal-today-count">0 SCHEDULED</span></div>
+        </div>
+      </section>
+
+      <section class="volumetric-window" id="win-02" aria-label="To-Do Queue">
+        <div class="win-laser-bar"></div>
+        <span class="win-bracket tl"></span><span class="win-bracket tr"></span>
+        <span class="win-bracket bl"></span><span class="win-bracket br"></span>
+
+        <div class="win-header">
+          <div class="win-title-group">
+            <span class="win-kicker">WIN_02 // WORKFLOW // PERSISTED</span>
+            <span class="win-name">TO-DO QUEUE</span>
+          </div>
+          <button type="button" class="win-close-btn" data-close-win="win2">[×]</button>
+        </div>
+
+        <div class="todo-progress-wrap">
+          <div class="todo-progress-top"><span>COMPLETION</span><span id="todo-progress-text">0/0 COMPLETE (0%)</span></div>
+          <div class="todo-progress-track"><div class="todo-progress-fill" id="todo-progress-fill"></div></div>
+        </div>
+
+        <form class="widget-form" id="todo-add-form">
+          <input type="text" class="widget-input" id="todo-input" placeholder="+ NEW TASK [ENTER]..." autocomplete="off" aria-label="New task" />
+          <button type="button" class="todo-prio-toggle" id="todo-prio-btn" data-prio="NORM" title="Cycle priority">NORM</button>
+          <button type="submit" class="widget-submit-btn">+</button>
+        </form>
+
+        <div class="todo-toolbar">
+          <div class="todo-filters" role="group" aria-label="Filter tasks">
+            <button type="button" class="todo-filter-btn active" data-todo-filter="ALL">ALL</button>
+            <button type="button" class="todo-filter-btn" data-todo-filter="ACTIVE">ACTIVE</button>
+            <button type="button" class="todo-filter-btn" data-todo-filter="DONE">DONE</button>
+          </div>
+          <button type="button" class="todo-clear-btn" id="todo-clear-done-btn">CLEAR DONE</button>
+        </div>
+
+        <div class="todo-list" id="todo-list"></div>
+
+        <svg class="sparkline-box" viewBox="0 0 260 22" preserveAspectRatio="none" aria-label="Task completion trend">
+          <polyline id="todo-sparkline" fill="none" stroke="#38f2af" stroke-width="1.5" points="0,20 260,20"></polyline>
+        </svg>
+      </section>
+
+      <section class="volumetric-window" id="win-03" aria-label="Live System Metrics">
+        <div class="win-laser-bar"></div>
+        <span class="win-bracket tl"></span><span class="win-bracket tr"></span>
+        <span class="win-bracket bl"></span><span class="win-bracket br"></span>
+
+        <div class="win-header">
+          <div class="win-title-group">
+            <span class="win-kicker">WIN_03 // TELEMETRY // <span id="sys-source-badge">LOCAL_RUNTIME</span></span>
+            <span class="win-name">SYSTEM METRICS</span>
+          </div>
+          <button type="button" class="win-close-btn" data-close-win="win3">[×]</button>
+        </div>
+
+        <div class="metrics-legend">
+          <span>LIVE TRACE (64 SAMPLES)</span>
+          <div class="legend-chips">
+            <span class="chip-cpu">■ CPU</span>
+            <span class="chip-mem">■ MEM</span>
+            <span class="chip-net">■ NET</span>
+          </div>
+        </div>
+
+        <div class="win-viewport">
+          <canvas id="canvas-sys-metrics"></canvas>
+          <div class="win-scan-wipe"></div>
+        </div>
+
+        <div class="win-telem-list">
+          <div class="sys-bar-row">
+            <div class="sys-bar-head"><span class="telem-key">CPU_LOAD</span><span class="telem-val" id="sys-cpu-val">--% • -- CORES</span></div>
+            <div class="sys-meter-track"><div class="sys-meter-fill" id="sys-bar-cpu"></div></div>
+          </div>
+          <div class="sys-bar-row">
+            <div class="sys-bar-head"><span class="telem-key">MEM_USAGE</span><span class="telem-val" id="sys-mem-val">--% • HEAP</span></div>
+            <div class="sys-meter-track"><div class="sys-meter-fill mem" id="sys-bar-mem"></div></div>
+          </div>
+          <div class="sys-bar-row">
+            <div class="sys-bar-head"><span class="telem-key">NET_UPLINK</span><span class="telem-val" id="sys-net-val">ONLINE</span></div>
+            <div class="sys-meter-track"><div class="sys-meter-fill net" id="sys-bar-net"></div></div>
+          </div>
+          <div class="telem-row"><span class="telem-key">RENDER_PERF</span><span class="telem-val" id="sys-perf-val">60 FPS • 16.6ms</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="graph-inspector" aria-hidden="true">
+    <div class="gi-header">
+      <span class="gi-id" id="gi-node-id">HOME_CORE</span>
+      <span class="gi-role" id="gi-node-role">HUB // Z+0.14</span>
+    </div>
+    <div class="gi-grid">
+      <span class="gi-k">DEGREE</span><span class="gi-v" id="gi-degree">5 LINKS</span>
+      <span class="gi-k">LATENCY</span><span class="gi-v" id="gi-latency">0.4 ms</span>
+      <span class="gi-k">STATUS</span><span class="gi-v" id="gi-throughput">100% SYNC</span>
+      <span class="gi-k">PANEL</span><span class="gi-v" id="gi-window">WIN_01 [CALENDAR]</span>
+    </div>
+  </div>
+
+  <div class="hud-layer">
+    <div class="hud-top">
+      <div class="hud-card">
+        <div class="hud-kicker"><span class="status-dot"></span><span id="state-label">MODE // HOME_COMMAND</span></div>
+        <div class="hud-clock" id="hud-clock">00:00:00</div>
+        <div class="hud-date" id="hud-date">LOADING DATE...</div>
+        <div class="audio-status-row">
+          <span class="telemetry-label" id="audio-status-text">SYNTH // STANDBY (CLICK TO ARM)</span>
+          <div class="audio-bars" id="audio-bars">
+            <span class="audio-bar"></span><span class="audio-bar"></span><span class="audio-bar"></span>
+            <span class="audio-bar"></span><span class="audio-bar"></span><span class="audio-bar"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-card" id="topology-bar" role="region" aria-label="Home Topology Search and Filter">
+        <div class="topo-top-row">
+          <div class="hud-kicker" style="margin-bottom: 0;">HOME TOPOLOGY // QUICK JUMP &amp; 3D ROUTE</div>
+          <div class="topo-counter" id="topo-match-counter"><strong>14/14</strong> NODES • <strong>22/22</strong> LINKS</div>
+        </div>
+
+        <div class="search-box-wrap">
+          <span class="search-prefix">FIND://</span>
+          <input type="text" id="node-search-input" placeholder="SEARCH CALENDAR, TODOS, CPU, MEM, HUB..." autocomplete="off" spellcheck="false" aria-label="Search home dashboard nodes" />
+          <button type="button" class="search-clear-btn" id="search-clear-btn" aria-label="Clear search">×</button>
+          <span class="search-kbd-hint">/</span>
+          <div id="search-results-dropdown" role="listbox" aria-label="Matching home nodes"></div>
+        </div>
+
+        <div class="filter-pills" id="topology-filters" role="group" aria-label="Home Topology Filters">
+          <button type="button" class="filter-pill active" data-filter="ALL">All (14)</button>
+          <button type="button" class="filter-pill" data-filter="HUB">Hubs (3)</button>
+          <button type="button" class="filter-pill" data-filter="CALENDAR">Calendar (4)</button>
+          <button type="button" class="filter-pill" data-filter="TASKS">Tasks (4)</button>
+          <button type="button" class="filter-pill" data-filter="SYSTEM">System (3)</button>
+        </div>
+
+        <div class="route-tracer-strip" id="route-tracer-bar">
+          <div class="route-top-line">
+            <span class="route-label" id="route-summary-text">ROUTE // SELECT 2 NODES</span>
+            <span class="route-metrics" id="route-metrics-text">DIJKSTRA_3D_READY</span>
+            <button type="button" class="route-clear-btn" id="clear-route-btn" title="Clear Traced Route [C]">CLEAR [C]</button>
+          </div>
+          <div class="route-hops-trail" id="route-hops-trail">Click any 3D node to focus its panel or 2 nodes to trace path</div>
+        </div>
+      </div>
+
+      <div class="hud-card">
+        <div class="hud-kicker">HOME OVERVIEW</div>
+        <div class="telemetry-grid">
+          <span class="telemetry-label">FRAME_RATE</span><span class="telemetry-val" id="hud-val-fps">60 FPS</span>
+          <span class="telemetry-label">CPU_LOAD</span><span class="telemetry-val" id="hud-val-cpu">--%</span>
+          <span class="telemetry-label">MEM_USAGE</span><span class="telemetry-val" id="hud-val-mem">--%</span>
+          <span class="telemetry-label">TO-DO_QUEUE</span><span class="telemetry-val" id="hud-val-tasks">0/0 DONE</span>
+          <span class="telemetry-label">CALENDAR</span><span class="telemetry-val" id="hud-val-events">0 TODAY</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="dock-group" role="group" aria-label="Dashboard Modes">
+        <button type="button" class="fui-btn" data-target="ambient"><span class="key-cap">1</span>Ambient</button>
+        <button type="button" class="fui-btn" data-target="calendar"><span class="key-cap">2</span>Calendar</button>
+        <button type="button" class="fui-btn" data-target="focus"><span class="key-cap">3</span>Focus</button>
+        <button type="button" class="fui-btn" data-target="alert"><span class="key-cap">4</span>Alert</button>
+        <button type="button" class="fui-btn active" data-target="command"><span class="key-cap">5</span>Command</button>
+      </div>
+
+      <div class="dock-group" role="group" aria-label="Panel Controls">
+        <button type="button" class="fui-btn active" data-win-toggle="win1"><span class="key-cap">W1</span>Calendar</button>
+        <button type="button" class="fui-btn active" data-win-toggle="win2"><span class="key-cap">W2</span>To-Do's</button>
+        <button type="button" class="fui-btn active" data-win-toggle="win3"><span class="key-cap">W3</span>Metrics</button>
+        <button type="button" class="fui-btn active" id="toggle-all-win-btn"><span class="key-cap">W</span>All</button>
+        <button type="button" class="fui-btn active" id="toggle-graph-btn"><span class="key-cap">G</span>Graph</button>
+      </div>
+
+      <div class="dock-group">
+        <button type="button" class="fui-btn" id="mute-btn"><span class="key-cap">M</span>Mute</button>
+        <button type="button" class="fui-btn" id="reset-cam-btn"><span class="key-cap">R</span>Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import gsap from 'gsap';
+
+/* =========================================================================
+   MODULE 01 // PROCEDURAL WEB AUDIO SYNTHESIZER (FuiAudioEngine)
+   Pure Web Audio synthesis with zero external sound file URLs.
+   ========================================================================= */
+class FuiAudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.masterGain = null;
+    this.isMuted = false;
+    this.isUnlocked = false;
+    this.energy = 0.08;
+    this.lastSweepSector = -1;
+    this.statusEl = document.getElementById('audio-status-text');
+    this.lastBarHeights = [];
+  }
+
+  unlock() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.isMuted ? 0 : 0.35;
+      this.masterGain.connect(this.ctx.destination);
+      this.ctx.addEventListener?.('statechange', () => this.updateStatusLabel());
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().then(() => this.updateStatusLabel()).catch(() => {});
+    }
+    if (!this.isUnlocked) {
+      this.isUnlocked = true;
+      this.updateStatusLabel();
+    }
+  }
+
+  canPlay() {
+    return Boolean(this.ctx && this.isUnlocked && !this.isMuted && this.ctx.state === 'running');
+  }
+
+  boostEnergy(amount = 0.4) {
+    this.energy = Math.min(1.0, this.energy + amount);
+  }
+
+  updateStatusLabel() {
+    if (!this.statusEl) return;
+    if (this.isMuted) {
+      this.statusEl.textContent = 'SYNTH // MUTED [M]';
+    } else if (this.isUnlocked && this.ctx?.state === 'running') {
+      this.statusEl.textContent = 'SYNTH // ARMED (48KHZ DSP)';
+    } else if (this.isUnlocked) {
+      this.statusEl.textContent = 'SYNTH // RESUMING DSP...';
+    } else {
+      this.statusEl.textContent = 'SYNTH // STANDBY (CLICK TO ARM)';
+    }
+  }
+
+  setMuted(muted) {
+    this.isMuted = Boolean(muted);
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : 0.35, this.ctx.currentTime, 0.02);
+    }
+    this.updateStatusLabel();
+  }
+
+  toggleMute() {
+    this.unlock();
+    this.setMuted(!this.isMuted);
+    return this.isMuted;
+  }
+
+  scheduleTone({
+    type = 'sine',
+    startFreq,
+    endFreq = null,
+    startTime,
+    duration,
+    peakGain,
+    ramp = 'exponential',
+  }) {
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    const ctxNow = this.ctx.currentTime;
+    const t0 = startTime ?? ctxNow;
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(startFreq, t0);
+    if (endFreq !== null && endFreq !== startFreq) {
+      if (ramp === 'linear') {
+        osc.frequency.linearRampToValueAtTime(endFreq, t0 + duration);
+      } else {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(1, endFreq), t0 + duration);
+      }
+    }
+
+    if (t0 > ctxNow) {
+      gain.gain.setValueAtTime(0.0001, ctxNow);
+    }
+    gain.gain.setValueAtTime(peakGain, t0);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.015);
+  }
+
+  playUiClick() {
+    if (!this.canPlay()) return;
+    this.scheduleTone({
+      type: 'sine',
+      startFreq: 1750,
+      endFreq: 880,
+      duration: 0.03,
+      peakGain: 0.08,
+    });
+    this.boostEnergy(0.28);
+  }
+
+  playNodeHover(degree = 3) {
+    if (!this.canPlay()) return;
+    const baseFreq = 920 + Math.min(degree, 8) * 115;
+    this.scheduleTone({
+      type: 'triangle',
+      startFreq: baseFreq,
+      endFreq: baseFreq * 1.24,
+      duration: 0.05,
+      peakGain: 0.065,
+    });
+    this.boostEnergy(0.32);
+  }
+
+  playPathTraced(hopCount = 3) {
+    if (!this.canPlay()) return;
+    const now = this.ctx.currentTime;
+    const steps = Math.max(2, Math.min(hopCount + 1, 7));
+    const scale = [660, 880, 990, 1180, 1320, 1560, 1760];
+
+    for (let i = 0; i < steps; i++) {
+      const isLast = i === steps - 1;
+      this.scheduleTone({
+        type: isLast ? 'triangle' : 'sine',
+        startFreq: scale[i],
+        startTime: now + i * 0.052,
+        duration: isLast ? 0.24 : 0.09,
+        peakGain: isLast ? 0.095 : 0.06,
+      });
+    }
+    this.boostEnergy(0.85);
+  }
+
+  playSweepPing(normalizedAngle) {
+    if (!this.canPlay()) return;
+    const sector = Math.floor(normalizedAngle * 3);
+    if (sector === this.lastSweepSector) return;
+    this.lastSweepSector = sector;
+
+    const freqs = [1180, 1320, 1480];
+    this.scheduleTone({
+      type: 'sine',
+      startFreq: freqs[sector % 3],
+      duration: 0.075,
+      peakGain: 0.028,
+    });
+    this.boostEnergy(0.22);
+  }
+
+  playWindowOpen(pitchScale = 1.0) {
+    if (!this.canPlay()) return;
+    const now = this.ctx.currentTime;
+
+    this.scheduleTone({
+      type: 'triangle',
+      startFreq: 220 * pitchScale,
+      endFreq: 980 * pitchScale,
+      startTime: now,
+      duration: 0.18,
+      peakGain: 0.09,
+    });
+
+    this.scheduleTone({
+      type: 'sine',
+      startFreq: 1480 * pitchScale,
+      startTime: now + 0.11,
+      duration: 0.21,
+      peakGain: 0.075,
+    });
+
+    this.boostEnergy(0.65);
+  }
+
+  playWindowClose() {
+    if (!this.canPlay()) return;
+    this.scheduleTone({
+      type: 'sine',
+      startFreq: 760,
+      endFreq: 210,
+      duration: 0.13,
+      peakGain: 0.07,
+    });
+    this.boostEnergy(0.35);
+  }
+
+  playStateTransition(stateName) {
+    if (!this.canPlay()) return;
+    const now = this.ctx.currentTime;
+
+    if (stateName === 'locked') {
+      this.scheduleTone({
+        type: 'sine',
+        startFreq: 150,
+        endFreq: 48,
+        startTime: now,
+        duration: 0.25,
+        peakGain: 0.24,
+      });
+
+      [880, 1320, 1760].forEach((freq, i) => {
+        this.scheduleTone({
+          type: 'triangle',
+          startFreq: freq,
+          startTime: now + i * 0.035,
+          duration: 0.24,
+          peakGain: 0.075,
+        });
+      });
+      this.boostEnergy(0.95);
+    } else if (stateName === 'alert') {
+      [0, 0.14].forEach((offset) => {
+        this.scheduleTone({
+          type: 'sawtooth',
+          startFreq: 620,
+          endFreq: 460,
+          startTime: now + offset,
+          duration: 0.11,
+          peakGain: 0.09,
+          ramp: 'linear',
+        });
+      });
+      this.boostEnergy(1.0);
+    } else if (stateName === 'overdrive') {
+      this.scheduleTone({
+        type: 'sine',
+        startFreq: 110,
+        endFreq: 220,
+        startTime: now,
+        duration: 0.28,
+        peakGain: 0.16,
+      });
+      [523.25, 783.99, 1046.5, 1567.98].forEach((freq, i) => {
+        this.scheduleTone({
+          type: i === 3 ? 'triangle' : 'sine',
+          startFreq: freq,
+          startTime: now + i * 0.028,
+          duration: 0.28,
+          peakGain: 0.068,
+        });
+      });
+      this.boostEnergy(1.0);
+    } else {
+      this.playUiClick();
+      this.boostEnergy(0.45);
+    }
+  }
+
+  updateVisualizer(delta, elapsed, barEls) {
+    this.energy = Math.max(0.08, this.energy - delta * 1.4);
+    if (!barEls || barEls.length === 0) return;
+    for (let i = 0; i < barEls.length; i++) {
+      const wave = Math.sin(elapsed * 9 + i * 1.1) * 0.5 + 0.5;
+      const hStr = `${(2 + this.energy * (3 + wave * 7)).toFixed(1)}px`;
+      if (this.lastBarHeights[i] !== hStr) {
+        this.lastBarHeights[i] = hStr;
+        barEls[i].style.height = hStr;
+      }
+    }
+  }
+
+  dispose() {
+    if (this.ctx) {
+      this.ctx.close().catch(() => {});
+      this.ctx = null;
+      this.masterGain = null;
+      this.isUnlocked = false;
+    }
+  }
+}
+
+/* =========================================================================
+   HOME DASHBOARD WIDGETS // CALENDAR AGENDA & TO-DO QUEUE (localStorage)
+   Interactive volumetric glass widgets with crisp FUI audio feedback.
+   ========================================================================= */
+
+function formatDateKey(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/* -------------------------------------------------------------------------
+   1. INTERACTIVE CALENDAR & DAILY AGENDA WIDGET (WIN_01)
+   ------------------------------------------------------------------------- */
+class HomeCalendarWidget {
+  constructor(audioEngine) {
+    this.audioEngine = audioEngine;
+    this.storageKey = 'fui_home_calendar_v1';
+
+    const now = new Date();
+    this.todayKey = formatDateKey(now);
+    this.selectedDateKey = this.todayKey;
+    this.viewYear = now.getFullYear();
+    this.viewMonth = now.getMonth();
+
+    this.monthLabelEl = document.getElementById('cal-month-label');
+    this.gridEl = document.getElementById('cal-days-grid');
+    this.agendaDateEl = document.getElementById('cal-agenda-date');
+    this.agendaListEl = document.getElementById('cal-agenda-list');
+    this.eventFormEl = document.getElementById('cal-add-form');
+    this.eventTimeEl = document.getElementById('cal-event-time');
+    this.eventTitleEl = document.getElementById('cal-event-title');
+    this.nextEventEl = document.getElementById('cal-next-event');
+    this.todayCountEl = document.getElementById('cal-today-count');
+
+    this.events = this.loadEvents();
+    this.bindControls();
+    this.render();
+  }
+
+  loadEvents() {
+    try {
+      const raw = localStorage.getItem(this.storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch {
+      // Fallback to seeded events
+    }
+
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    const inTwoDays = new Date(today);
+    inTwoDays.setDate(today.getDate() + 2);
+
+    const tKey = formatDateKey(today);
+    const tmKey = formatDateKey(tomorrow);
+    const d2Key = formatDateKey(inTwoDays);
+
+    return {
+      [tKey]: [
+        { id: 'ev-1', time: '09:30', title: 'Morning Standup & Review' },
+        { id: 'ev-2', time: '13:00', title: 'Deep Work Architecture Block' },
+        { id: 'ev-3', time: '18:30', title: 'Evening Run & Reset' },
+      ],
+      [tmKey]: [
+        { id: 'ev-4', time: '10:00', title: 'Home Server Backup Audit' },
+        { id: 'ev-5', time: '15:30', title: 'Groceries & Errands' },
+      ],
+      [d2Key]: [
+        { id: 'ev-6', time: '11:00', title: 'Weekly Budget & Planning' },
+      ],
+    };
+  }
+
+  saveEvents() {
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(this.events));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  bindControls() {
+    document.getElementById('cal-prev-btn')?.addEventListener('click', () => {
+      this.viewMonth -= 1;
+      if (this.viewMonth < 0) {
+        this.viewMonth = 11;
+        this.viewYear -= 1;
+      }
+      this.audioEngine?.playUiClick();
+      this.render();
+    });
+
+    document.getElementById('cal-next-btn')?.addEventListener('click', () => {
+      this.viewMonth += 1;
+      if (this.viewMonth > 11) {
+        this.viewMonth = 0;
+        this.viewYear += 1;
+      }
+      this.audioEngine?.playUiClick();
+      this.render();
+    });
+
+    document.getElementById('cal-today-btn')?.addEventListener('click', () => {
+      const now = new Date();
+      this.todayKey = formatDateKey(now);
+      this.selectedDateKey = this.todayKey;
+      this.viewYear = now.getFullYear();
+      this.viewMonth = now.getMonth();
+      this.audioEngine?.playUiClick();
+      this.render();
+    });
+
+    this.gridEl?.addEventListener('click', (e) => {
+      const cell = e.target.closest('.cal-day[data-date]');
+      if (!cell) return;
+      this.selectedDateKey = cell.dataset.date;
+      this.audioEngine?.playUiClick();
+      this.render();
+    });
+
+    this.agendaListEl?.addEventListener('click', (e) => {
+      const delBtn = e.target.closest('.agenda-del-btn[data-ev-id]');
+      if (!delBtn) return;
+      const evId = delBtn.dataset.evId;
+      const list = this.events[this.selectedDateKey] || [];
+      this.events[this.selectedDateKey] = list.filter((ev) => ev.id !== evId);
+      if (this.events[this.selectedDateKey].length === 0) {
+        delete this.events[this.selectedDateKey];
+      }
+      this.saveEvents();
+      this.audioEngine?.playUiClick();
+      this.render();
+    });
+
+    this.eventFormEl?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = this.eventTitleEl?.value.trim();
+      if (!title) return;
+      const time = this.eventTimeEl?.value || '12:00';
+      if (!this.events[this.selectedDateKey]) {
+        this.events[this.selectedDateKey] = [];
+      }
+      this.events[this.selectedDateKey].push({
+        id: `ev-${Date.now()}`,
+        time,
+        title,
+      });
+      this.events[this.selectedDateKey].sort((a, b) => a.time.localeCompare(b.time));
+      this.saveEvents();
+      if (this.eventTitleEl) this.eventTitleEl.value = '';
+      this.audioEngine?.playNodeHover(5);
+      this.render();
+    });
+  }
+
+  getSummary() {
+    const now = new Date();
+    this.todayKey = formatDateKey(now);
+    const todayEvents = this.events[this.todayKey] || [];
+    const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const nextUp = todayEvents.find((ev) => ev.time >= nowTime) || todayEvents[0] || null;
+    const monthShort = now.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+    return {
+      todayCount: todayEvents.length,
+      shortPill: `${monthShort} ${String(now.getDate()).padStart(2, '0')} • ${todayEvents.length} EVT`,
+      nextLabel: nextUp ? `${nextUp.time} ${nextUp.title}` : 'CLEAR SCHEDULE',
+    };
+  }
+
+  render() {
+    const monthNames = [
+      'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+      'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
+    ];
+    if (this.monthLabelEl) {
+      this.monthLabelEl.textContent = `${monthNames[this.viewMonth]} ${this.viewYear}`;
+    }
+
+    if (this.gridEl) {
+      const firstDay = new Date(this.viewYear, this.viewMonth, 1).getDay();
+      const daysInMonth = new Date(this.viewYear, this.viewMonth + 1, 0).getDate();
+      const cells = [];
+
+      for (let i = 0; i < firstDay; i++) {
+        cells.push('<span class="cal-day empty"></span>');
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${this.viewYear}-${String(this.viewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const hasEvents = Boolean(this.events[key] && this.events[key].length > 0);
+        const classes = ['cal-day'];
+        if (key === this.todayKey) classes.push('is-today');
+        if (key === this.selectedDateKey) classes.push('is-selected');
+        if (hasEvents) classes.push('has-events');
+        cells.push(
+          `<button type="button" class="${classes.join(' ')}" data-date="${key}">${d}<span class="cal-dot"></span></button>`
+        );
+      }
+
+      this.gridEl.innerHTML = cells.join('');
+    }
+
+    if (this.agendaDateEl) {
+      this.agendaDateEl.textContent =
+        this.selectedDateKey === this.todayKey
+          ? `AGENDA // TODAY (${this.selectedDateKey})`
+          : `AGENDA // ${this.selectedDateKey}`;
+    }
+
+    if (this.agendaListEl) {
+      const dayEvents = this.events[this.selectedDateKey] || [];
+      if (dayEvents.length === 0) {
+        this.agendaListEl.innerHTML =
+          '<div class="widget-empty">NO SCHEDULED EVENTS ON THIS DATE</div>';
+      } else {
+        this.agendaListEl.innerHTML = dayEvents
+          .map(
+            (ev) => `
+              <div class="agenda-item">
+                <span class="agenda-time">${escapeHtml(ev.time)}</span>
+                <span class="agenda-title">${escapeHtml(ev.title)}</span>
+                <button type="button" class="agenda-del-btn" data-ev-id="${escapeHtml(ev.id)}" aria-label="Delete event">×</button>
+              </div>
+            `
+          )
+          .join('');
+      }
+    }
+
+    const summary = this.getSummary();
+    if (this.nextEventEl) this.nextEventEl.textContent = summary.nextLabel;
+    if (this.todayCountEl) this.todayCountEl.textContent = `${summary.todayCount} SCHEDULED`;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   2. INTERACTIVE TO-DO QUEUE WIDGET (WIN_02)
+   ------------------------------------------------------------------------- */
+class HomeTodoWidget {
+  constructor(audioEngine) {
+    this.audioEngine = audioEngine;
+    this.storageKey = 'fui_home_todos_v1';
+    this.filter = 'ALL';
+    this.newPriority = 'NORM';
+
+    this.listEl = document.getElementById('todo-list');
+    this.formEl = document.getElementById('todo-add-form');
+    this.inputEl = document.getElementById('todo-input');
+    this.prioBtn = document.getElementById('todo-prio-btn');
+    this.progressBarEl = document.getElementById('todo-progress-fill');
+    this.progressTextEl = document.getElementById('todo-progress-text');
+    this.clearDoneBtn = document.getElementById('todo-clear-done-btn');
+    this.sparklineEl = document.getElementById('todo-sparkline');
+    this.filterBtns = document.querySelectorAll('.todo-filter-btn[data-todo-filter]');
+
+    this.todos = this.loadTodos();
+    this.completionHistory = new Array(24).fill(this.getCompletionPct());
+    this.bindControls();
+    this.render();
+  }
+
+  loadTodos() {
+    try {
+      const raw = localStorage.getItem(this.storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Fallback to starter tasks
+    }
+
+    return [
+      { id: 'td-1', text: 'Review morning calendar & priorities', done: true, priority: 'HIGH' },
+      { id: 'td-2', text: 'Ship dashboard metrics module', done: false, priority: 'HIGH' },
+      { id: 'td-3', text: 'Order coffee beans & household supplies', done: false, priority: 'NORM' },
+      { id: 'td-4', text: 'Backup NAS snapshots & verify SMART', done: false, priority: 'LOW' },
+    ];
+  }
+
+  saveTodos() {
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(this.todos));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  getCompletionPct() {
+    if (this.todos.length === 0) return 0;
+    const done = this.todos.filter((t) => t.done).length;
+    return Math.round((done / this.todos.length) * 100);
+  }
+
+  pushHistory() {
+    this.completionHistory.shift();
+    this.completionHistory.push(this.getCompletionPct());
+  }
+
+  bindControls() {
+    this.prioBtn?.addEventListener('click', () => {
+      const order = ['NORM', 'HIGH', 'LOW'];
+      this.newPriority = order[(order.indexOf(this.newPriority) + 1) % order.length];
+      this.prioBtn.textContent = this.newPriority;
+      this.prioBtn.dataset.prio = this.newPriority;
+      this.audioEngine?.playUiClick();
+    });
+
+    this.formEl?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = this.inputEl?.value.trim();
+      if (!text) return;
+      this.todos.unshift({
+        id: `td-${Date.now()}`,
+        text,
+        done: false,
+        priority: this.newPriority,
+      });
+      this.saveTodos();
+      this.pushHistory();
+      if (this.inputEl) this.inputEl.value = '';
+      this.audioEngine?.playNodeHover(4);
+      this.render();
+    });
+
+    this.listEl?.addEventListener('click', (e) => {
+      const delBtn = e.target.closest('.todo-del-btn[data-todo-id]');
+      if (delBtn) {
+        this.todos = this.todos.filter((t) => t.id !== delBtn.dataset.todoId);
+        this.saveTodos();
+        this.pushHistory();
+        this.audioEngine?.playUiClick();
+        this.render();
+        return;
+      }
+
+      const row = e.target.closest('.todo-item[data-todo-id]');
+      if (row) {
+        const id = row.dataset.todoId;
+        const item = this.todos.find((t) => t.id === id);
+        if (item) {
+          item.done = !item.done;
+          this.saveTodos();
+          this.pushHistory();
+          if (item.done) this.audioEngine?.playNodeHover(7);
+          else this.audioEngine?.playUiClick();
+          this.render();
+        }
+      }
+    });
+
+    this.filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.filter = btn.dataset.todoFilter || 'ALL';
+        this.filterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        this.audioEngine?.playUiClick();
+        this.render();
+      });
+    });
+
+    this.clearDoneBtn?.addEventListener('click', () => {
+      this.todos = this.todos.filter((t) => !t.done);
+      this.saveTodos();
+      this.pushHistory();
+      this.audioEngine?.playUiClick();
+      this.render();
+    });
+  }
+
+  getSummary() {
+    const total = this.todos.length;
+    const done = this.todos.filter((t) => t.done).length;
+    const pct = this.getCompletionPct();
+    return {
+      done,
+      total,
+      active: total - done,
+      pct,
+      shortPill: `${done}/${total} DONE • ${pct}%`,
+    };
+  }
+
+  render() {
+    const { done, total, pct } = this.getSummary();
+
+    if (this.progressBarEl) this.progressBarEl.style.width = `${pct}%`;
+    if (this.progressTextEl) this.progressTextEl.textContent = `${done}/${total} COMPLETE (${pct}%)`;
+    if (this.clearDoneBtn) this.clearDoneBtn.style.display = done > 0 ? 'inline-block' : 'none';
+
+    if (this.listEl) {
+      const visible = this.todos.filter((t) => {
+        if (this.filter === 'ACTIVE') return !t.done;
+        if (this.filter === 'DONE') return t.done;
+        return true;
+      });
+
+      if (visible.length === 0) {
+        this.listEl.innerHTML = `<div class="widget-empty">NO ${this.filter} TASKS IN QUEUE</div>`;
+      } else {
+        this.listEl.innerHTML = visible
+          .map(
+            (t) => `
+              <div class="todo-item ${t.done ? 'is-done' : ''}" data-todo-id="${escapeHtml(t.id)}">
+                <span class="todo-check">${t.done ? '✓' : ''}</span>
+                <span class="todo-text">${escapeHtml(t.text)}</span>
+                <span class="todo-prio prio-${t.priority.toLowerCase()}">${t.priority}</span>
+                <button type="button" class="todo-del-btn" data-todo-id="${escapeHtml(t.id)}" aria-label="Delete task">×</button>
+              </div>
+            `
+          )
+          .join('');
+      }
+    }
+
+    if (this.sparklineEl) {
+      const pts = this.completionHistory
+        .map((v, idx) => {
+          const x = (idx / (this.completionHistory.length - 1)) * 260;
+          const y = 20 - (v / 100) * 18;
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        })
+        .join(' ');
+      this.sparklineEl.setAttribute('points', pts);
+    }
+  }
+}
+
+/* =========================================================================
+   MODULE 02 // LIVE SYSTEM METRICS CANVAS & WEBSOCKET TELEMETRY ADAPTER
+   Combines real browser/device hardware telemetry (cores, heap/memory,
+   network link, battery, live FPS/frame-time) with optional WebSocket
+   host OS metrics (?ws=wss://...) and Retina-scaled oscilloscope traces.
+   ========================================================================= */
+class TelemetryStreamAdapter {
+  constructor(metricsEngine, callbacks = {}) {
+    this.metricsEngine = metricsEngine;
+    this.onStateChange = callbacks.onStateChange || null;
+    this.onRouteSelect = callbacks.onRouteSelect || null;
+    this.onStatusChange = callbacks.onStatusChange || null;
+
+    this.ws = null;
+    this.url = null;
+    this.status = 'LOCAL_HOST';
+    this.reconnectAttempts = 0;
+    this.reconnectTimer = null;
+    this.shouldReconnect = false;
+  }
+
+  connect(wsUrl) {
+    if (!wsUrl) return;
+    this.disconnect(false);
+    this.url = wsUrl;
+    this.shouldReconnect = true;
+    this._openSocket();
+  }
+
+  _openSocket() {
+    if (!this.url || typeof WebSocket === 'undefined') return;
+    try {
+      this._setStatus('CONNECTING');
+      const socket = new WebSocket(this.url);
+      this.ws = socket;
+
+      socket.addEventListener('open', () => {
+        this.reconnectAttempts = 0;
+        this._setStatus('LIVE_WS');
+      });
+
+      socket.addEventListener('message', (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+          this.ingest(payload);
+        } catch {
+          // Ignore malformed JSON frames
+        }
+      });
+
+      socket.addEventListener('close', () => {
+        if (this.ws === socket) this.ws = null;
+        this._setStatus('LOCAL_HOST');
+        if (this.shouldReconnect) {
+          const delayMs = Math.min(15000, 1000 * Math.pow(2, this.reconnectAttempts++));
+          this.reconnectTimer = window.setTimeout(() => this._openSocket(), delayMs);
+        }
+      });
+
+      socket.addEventListener('error', () => {
+        socket.close();
+      });
+    } catch {
+      this._setStatus('LOCAL_HOST');
+    }
+  }
+
+  _setStatus(nextStatus) {
+    if (this.status === nextStatus) return;
+    this.status = nextStatus;
+    if (typeof this.onStatusChange === 'function') {
+      this.onStatusChange(nextStatus, this.url);
+    }
+  }
+
+  ingest(payload) {
+    if (!payload || typeof payload !== 'object') return;
+    this.metricsEngine?.ingestTelemetry(payload);
+
+    if (typeof payload.state === 'string' && typeof this.onStateChange === 'function') {
+      this.onStateChange(payload.state);
+    }
+    if (Array.isArray(payload.route) && payload.route.length === 2 && typeof this.onRouteSelect === 'function') {
+      this.onRouteSelect(payload.route[0], payload.route[1]);
+    }
+  }
+
+  disconnect(clearUrl = true) {
+    this.shouldReconnect = false;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.ws) {
+      this.ws.close();
+      this.ws = null;
+    }
+    if (clearUrl) this.url = null;
+    this._setStatus('LOCAL_HOST');
+  }
+}
+
+class SystemMetricsEngine {
+  constructor() {
+    this.canvas = document.getElementById('canvas-sys-metrics');
+    this.ctx = this.canvas?.getContext('2d') || null;
+
+    this.elCpu = document.getElementById('sys-cpu-val');
+    this.elMem = document.getElementById('sys-mem-val');
+    this.elNet = document.getElementById('sys-net-val');
+    this.elPerf = document.getElementById('sys-perf-val');
+    this.elBarCpu = document.getElementById('sys-bar-cpu');
+    this.elBarMem = document.getElementById('sys-bar-mem');
+    this.elBarNet = document.getElementById('sys-bar-net');
+    this.elSource = document.getElementById('sys-source-badge');
+
+    this.cores = navigator.hardwareConcurrency || 4;
+    this.deviceMemGb = navigator.deviceMemory || null;
+    this.batteryInfo = null;
+    this.initBatteryProbe();
+
+    this.historyLen = 64;
+    this.cpuHistory = new Array(this.historyLen).fill(22);
+    this.memHistory = new Array(this.historyLen).fill(46);
+    this.netHistory = new Array(this.historyLen).fill(18);
+
+    this.fpsEma = 60;
+    this.frameMsEma = 16.6;
+    this.lastSampleTime = 0;
+    this.lastDrawTime = 0;
+    this.lastCache = {};
+
+    this.liveOverride = null;
+    this.liveOverrideExpiresAt = 0;
+
+    this.snapshot = {
+      cpuPct: 22,
+      memPct: 46,
+      netPct: 18,
+      fps: 60,
+      frameMs: 16.6,
+      online: navigator.onLine !== false,
+    };
+  }
+
+  initBatteryProbe() {
+    if (typeof navigator.getBattery === 'function') {
+      navigator
+        .getBattery()
+        .then((batt) => {
+          const sync = () => {
+            this.batteryInfo = {
+              level: Math.round(batt.level * 100),
+              charging: batt.charging,
+            };
+          };
+          sync();
+          batt.addEventListener?.('levelchange', sync);
+          batt.addEventListener?.('chargingchange', sync);
+        })
+        .catch(() => {});
+    }
+  }
+
+  ingestTelemetry(payload) {
+    this.liveOverride = payload;
+    this.liveOverrideExpiresAt = performance.now() + 5000;
+  }
+
+  setText(key, el, value) {
+    if (!el || this.lastCache[key] === value) return;
+    this.lastCache[key] = value;
+    el.textContent = value;
+  }
+
+  resizeCanvas(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(10, Math.floor(rect.width * dpr));
+    const h = Math.max(10, Math.floor(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    return { w, h, dpr };
+  }
+
+  sampleMetrics(delta, elapsed, stateName) {
+    const safeDelta = Math.max(0.001, delta);
+    const instFps = Math.min(240, 1 / safeDelta);
+    const instMs = safeDelta * 1000;
+    this.fpsEma += (instFps - this.fpsEma) * 0.08;
+    this.frameMsEma += (instMs - this.frameMsEma) * 0.08;
+
+    if (elapsed - this.lastSampleTime < 0.22) return;
+    this.lastSampleTime = elapsed;
+
+    const hasLive = this.liveOverride && performance.now() < this.liveOverrideExpiresAt;
+    const live = hasLive ? this.liveOverride : null;
+    const isAlert = stateName === 'alert';
+
+    // CPU estimate from frame-budget utilization + organic host noise, or exact WebSocket cpuPct
+    const framePressure = Math.min(85, Math.max(8, (this.frameMsEma / 33.3) * 45));
+    const simCpu = Math.min(
+      98,
+      Math.max(
+        6,
+        framePressure +
+          (isAlert ? 36 : 0) +
+          Math.sin(elapsed * 0.9) * 7 +
+          Math.cos(elapsed * 2.1) * 4
+      )
+    );
+    const cpuPct = typeof live?.cpuPct === 'number' ? live.cpuPct : simCpu;
+
+    // Memory from Chromium performance.memory when available, or WebSocket memPct
+    let memPct = 44 + Math.sin(elapsed * 0.35) * 3.5;
+    let memLabel = this.deviceMemGb ? `${this.deviceMemGb}GB HOST` : 'HEAP_OK';
+    const perfMem = performance && performance.memory ? performance.memory : null;
+    if (typeof live?.memPct === 'number') {
+      memPct = live.memPct;
+      memLabel = live.memLabel || `${memPct.toFixed(0)}% RAM`;
+    } else if (perfMem && perfMem.jsHeapSizeLimit > 0) {
+      const usedMb = perfMem.usedJSHeapSize / (1024 * 1024);
+      const totalMb = perfMem.totalJSHeapSize / (1024 * 1024);
+      memPct = Math.min(96, Math.max(12, (perfMem.usedJSHeapSize / perfMem.totalJSHeapSize) * 100));
+      memLabel = `${usedMb.toFixed(0)}/${totalMb.toFixed(0)} MB`;
+    }
+
+    // Network telemetry from navigator.connection + navigator.onLine
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    const online = navigator.onLine !== false;
+    const downlink = typeof live?.downlinkMbps === 'number' ? live.downlinkMbps : conn?.downlink ?? 10.0;
+    const rtt = typeof live?.rttMs === 'number' ? live.rttMs : conn?.rtt ?? 38;
+    const netPct = online ? Math.min(95, Math.max(8, (downlink / 100) * 65 + Math.abs(Math.sin(elapsed * 1.6)) * 18)) : 0;
+
+    this.cpuHistory.shift();
+    this.cpuHistory.push(cpuPct);
+    this.memHistory.shift();
+    this.memHistory.push(memPct);
+    this.netHistory.shift();
+    this.netHistory.push(netPct);
+
+    this.snapshot = {
+      cpuPct,
+      memPct,
+      netPct,
+      fps: Math.round(this.fpsEma),
+      frameMs: this.frameMsEma,
+      online,
+      downlink,
+      rtt,
+      memLabel,
+      hasLive,
+    };
+
+    this.setText('src', this.elSource, hasLive ? 'WS_HOST_LIVE' : 'LOCAL_RUNTIME');
+    this.setText('cpu', this.elCpu, `${cpuPct.toFixed(1)}% • ${this.cores} CORES`);
+    this.setText('mem', this.elMem, `${memPct.toFixed(0)}% • ${memLabel}`);
+    this.setText(
+      'net',
+      this.elNet,
+      online ? `${downlink.toFixed(1)} Mbps • ${rtt}ms` : 'OFFLINE'
+    );
+
+    const battSuffix = this.batteryInfo
+      ? ` • ${this.batteryInfo.level}%${this.batteryInfo.charging ? '⚡' : ''}`
+      : '';
+    this.setText('perf', this.elPerf, `${Math.round(this.fpsEma)} FPS • ${this.frameMsEma.toFixed(1)}ms${battSuffix}`);
+
+    if (this.elBarCpu) this.elBarCpu.style.width = `${Math.min(100, cpuPct).toFixed(1)}%`;
+    if (this.elBarMem) this.elBarMem.style.width = `${Math.min(100, memPct).toFixed(1)}%`;
+    if (this.elBarNet) this.elBarNet.style.width = `${Math.min(100, netPct).toFixed(1)}%`;
+  }
+
+  renderChart(stateName) {
+    if (!this.canvas || !this.ctx) return;
+    const { w, h, dpr } = this.resizeCanvas(this.canvas);
+    const ctx = this.ctx;
+    const isAlert = stateName === 'alert';
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle horizontal gridlines (25%, 50%, 75%)
+    ctx.strokeStyle = isAlert ? 'rgba(255, 170, 43, 0.14)' : 'rgba(92, 225, 230, 0.14)';
+    ctx.lineWidth = 1 * dpr;
+    for (let i = 1; i <= 3; i++) {
+      const gy = (h * i) / 4;
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(w, gy);
+      ctx.stroke();
+    }
+
+    const drawSeries = (series, stroke, fill, widthScale = 1.4) => {
+      const n = series.length;
+      if (n < 2) return;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const x = (i / (n - 1)) * w;
+        const y = h - (Math.min(100, Math.max(0, series[i])) / 100) * (h * 0.86) - h * 0.06;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = widthScale * dpr;
+      ctx.stroke();
+
+      if (fill) {
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+    };
+
+    drawSeries(
+      this.memHistory,
+      'rgba(56, 242, 175, 0.85)',
+      'rgba(56, 242, 175, 0.09)',
+      1.2
+    );
+    drawSeries(
+      this.cpuHistory,
+      isAlert ? '#ffaa2b' : '#5ce1e6',
+      isAlert ? 'rgba(255, 170, 43, 0.16)' : 'rgba(92, 225, 230, 0.14)',
+      1.6
+    );
+    drawSeries(this.netHistory, 'rgba(255, 212, 138, 0.78)', null, 1.0);
+  }
+
+  getSummary() {
+    return {
+      ...this.snapshot,
+      shortPill: `${this.snapshot.fps} FPS • ${this.snapshot.cpuPct.toFixed(0)}% CPU`,
+    };
+  }
+
+  update(delta, elapsed, windowStates, stateName) {
+    this.sampleMetrics(delta, elapsed, stateName);
+    if (windowStates.win3 && elapsed - this.lastDrawTime > 0.08) {
+      this.lastDrawTime = elapsed;
+      this.renderChart(stateName);
+    }
+  }
+}
+
+/* =========================================================================
+   MODULE 03 // CHOREOGRAPHED VOLUMETRIC WINDOW MANAGER (HOME DASHBOARD)
+   Manages 5-stage GSAP laser deployment for Calendar, To-Do's & Metrics.
+   ========================================================================= */
+class SpatialWindowManager {
+  constructor(audioEngine) {
+    this.audioEngine = audioEngine;
+    this.windows = {
+      win1: { el: document.getElementById('win-01'), isOpen: false, tl: null, pitch: 0.95 },
+      win2: { el: document.getElementById('win-02'), isOpen: false, tl: null, pitch: 1.08 },
+      win3: { el: document.getElementById('win-03'), isOpen: false, tl: null, pitch: 0.84 },
+    };
+  }
+
+  syncUiButtons() {
+    Object.keys(this.windows).forEach((key) => {
+      const isOpen = this.windows[key].isOpen;
+      document.querySelectorAll(`[data-win-toggle="${key}"]`).forEach((btn) => {
+        btn.classList.toggle('active', isOpen);
+      });
+      document.querySelectorAll(`[data-open-win="${key}"]`).forEach((pill) => {
+        pill.classList.toggle('win-active', isOpen);
+      });
+    });
+
+    const allOpen = Object.values(this.windows).every((w) => w.isOpen);
+    const allBtn = document.getElementById('toggle-all-win-btn');
+    if (allBtn) allBtn.classList.toggle('active', allOpen);
+  }
+
+  openWindow(key, silent = false) {
+    const win = this.windows[key];
+    if (!win || !win.el || win.isOpen) return;
+    win.isOpen = true;
+    win.el.classList.add('is-open');
+    this.syncUiButtons();
+
+    if (!silent) this.audioEngine?.playWindowOpen(win.pitch);
+    win.tl?.kill();
+
+    const laser = win.el.querySelector('.win-laser-bar');
+    const wipe = win.el.querySelector('.win-scan-wipe');
+    const rows = win.el.querySelectorAll('.telem-row');
+
+    const tl = gsap.timeline();
+    tl.set(win.el, { opacity: 1, clipPath: 'inset(49% 0% 49% 0%)' });
+    if (laser) {
+      tl.fromTo(laser, { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 0.16, ease: 'power3.out' }, 0);
+    }
+    tl.to(win.el, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.34, ease: 'power3.out' }, 0.1);
+    if (laser) {
+      tl.to(laser, { opacity: 0, duration: 0.18 }, 0.22);
+    }
+    if (wipe) {
+      tl.fromTo(wipe, { yPercent: -100 }, { yPercent: 120, duration: 0.45, ease: 'power2.inOut' }, 0.18);
+    }
+    if (rows.length > 0) {
+      tl.fromTo(
+        rows,
+        { opacity: 0, x: -8 },
+        { opacity: 1, x: 0, duration: 0.22, stagger: 0.04, ease: 'power2.out' },
+        0.22
+      );
+    }
+
+    win.tl = tl;
+  }
+
+  closeWindow(key, silent = false) {
+    const win = this.windows[key];
+    if (!win || !win.el || !win.isOpen) return;
+    win.isOpen = false;
+    win.el.classList.remove('is-open');
+    this.syncUiButtons();
+
+    if (!silent) this.audioEngine?.playWindowClose();
+    win.tl?.kill();
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        gsap.set(win.el, { opacity: 0 });
+      },
+    });
+    tl.to(win.el, {
+      clipPath: 'inset(50% 0% 50% 0%)',
+      duration: 0.24,
+      ease: 'power3.in',
+    });
+
+    win.tl = tl;
+  }
+
+  toggleWindow(key) {
+    const win = this.windows[key];
+    if (!win) return;
+    if (win.isOpen) this.closeWindow(key);
+    else this.openWindow(key);
+  }
+
+  toggleAll() {
+    const anyClosed = Object.values(this.windows).some((w) => !w.isOpen);
+    Object.keys(this.windows).forEach((key, idx) => {
+      if (anyClosed) this.openWindow(key, idx > 0);
+      else this.closeWindow(key, idx > 0);
+    });
+  }
+
+  applyStateChoreography(stateName, silent = false) {
+    if (stateName === 'ambient') {
+      this.closeWindow('win1', true);
+      this.closeWindow('win2', true);
+      this.closeWindow('win3', true);
+    } else if (stateName === 'calendar') {
+      this.openWindow('win1', silent);
+      this.closeWindow('win2', true);
+      this.closeWindow('win3', true);
+    } else if (stateName === 'focus') {
+      this.openWindow('win1', silent);
+      this.openWindow('win2', true);
+      this.closeWindow('win3', true);
+    } else if (stateName === 'alert' || stateName === 'command') {
+      this.openWindow('win1', true);
+      this.openWindow('win2', true);
+      this.openWindow('win3', silent);
+    }
+  }
+
+  getStates() {
+    return {
+      win1: this.windows.win1.isOpen,
+      win2: this.windows.win2.isOpen,
+      win3: this.windows.win3.isOpen,
+    };
+  }
+
+  destroy() {
+    Object.values(this.windows).forEach((w) => w.tl?.kill());
+  }
+}
+
+/* =========================================================================
+   MODULE 04 // SELECTIVE HDR BLOOM & 5-PLANE 2.5D/3D RETICLE RIG
+   ========================================================================= */
+function createFuiComposer(renderer, scene, camera) {
+  const size = renderer.getSize(new THREE.Vector2());
+  const pixelRatio = renderer.getPixelRatio();
+
+  const renderTarget = new THREE.WebGLRenderTarget(
+    Math.max(1, Math.floor(size.x * pixelRatio)),
+    Math.max(1, Math.floor(size.y * pixelRatio)),
+    {
+      type: THREE.HalfFloatType,
+      format: THREE.RGBAFormat,
+      samples: 4,
+    }
+  );
+
+  const composer = new EffectComposer(renderer, renderTarget);
+  composer.setPixelRatio(pixelRatio);
+  composer.setSize(Math.max(1, size.x), Math.max(1, size.y));
+
+  const renderPass = new RenderPass(scene, camera);
+  renderPass.clearColor = new THREE.Color(0x04070d);
+  renderPass.clearAlpha = 1.0;
+  composer.addPass(renderPass);
+
+  const bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(Math.max(1, size.x), Math.max(1, size.y)),
+    0.42,
+    0.34,
+    1.05
+  );
+  composer.addPass(bloomPass);
+
+  const outputPass = new OutputPass();
+  composer.addPass(outputPass);
+
+  const resize = (width, height) => {
+    const w = Math.max(1, width);
+    const h = Math.max(1, height);
+    const dpr = renderer.getPixelRatio();
+    composer.setPixelRatio(dpr);
+    composer.setSize(w, h);
+    bloomPass.resolution.set(w, h);
+  };
+
+  return { composer, bloomPass, resize };
+}
+
+function createBackgroundSpatialGrid() {
+  const group = new THREE.Group();
+  group.position.z = -0.85;
+
+  const points = [];
+  const extent = 3.2;
+  const step = 0.4;
+
+  for (let x = -extent; x <= extent + 0.001; x += step) {
+    for (let y = -extent; y <= extent + 0.001; y += step) {
+      const dist = Math.hypot(x, y);
+      if (dist < 1.2 || dist > 3.1) continue;
+      const s = 0.025;
+      points.push(x - s, y, 0, x + s, y, 0);
+      points.push(x, y - s, 0, x, y + s, 0);
+    }
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+
+  const material = new THREE.LineBasicMaterial({
+    color: new THREE.Color(0x5ce1e6).multiplyScalar(0.28),
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+
+  group.add(new THREE.LineSegments(geom, material));
+  return { group, material };
+}
+
+function createPolarReticleDisc(radius = 2.15) {
+  const geometry = new THREE.PlaneGeometry(radius * 2, radius * 2);
+
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uScanSpeed: { value: 0.4 },
+      uBaseColor: { value: new THREE.Color(0x5ce1e6) },
+      uAlertColor: { value: new THREE.Color(0xffaa2b) },
+      uOverdriveColor: { value: new THREE.Color(0x38f2af) },
+      uAlertMix: { value: 0.0 },
+      uOverdriveMix: { value: 0.0 },
+      uPulseWave: { value: 0.0 },
+      uHdrGain: { value: 1.3 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv * 2.0 - 1.0;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uScanSpeed;
+      uniform vec3 uBaseColor;
+      uniform vec3 uAlertColor;
+      uniform vec3 uOverdriveColor;
+      uniform float uAlertMix;
+      uniform float uOverdriveMix;
+      uniform float uPulseWave;
+      uniform float uHdrGain;
+
+      varying vec2 vUv;
+
+      const float PI = 3.14159265359;
+      const float TAU = 6.28318530718;
+
+      float sdfRing(float r, float targetRadius, float halfWidth) {
+        float d = abs(r - targetRadius) - halfWidth;
+        float aa = fwidth(d) * 1.15;
+        return 1.0 - smoothstep(-aa, aa, d);
+      }
+
+      void main() {
+        float r = length(vUv);
+        if (r > 1.0) discard;
+
+        float angle = atan(vUv.y, vUv.x);
+        float normAngle = (angle + PI) / TAU;
+
+        float outerRing = sdfRing(r, 0.95, 0.003) * 0.82;
+        float dashPattern = step(0.45, fract(normAngle * 72.0 - uTime * 0.04));
+        float dashedTrack = sdfRing(r, 0.83, 0.011) * dashPattern * 0.65;
+        float midRing = sdfRing(r, 0.68, 0.002) * 0.48;
+        float innerCore = sdfRing(r, 0.54, 0.0042) * uHdrGain;
+
+        float sweepPhase = fract(normAngle - uTime * (uScanSpeed / TAU));
+        float radialBand = smoothstep(0.54, 0.56, r) * (1.0 - smoothstep(0.93, 0.95, r));
+        float sweepTail = pow(sweepPhase, 6.0) * radialBand;
+        float sweepLead = smoothstep(0.985, 1.0, sweepPhase) * radialBand;
+
+        // Expanding radial sonar pulse wave during scanning / overdrive
+        float pulseR = mix(0.22, 0.96, fract(uTime * 0.55));
+        float pulseFade = (1.0 - fract(uTime * 0.55)) * uPulseWave;
+        float sonarRing = sdfRing(r, pulseR, 0.0048) * pulseFade * uHdrGain * 0.65;
+
+        // Subtle overdrive harmonic interference ring
+        float harmonicWave = sdfRing(r, 0.42 + sin(angle * 6.0 + uTime * 4.0) * 0.012, 0.0025)
+          * uOverdriveMix * uHdrGain * 0.55;
+
+        vec3 tint = mix(uBaseColor, uOverdriveColor, uOverdriveMix);
+        tint = mix(tint, uAlertColor, uAlertMix);
+
+        float sdrLum = outerRing + dashedTrack + midRing + (sweepTail * 0.45);
+        float hdrLum = innerCore + (sweepLead * uHdrGain * 1.2) + sonarRing + harmonicWave;
+
+        vec3 finalRgb = tint * (sdrLum + hdrLum);
+        gl_FragColor = vec4(finalRgb, 1.0);
+      }
+    `,
+  });
+
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.z = -0.35;
+  return mesh;
+}
+
+function createVolumetricGlassEnclosure() {
+  const geometry = new THREE.BoxGeometry(5.1, 3.6, 0.07);
+
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uBaseColor: { value: new THREE.Color(0x0b3a4a) },
+      uRimColor: { value: new THREE.Color(0x5ce1e6) },
+      uAlertColor: { value: new THREE.Color(0xffaa2b) },
+      uOverdriveColor: { value: new THREE.Color(0x38f2af) },
+      uAlertMix: { value: 0.0 },
+      uOverdriveMix: { value: 0.0 },
+      uFresnelPower: { value: 2.8 },
+      uRearDimming: { value: 0.65 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      varying vec2 vUv;
+
+      void main() {
+        vUv = uv;
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vWorldPos = worldPos.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uBaseColor;
+      uniform vec3 uRimColor;
+      uniform vec3 uAlertColor;
+      uniform vec3 uOverdriveColor;
+      uniform float uAlertMix;
+      uniform float uOverdriveMix;
+      uniform float uFresnelPower;
+      uniform float uRearDimming;
+
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      varying vec2 vUv;
+
+      void main() {
+        vec3 normalWS = normalize(vWorldNormal);
+        if (!gl_FrontFacing) {
+          normalWS = -normalWS;
+        }
+
+        vec3 viewDir = normalize(cameraPosition - vWorldPos);
+        float ndotv = clamp(dot(normalWS, viewDir), 0.0, 1.0);
+        float fresnel = pow(1.0 - ndotv, uFresnelPower);
+
+        float scanFreq = mix(160.0, 220.0, uOverdriveMix);
+        float scanline = sin((vUv.y * scanFreq) - (uTime * (1.4 + uOverdriveMix * 2.4))) * 0.5 + 0.5;
+        float gridMask = 1.0 - (0.09 * scanline);
+
+        vec2 edgeDist = min(vUv, 1.0 - vUv);
+        float minEdge = min(edgeDist.x, edgeDist.y);
+        float borderLine = 1.0 - smoothstep(0.003, 0.007, minEdge);
+
+        vec3 activeRim = mix(uRimColor, uOverdriveColor, uOverdriveMix);
+        activeRim = mix(activeRim, uAlertColor, uAlertMix);
+
+        vec3 activeBase = mix(uBaseColor, uOverdriveColor * 0.24, uOverdriveMix);
+        activeBase = mix(activeBase, uAlertColor * 0.22, uAlertMix);
+
+        vec3 interior = activeBase * (0.14 + uOverdriveMix * 0.06) * gridMask;
+        vec3 edgeGlow = activeRim * (fresnel * (0.95 + uOverdriveMix * 0.35) + borderLine * 0.65);
+        float faceScalar = gl_FrontFacing ? 1.0 : uRearDimming;
+
+        gl_FragColor = vec4((interior + edgeGlow) * faceScalar, 1.0);
+      }
+    `,
+  });
+
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.z = -0.14;
+  return mesh;
+}
+
+function createInstancedRadialTicks(count = 72, radius = 1.56, baseHex = 0x5ce1e6) {
+  const tickGeom = new THREE.PlaneGeometry(0.013, 0.085);
+  const tickMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+
+  const instancedTicks = new THREE.InstancedMesh(tickGeom, tickMat, count);
+  const dummy = new THREE.Object3D();
+  const baseColor = new THREE.Color(baseHex);
+  const instanceColor = new THREE.Color();
+
+  for (let i = 0; i < count; i++) {
+    const theta = (i / count) * Math.PI * 2;
+    const isMajor = i % 6 === 0;
+    const radialOffset = isMajor ? radius + 0.03 : radius;
+
+    dummy.position.set(
+      Math.cos(theta) * radialOffset,
+      Math.sin(theta) * radialOffset,
+      0
+    );
+    dummy.rotation.z = theta - Math.PI / 2;
+    dummy.scale.set(isMajor ? 1.5 : 1.0, isMajor ? 1.85 : 1.0, 1.0);
+    dummy.updateMatrix();
+    instancedTicks.setMatrixAt(i, dummy.matrix);
+
+    instanceColor.copy(baseColor).multiplyScalar(isMajor ? 2.2 : 0.78);
+    instancedTicks.setColorAt(i, instanceColor);
+  }
+
+  instancedTicks.instanceMatrix.needsUpdate = true;
+  if (instancedTicks.instanceColor) {
+    instancedTicks.instanceColor.needsUpdate = true;
+  }
+
+  return { instancedTicks };
+}
+
+function createArcBracketGeometry(innerRadius, outerRadius, startAngle, endAngle, segments = 48) {
+  const positions = [];
+  const indices = [];
+
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const theta = THREE.MathUtils.lerp(startAngle, endAngle, t);
+    const cos = Math.cos(theta);
+    const sin = Math.sin(theta);
+
+    positions.push(cos * innerRadius, sin * innerRadius, 0);
+    positions.push(cos * outerRadius, sin * outerRadius, 0);
+
+    if (i < segments) {
+      const base = i * 2;
+      indices.push(base, base + 1, base + 2);
+      indices.push(base + 1, base + 3, base + 2);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function createForegroundLockBrackets(radius = 0.94, hexColor = 0x5ce1e6) {
+  const group = new THREE.Group();
+  group.position.z = 0.16;
+
+  const bracketMaterial = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(hexColor).multiplyScalar(1.45),
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+
+  const arcSpan = THREE.MathUtils.degToRad(52);
+  const offsets = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3];
+  const anchors = [];
+
+  for (const offset of offsets) {
+    const geom = createArcBracketGeometry(
+      radius,
+      radius + 0.042,
+      offset - arcSpan / 2,
+      offset + arcSpan / 2
+    );
+    group.add(new THREE.Mesh(geom, bracketMaterial));
+
+    const pipGeom = createArcBracketGeometry(
+      radius - 0.045,
+      radius - 0.015,
+      offset - 0.03,
+      offset + 0.03,
+      6
+    );
+    group.add(new THREE.Mesh(pipGeom, bracketMaterial));
+
+    const anchor = new THREE.Object3D();
+    anchor.position.set(
+      Math.cos(offset) * (radius + 0.045),
+      Math.sin(offset) * (radius + 0.045),
+      0
+    );
+    group.add(anchor);
+    anchors.push(anchor);
+  }
+
+  return { group, bracketMaterial, anchors };
+}
+
+function createCenterCore() {
+  const group = new THREE.Group();
+  group.position.z = 0.48;
+
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(0x5ce1e6).multiplyScalar(1.8),
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.155, 64), coreMat);
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.022, 24), coreMat);
+  group.add(ring, dot);
+
+  const linePts = [
+    -0.28, 0, 0, -0.18, 0, 0,
+     0.18, 0, 0,  0.28, 0, 0,
+     0, -0.28, 0, 0, -0.18, 0,
+     0,  0.18, 0, 0,  0.28, 0,
+  ];
+  const lineGeom = new THREE.BufferGeometry();
+  lineGeom.setAttribute('position', new THREE.Float32BufferAttribute(linePts, 3));
+  const lineMat = new THREE.LineBasicMaterial({
+    color: new THREE.Color(0x5ce1e6).multiplyScalar(0.9),
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  group.add(new THREE.LineSegments(lineGeom, lineMat));
+
+  return { group, coreMat, lineMat };
+}
+
+/* =========================================================================
+   MODULE 05 // INTERACTIVE 3D GRAPH NODES, EDGES & SHORTEST-PATH TRACER
+   14 3D nodes, 22 weighted edges, 44 HDR signal packets, Dijkstra 3D path
+   solver (with fault-bypass mode), instanced volumetric HDR path conduits,
+   and dual SRC/DST reticles.
+   ========================================================================= */
+class SpatialGraphSystem {
+  constructor(parentRig, audioEngine, windowManager, camera, domElement) {
+    this.parentRig = parentRig;
+    this.audioEngine = audioEngine;
+    this.windowManager = windowManager;
+    this.camera = camera;
+    this.domElement = domElement;
+
+    this.group = new THREE.Group();
+    this.parentRig.add(this.group);
+
+    this.isVisible = true;
+    this.currentState = 'command';
+    this.searchQuery = '';
+    this.activeFilter = 'ALL';
+    this.hoveredIndex = -1;
+    this.onFilterChange = null;
+
+    // Shortest-Path Pair Selection State (SRC -> DST)
+    this.sourceIndex = -1;
+    this.targetIndex = -1;
+    this.avoidFaults = false;
+    this.pathNodes = [];
+    this.pathNodeSet = new Set();
+    this.pathEdges = new Set();
+    this.pathEdgeDirection = new Map(); // edgeIdx -> 1 (a->b) or -1 (b->a)
+    this.pathStats = null;
+    this.traceProgress = { value: 0 };
+    this.traceTween = null;
+
+    const nodeSpecs = [
+      { id: 'HOME_CORE',    role: 'HUB',      pos: [ 0.00,  0.00,  0.14], win: 'win1', winLabel: 'WIN_01 [CALENDAR]', latency: '0.4 ms', throughput: '100% SYNC',  isFault: false },
+      { id: 'TASK_HUB',     role: 'HUB',      pos: [-0.68,  0.46,  0.24], win: 'win2', winLabel: 'WIN_02 [TO-DOS]',   latency: '0.8 ms', throughput: 'LOCAL_DB',   isFault: false },
+      { id: 'HOST_NODE',    role: 'HUB',      pos: [ 0.72,  0.42,  0.22], win: 'win3', winLabel: 'WIN_03 [METRICS]',  latency: '1.1 ms', throughput: '60 FPS',     isFault: false },
+      { id: 'TODAY_AGENDA', role: 'CALENDAR', pos: [-1.28,  0.86, -0.18], win: 'win1', winLabel: 'WIN_01 [CALENDAR]', latency: '1.2 ms', throughput: 'DAILY_SYNC', isFault: false },
+      { id: 'WEEK_PLAN',    role: 'CALENDAR', pos: [-1.34, -0.64, -0.26], win: 'win1', winLabel: 'WIN_01 [CALENDAR]', latency: '1.5 ms', throughput: '7D_RANGE',   isFault: false },
+      { id: 'REMINDERS',    role: 'CALENDAR', pos: [-0.78, -0.42,  0.06], win: 'win1', winLabel: 'WIN_01 [CALENDAR]', latency: '1.0 ms', throughput: 'ALERTS_OK',  isFault: false },
+      { id: 'DEADLINES',    role: 'CALENDAR', pos: [-0.18, -1.34, -0.45], win: 'win1', winLabel: 'WIN_01 [CALENDAR]', latency: '1.8 ms', throughput: 'TRACKED',    isFault: false },
+      { id: 'DAILY_TODOS',  role: 'TASKS',    pos: [ 0.12,  1.12, -0.12], win: 'win2', winLabel: 'WIN_02 [TO-DOS]',   latency: '0.9 ms', throughput: 'ACTIVE_Q',   isFault: false },
+      { id: 'DEEP_WORK',    role: 'TASKS',    pos: [ 0.06, -0.96,  0.08], win: 'win2', winLabel: 'WIN_02 [TO-DOS]',   latency: '1.1 ms', throughput: 'FOCUS_BLK',  isFault: false },
+      { id: 'HOME_CHORES',  role: 'TASKS',    pos: [ 1.26,  0.88, -0.20], win: 'win2', winLabel: 'WIN_02 [TO-DOS]',   latency: '1.4 ms', throughput: 'ROUTINE',    isFault: false },
+      { id: 'ERRANDS',      role: 'TASKS',    pos: [ 1.32, -0.12,  0.32], win: 'win2', winLabel: 'WIN_02 [TO-DOS]',   latency: '1.3 ms', throughput: 'BACKLOG',    isFault: false },
+      { id: 'CPU_ARRAY',    role: 'SYSTEM',   pos: [ 0.82, -0.58,  0.28], win: 'win3', winLabel: 'WIN_03 [METRICS]',  latency: '2.6 ms', throughput: 'HOST_CPU',   isFault: true  },
+      { id: 'MEM_POOL',     role: 'SYSTEM',   pos: [ 1.24, -0.94, -0.14], win: 'win3', winLabel: 'WIN_03 [METRICS]',  latency: '3.1 ms', throughput: 'RAM_HEAP',   isFault: true  },
+      { id: 'NET_UPLINK',   role: 'SYSTEM',   pos: [ 0.42, -1.28, -0.34], win: 'win3', winLabel: 'WIN_03 [METRICS]',  latency: '2.9 ms', throughput: 'WAN_LINK',   isFault: true  },
+    ];
+
+    const edgeSpecs = [
+      ['HOME_CORE', 'TASK_HUB', 0.95],
+      ['HOME_CORE', 'HOST_NODE', 0.95],
+      ['HOME_CORE', 'REMINDERS', 0.85],
+      ['HOME_CORE', 'DEEP_WORK', 0.82],
+      ['HOME_CORE', 'CPU_ARRAY', 0.78],
+      ['TASK_HUB', 'TODAY_AGENDA', 0.88],
+      ['TASK_HUB', 'DAILY_TODOS', 0.86],
+      ['TASK_HUB', 'REMINDERS', 0.74],
+      ['HOST_NODE', 'DAILY_TODOS', 0.84],
+      ['HOST_NODE', 'HOME_CHORES', 0.88],
+      ['HOST_NODE', 'ERRANDS', 0.86],
+      ['TODAY_AGENDA', 'WEEK_PLAN', 0.76],
+      ['WEEK_PLAN', 'REMINDERS', 0.85],
+      ['WEEK_PLAN', 'DEADLINES', 0.70],
+      ['REMINDERS', 'DEEP_WORK', 0.74],
+      ['DEEP_WORK', 'DEADLINES', 0.72],
+      ['DEEP_WORK', 'NET_UPLINK', 0.75],
+      ['HOME_CHORES', 'ERRANDS', 0.82],
+      ['ERRANDS', 'CPU_ARRAY', 0.76],
+      ['CPU_ARRAY', 'MEM_POOL', 0.92],
+      ['CPU_ARRAY', 'NET_UPLINK', 0.89],
+      ['MEM_POOL', 'NET_UPLINK', 0.84],
+    ];
+
+    this.idToIndex = new Map();
+    nodeSpecs.forEach((spec, idx) => this.idToIndex.set(spec.id, idx));
+
+    this.nodes = nodeSpecs.map((spec, index) => ({
+      ...spec,
+      index,
+      latencyMs: parseFloat(spec.latency) || 1.0,
+      bandwidthGbps: parseFloat(spec.throughput) || 40.0,
+      basePos: new THREE.Vector3(...spec.pos),
+      currentPos: new THREE.Vector3(...spec.pos),
+      degree: 0,
+      neighbors: new Set(),
+      adj: [], // { to, edgeIdx, cost, distM }
+      matched: true,
+      phase: index * 0.73,
+      group: null,
+      coreMat: null,
+      ringMat: null,
+      ringMesh: null,
+      hitMesh: null,
+    }));
+
+    this.edges = edgeSpecs.map(([fromId, toId, weight], idx) => {
+      const a = this.idToIndex.get(fromId);
+      const b = this.idToIndex.get(toId);
+      const nodeA = this.nodes[a];
+      const nodeB = this.nodes[b];
+      const cost = (1.15 - weight) * 4.0 + (nodeA.latencyMs + nodeB.latencyMs) * 0.5;
+      const distM = nodeA.basePos.distanceTo(nodeB.basePos);
+
+      nodeA.degree++;
+      nodeB.degree++;
+      nodeA.neighbors.add(b);
+      nodeB.neighbors.add(a);
+      nodeA.adj.push({ to: b, edgeIdx: idx, cost, distM });
+      nodeB.adj.push({ to: a, edgeIdx: idx, cost, distM });
+
+      return { index: idx, a, b, weight, cost, distM };
+    });
+
+    this.edgePulseTimers = new Float32Array(this.edges.length);
+
+    this.hitMeshes = [];
+    const hitGeom = new THREE.SphereGeometry(0.135, 10, 10);
+    const hitMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+
+    this.nodes.forEach((node) => {
+      const nodeGroup = new THREE.Group();
+      nodeGroup.position.copy(node.basePos);
+
+      const isHub = node.role === 'HUB';
+      const coreGeom = new THREE.OctahedronGeometry(isHub ? 0.052 : 0.036, 0);
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(0x5ce1e6).multiplyScalar(1.6),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      const coreMesh = new THREE.Mesh(coreGeom, coreMat);
+
+      const ringGeom = new THREE.RingGeometry(
+        isHub ? 0.076 : 0.056,
+        isHub ? 0.089 : 0.067,
+        32
+      );
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(0x5ce1e6).multiplyScalar(0.85),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      });
+      const ringMesh = new THREE.Mesh(ringGeom, ringMat);
+
+      const hitMesh = new THREE.Mesh(hitGeom, hitMat);
+      hitMesh.userData.nodeIndex = node.index;
+      this.hitMeshes.push(hitMesh);
+
+      nodeGroup.add(coreMesh, ringMesh, hitMesh);
+      this.group.add(nodeGroup);
+
+      node.group = nodeGroup;
+      node.coreMat = coreMat;
+      node.ringMat = ringMat;
+      node.ringMesh = ringMesh;
+      node.hitMesh = hitMesh;
+    });
+
+    // Source (SRC) Diamond Target Reticle
+    const srcGeom = new THREE.RingGeometry(0.115, 0.136, 4);
+    this.sourceMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0x9efaff).multiplyScalar(2.4),
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    this.sourceReticle = new THREE.Mesh(srcGeom, this.sourceMat);
+    this.sourceReticle.visible = false;
+    this.group.add(this.sourceReticle);
+
+    // Destination (DST) Hexagonal Target Lock Reticle
+    const dstGeom = new THREE.RingGeometry(0.125, 0.148, 6);
+    this.targetMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0x38f2af).multiplyScalar(2.8),
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    this.targetReticle = new THREE.Mesh(dstGeom, this.targetMat);
+    this.targetReticle.visible = false;
+    this.group.add(this.targetReticle);
+
+    // Instanced 3D HDR Volumetric Laser Conduit for Traced Shortest Path
+    const maxConduitHops = this.nodes.length;
+    const conduitGeom = new THREE.CylinderGeometry(0.014, 0.014, 1, 8, 1, true);
+    this.conduitMaterial = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0x38f2af).multiplyScalar(2.9),
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    this.pathConduitMesh = new THREE.InstancedMesh(
+      conduitGeom,
+      this.conduitMaterial,
+      maxConduitHops
+    );
+    this.pathConduitMesh.count = 0;
+    this.pathConduitMesh.frustumCulled = false;
+    this.group.add(this.pathConduitMesh);
+
+    // Weighted 3D Edges
+    const edgePositions = new Float32Array(this.edges.length * 2 * 3);
+    const edgeColors = new Float32Array(this.edges.length * 2 * 3);
+    this.edgeGeometry = new THREE.BufferGeometry();
+    this.edgeGeometry.setAttribute('position', new THREE.BufferAttribute(edgePositions, 3));
+    this.edgeGeometry.setAttribute('color', new THREE.BufferAttribute(edgeColors, 3));
+
+    this.edgeMaterial = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    this.edgeLines = new THREE.LineSegments(this.edgeGeometry, this.edgeMaterial);
+    this.group.add(this.edgeLines);
+
+    // Animated HDR Signal Packets
+    this.packets = [];
+    for (let e = 0; e < this.edges.length; e++) {
+      this.packets.push({ edgeIdx: e, t: (e * 0.37) % 1, dir: 1 });
+      this.packets.push({ edgeIdx: e, t: (e * 0.61 + 0.5) % 1, dir: -1 });
+    }
+
+    const pktPositions = new Float32Array(this.packets.length * 3);
+    const pktColors = new Float32Array(this.packets.length * 3);
+    this.packetGeometry = new THREE.BufferGeometry();
+    this.packetGeometry.setAttribute('position', new THREE.BufferAttribute(pktPositions, 3));
+    this.packetGeometry.setAttribute('color', new THREE.BufferAttribute(pktColors, 3));
+
+    this.packetMaterial = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+      vertexShader: /* glsl */ `
+        attribute vec3 color;
+        varying vec3 vColor;
+        void main() {
+          vColor = color;
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = clamp(24.0 / -mvPosition.z, 3.0, 9.5);
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vColor;
+        void main() {
+          vec2 c = gl_PointCoord * 2.0 - 1.0;
+          float distSq = dot(c, c);
+          if (distSq > 1.0) discard;
+          float alpha = exp(-distSq * 4.8);
+          gl_FragColor = vec4(vColor * alpha, 1.0);
+        }
+      `,
+    });
+
+    this.packetPoints = new THREE.Points(this.packetGeometry, this.packetMaterial);
+    this.group.add(this.packetPoints);
+
+    // Raycaster & DOM Inspector Setup
+    this.raycaster = new THREE.Raycaster();
+    this.pointerNdc = new THREE.Vector2(-99, -99);
+    this.tapNdc = new THREE.Vector2();
+    this.pointerDownPos = { x: 0, y: 0 };
+    this.hasPointer = false;
+
+    this.inspectorEl = document.getElementById('graph-inspector');
+    this.giNodeId = document.getElementById('gi-node-id');
+    this.giNodeRole = document.getElementById('gi-node-role');
+    this.giDegree = document.getElementById('gi-degree');
+    this.giLatency = document.getElementById('gi-latency');
+    this.giThroughput = document.getElementById('gi-throughput');
+    this.giWindow = document.getElementById('gi-window');
+    this.inspectorVisible = false;
+    this.lastInspectorKey = '';
+    this.lastInspectorPos = { x: -999, y: -999 };
+
+    // Route Tracer HUD Refs
+    this.routeBarEl = document.getElementById('route-tracer-bar');
+    this.routeSummaryEl = document.getElementById('route-summary-text');
+    this.routeMetricsEl = document.getElementById('route-metrics-text');
+    this.routeTrailEl = document.getElementById('route-hops-trail');
+    this.routeClearBtn = document.getElementById('clear-route-btn');
+
+    // Pre-allocated math helpers for zero-GC 60fps loop
+    this.tempWorldVec = new THREE.Vector3();
+    this.tempViewVec = new THREE.Vector3();
+    this.tempNdcVec = new THREE.Vector3();
+    this.tempScaleVec = new THREE.Vector3();
+    this.tempColor = new THREE.Color();
+    this.tempSegDir = new THREE.Vector3();
+    this.tempSegMid = new THREE.Vector3();
+    this.tempSegScale = new THREE.Vector3();
+    this.tempUpVec = new THREE.Vector3(0, 1, 0);
+    this.tempQuat = new THREE.Quaternion();
+    this.tempMatrix = new THREE.Matrix4();
+
+    this.domElement.addEventListener('pointermove', (e) => {
+      const rect = this.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      this.pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      this.pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      this.hasPointer = e.pointerType !== 'touch';
+    }, { passive: true });
+
+    this.domElement.addEventListener('pointerleave', () => {
+      this.hasPointer = false;
+      this.hoveredIndex = -1;
+    });
+
+    this.domElement.addEventListener('pointercancel', () => {
+      this.hasPointer = false;
+      this.hoveredIndex = -1;
+    });
+
+    this.domElement.addEventListener('pointerdown', (e) => {
+      this.pointerDownPos.x = e.clientX;
+      this.pointerDownPos.y = e.clientY;
+    }, { passive: true });
+
+    this.domElement.addEventListener('pointerup', (e) => {
+      if (!this.isVisible) return;
+      const dist = Math.hypot(
+        e.clientX - this.pointerDownPos.x,
+        e.clientY - this.pointerDownPos.y
+      );
+      if (dist < 6) {
+        // Fresh raycast at pointerup coordinates supports touch taps without prior hover
+        const hitIdx = this.raycastAtClientPos(e.clientX, e.clientY);
+        if (hitIdx >= 0) {
+          this.selectNodeForRouting(hitIdx, true);
+        } else if ((this.sourceIndex >= 0 || this.targetIndex >= 0) && !this.searchQuery) {
+          this.clearRoute(true);
+        }
+      }
+    });
+
+    this.recomputeMatches(false);
+    this.updateRouteHud();
+  }
+
+  /* -----------------------------------------------------------------------
+     SHARED RAYCASTING HELPERS (MOUSE HOVER + TOUCH TAP)
+     ----------------------------------------------------------------------- */
+  raycastNodeAtNdc(ndc) {
+    const isFiltered = this.activeFilter !== 'ALL' || this.searchQuery.trim().length > 0;
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hits = this.raycaster.intersectObjects(this.hitMeshes, false);
+    for (const hit of hits) {
+      const idx = hit.object.userData.nodeIndex;
+      if (!isFiltered || this.nodes[idx].matched || this.pathNodeSet.has(idx)) {
+        return idx;
+      }
+    }
+    return -1;
+  }
+
+  raycastAtClientPos(clientX, clientY) {
+    const rect = this.domElement.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return -1;
+    this.tapNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.tapNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    return this.raycastNodeAtNdc(this.tapNdc);
+  }
+
+  /* -----------------------------------------------------------------------
+     DIJKSTRA 3D SHORTEST-PATH SOLVER & PAIR SELECTION STATE MACHINE
+     ----------------------------------------------------------------------- */
+  computeShortestPath(srcIdx, dstIdx, options = {}) {
+    if (
+      srcIdx < 0 ||
+      dstIdx < 0 ||
+      srcIdx >= this.nodes.length ||
+      dstIdx >= this.nodes.length ||
+      srcIdx === dstIdx
+    ) {
+      this.clearPathDataOnly();
+      return false;
+    }
+
+    const avoidFaults = options.avoidFaults ?? this.avoidFaults;
+    const n = this.nodes.length;
+    const dist = new Float64Array(n).fill(Infinity);
+    const prevNode = new Int32Array(n).fill(-1);
+    const prevEdge = new Int32Array(n).fill(-1);
+    const visited = new Uint8Array(n);
+
+    dist[srcIdx] = 0;
+
+    for (let step = 0; step < n; step++) {
+      let u = -1;
+      let bestDist = Infinity;
+      for (let i = 0; i < n; i++) {
+        if (!visited[i] && dist[i] < bestDist) {
+          bestDist = dist[i];
+          u = i;
+        }
+      }
+      if (u === -1 || u === dstIdx) break;
+      visited[u] = 1;
+
+      for (const link of this.nodes[u].adj) {
+        if (visited[link.to]) continue;
+        const neighbor = this.nodes[link.to];
+        const faultPenalty =
+          avoidFaults && neighbor.isFault && link.to !== dstIdx && link.to !== srcIdx
+            ? 1000.0
+            : 0.0;
+        const alt = dist[u] + link.cost + faultPenalty;
+        if (alt < dist[link.to]) {
+          dist[link.to] = alt;
+          prevNode[link.to] = u;
+          prevEdge[link.to] = link.edgeIdx;
+        }
+      }
+    }
+
+    this.pathNodes = [];
+    this.pathNodeSet.clear();
+    this.pathEdges.clear();
+    this.pathEdgeDirection.clear();
+    this.pathStats = null;
+
+    if (prevNode[dstIdx] === -1) {
+      return false;
+    }
+
+    let curr = dstIdx;
+    while (curr !== -1) {
+      this.pathNodes.push(curr);
+      this.pathNodeSet.add(curr);
+      const eIdx = prevEdge[curr];
+      if (eIdx !== -1) {
+        this.pathEdges.add(eIdx);
+        const edge = this.edges[eIdx];
+        const fromNode = prevNode[curr];
+        this.pathEdgeDirection.set(eIdx, edge.a === fromNode ? 1 : -1);
+      }
+      curr = prevNode[curr];
+    }
+    this.pathNodes.reverse();
+
+    let totalLatency = 0;
+    let totalDistanceM = 0;
+    let totalCost = 0;
+    let minBandwidth = Infinity;
+    let bottleneckNodeId = this.nodes[this.pathNodes[0]].id;
+    let includesFault = false;
+
+    for (let i = 0; i < this.pathNodes.length; i++) {
+      const node = this.nodes[this.pathNodes[i]];
+      if (node.isFault) includesFault = true;
+      if (i > 0) {
+        totalLatency += node.latencyMs;
+        const prevIdx = this.pathNodes[i - 1];
+        const link = this.nodes[prevIdx].adj.find((l) => l.to === node.index);
+        if (link) {
+          totalDistanceM += link.distM;
+          totalCost += link.cost;
+        }
+      }
+      if (node.bandwidthGbps < minBandwidth) {
+        minBandwidth = node.bandwidthGbps;
+        bottleneckNodeId = node.id;
+      }
+    }
+
+    this.pathStats = {
+      hops: Math.max(0, this.pathNodes.length - 1),
+      totalLatencyMs: totalLatency,
+      minBandwidthGbps: minBandwidth,
+      bottleneckNodeId,
+      totalDistanceM,
+      totalCost,
+      includesFault,
+      avoidedFaults: avoidFaults,
+      labels: this.pathNodes.map((idx) => this.nodes[idx].id),
+    };
+
+    // Animate HDR 3D laser conduit hop-by-hop from SRC to DST
+    this.traceTween?.kill();
+    this.traceProgress.value = 0;
+    this.traceTween = gsap.to(this.traceProgress, {
+      value: 1,
+      duration: 0.45,
+      ease: 'power2.out',
+    });
+
+    this.pathEdges.forEach((edgeIdx) => {
+      this.edgePulseTimers[edgeIdx] = 1.0;
+    });
+
+    return true;
+  }
+
+  selectNodeForRouting(index, openLinkedWindow = true) {
+    const node = this.nodes[index];
+    if (!node) return;
+
+    if (this.sourceIndex === -1) {
+      this.sourceIndex = index;
+      this.targetIndex = -1;
+      this.clearPathDataOnly();
+      this.pulseIncidentEdges(index);
+      this.audioEngine?.playNodeHover(node.degree + 2);
+    } else if (this.targetIndex === -1 && index !== this.sourceIndex) {
+      this.targetIndex = index;
+      const found = this.computeShortestPath(this.sourceIndex, this.targetIndex);
+      if (found && this.pathStats) {
+        this.audioEngine?.playPathTraced(this.pathStats.hops);
+      }
+    } else if (index === this.sourceIndex && this.targetIndex === -1) {
+      this.clearRoute(true);
+      return;
+    } else {
+      this.sourceIndex = index;
+      this.targetIndex = -1;
+      this.clearPathDataOnly();
+      this.pulseIncidentEdges(index);
+      this.audioEngine?.playNodeHover(node.degree + 2);
+    }
+
+    gsap.fromTo(
+      node.group.scale,
+      { x: 1.65, y: 1.65, z: 1.65 },
+      { x: 1.0, y: 1.0, z: 1.0, duration: 0.42, ease: 'back.out(2)' }
+    );
+
+    if (openLinkedWindow && this.windowManager?.openWindow) {
+      this.windowManager.openWindow(node.win);
+    }
+
+    this.updateRouteHud();
+  }
+
+  selectRouteByIds(srcId, dstId) {
+    const srcIdx = this.idToIndex.get(String(srcId).toUpperCase());
+    const dstIdx = this.idToIndex.get(String(dstId).toUpperCase());
+    if (srcIdx === undefined || dstIdx === undefined || srcIdx === dstIdx) return false;
+    this.sourceIndex = srcIdx;
+    this.targetIndex = dstIdx;
+    const found = this.computeShortestPath(srcIdx, dstIdx);
+    if (found && this.pathStats) {
+      this.audioEngine?.playPathTraced(this.pathStats.hops);
+    }
+    this.updateRouteHud();
+    return found;
+  }
+
+  toggleFaultBypass(playAudio = true) {
+    this.avoidFaults = !this.avoidFaults;
+    if (this.sourceIndex >= 0 && this.targetIndex >= 0) {
+      const found = this.computeShortestPath(this.sourceIndex, this.targetIndex);
+      if (found && this.pathStats && playAudio) {
+        this.audioEngine?.playPathTraced(this.pathStats.hops);
+      }
+    } else if (playAudio) {
+      this.audioEngine?.playUiClick();
+    }
+    this.updateRouteHud();
+    return this.avoidFaults;
+  }
+
+  clearPathDataOnly() {
+    this.traceTween?.kill();
+    this.traceProgress.value = 0;
+    this.pathNodes = [];
+    this.pathNodeSet.clear();
+    this.pathEdges.clear();
+    this.pathEdgeDirection.clear();
+    this.pathStats = null;
+    this.pathConduitMesh.count = 0;
+  }
+
+  clearRoute(playAudio = false) {
+    this.sourceIndex = -1;
+    this.targetIndex = -1;
+    this.clearPathDataOnly();
+    this.updateRouteHud();
+    if (playAudio) this.audioEngine?.playUiClick();
+  }
+
+  updateRouteHud() {
+    if (!this.routeBarEl || !this.routeSummaryEl || !this.routeMetricsEl || !this.routeTrailEl) return;
+
+    const hasFullRoute = this.sourceIndex >= 0 && this.targetIndex >= 0 && this.pathStats;
+    const hasSourceOnly = this.sourceIndex >= 0 && this.targetIndex === -1;
+    const bypassBadge = this.avoidFaults ? ' [FAULT_BYPASS]' : '';
+
+    this.routeBarEl.classList.toggle('has-route', Boolean(hasFullRoute));
+    if (this.routeClearBtn) {
+      this.routeClearBtn.classList.toggle('visible', this.sourceIndex >= 0);
+    }
+
+    if (hasFullRoute) {
+      const srcName = this.nodes[this.sourceIndex].id;
+      const dstName = this.nodes[this.targetIndex].id;
+      this.routeSummaryEl.textContent = `ROUTE // ${srcName} ➔ ${dstName}${bypassBadge}`;
+      this.routeMetricsEl.textContent =
+        `${this.pathStats.hops} HOPS • ${this.pathStats.totalLatencyMs.toFixed(1)} ms • ` +
+        `${this.pathStats.minBandwidthGbps.toFixed(1)} Gbps • ${this.pathStats.totalDistanceM.toFixed(2)}m`;
+      this.routeTrailEl.textContent = `${this.pathStats.labels.join(' → ')} (BN: ${this.pathStats.bottleneckNodeId})`;
+    } else if (hasSourceOnly) {
+      const srcName = this.nodes[this.sourceIndex].id;
+      this.routeSummaryEl.textContent = `SRC // ${srcName} LOCKED${bypassBadge}`;
+      this.routeMetricsEl.textContent = 'AWAITING_DST_NODE';
+      this.routeTrailEl.textContent = `Click a 2nd node in 3D space (or search) to trace shortest path from ${srcName}`;
+    } else {
+      this.routeSummaryEl.textContent = `ROUTE // SELECT 2 NODES${bypassBadge}`;
+      this.routeMetricsEl.textContent = this.avoidFaults ? 'DIJKSTRA_SAFE_READY' : 'DIJKSTRA_3D_READY';
+      this.routeTrailEl.textContent = 'Click any 2 nodes in 3D space (or search) to trace shortest path • [B] Bypass Faults';
+    }
+  }
+
+  /* -----------------------------------------------------------------------
+     SEARCH & ROLE FILTERING + TOPOLOGY ANALYTICS
+     ----------------------------------------------------------------------- */
+  recomputeMatches(autoPinSingleMatch = true) {
+    const q = this.searchQuery.trim().toUpperCase();
+    let matchedCount = 0;
+    let lastMatchedIdx = -1;
+
+    this.nodes.forEach((node) => {
+      const roleOk =
+        this.activeFilter === 'ALL' ||
+        (this.activeFilter === 'SYSTEM' ? node.role === 'SYSTEM' : node.role === this.activeFilter);
+
+      const haystack = `${node.id} ${node.role} ${node.win} ${node.winLabel} ${node.isFault ? 'FAULT' : ''}`.toUpperCase();
+      const queryOk = !q || haystack.includes(q);
+
+      node.matched = roleOk && queryOk;
+      if (node.matched) {
+        matchedCount++;
+        lastMatchedIdx = node.index;
+      }
+    });
+
+    if (autoPinSingleMatch && q && matchedCount === 1 && lastMatchedIdx >= 0) {
+      if (this.sourceIndex === -1) {
+        this.sourceIndex = lastMatchedIdx;
+        this.pulseIncidentEdges(lastMatchedIdx);
+        this.updateRouteHud();
+      } else if (this.targetIndex === -1 && lastMatchedIdx !== this.sourceIndex) {
+        this.targetIndex = lastMatchedIdx;
+        this.computeShortestPath(this.sourceIndex, this.targetIndex);
+        this.updateRouteHud();
+      }
+    }
+
+    if (typeof this.onFilterChange === 'function') {
+      this.onFilterChange(this.getStats());
+    }
+  }
+
+  setSearchQuery(query) {
+    this.searchQuery = String(query ?? '');
+    this.recomputeMatches(true);
+  }
+
+  setFilterRole(role) {
+    this.activeFilter = role || 'ALL';
+    this.recomputeMatches(true);
+  }
+
+  getFilteredNodes() {
+    return this.nodes.filter((n) => n.matched);
+  }
+
+  getStats() {
+    const matchedNodes = this.nodes.filter((n) => n.matched).length;
+    const matchedEdges = this.edges.filter(
+      (e) => this.nodes[e.a].matched && this.nodes[e.b].matched
+    ).length;
+    return {
+      matchedNodes,
+      totalNodes: this.nodes.length,
+      matchedEdges,
+      totalEdges: this.edges.length,
+    };
+  }
+
+  getTopologyMetrics() {
+    let sumDegree = 0;
+    let faultNodes = 0;
+    let totalCapacityGbps = 0;
+    for (const node of this.nodes) {
+      sumDegree += node.degree;
+      if (node.isFault) faultNodes++;
+      totalCapacityGbps += node.bandwidthGbps;
+    }
+    return {
+      totalNodes: this.nodes.length,
+      totalEdges: this.edges.length,
+      faultNodes,
+      avgDegree: Number((sumDegree / this.nodes.length).toFixed(2)),
+      totalCapacityGbps: Number(totalCapacityGbps.toFixed(1)),
+      avoidFaults: this.avoidFaults,
+      activePath: this.pathStats ? { ...this.pathStats } : null,
+    };
+  }
+
+  pulseIncidentEdges(nodeIndex) {
+    this.edges.forEach((edge, idx) => {
+      if (edge.a === nodeIndex || edge.b === nodeIndex) {
+        this.edgePulseTimers[idx] = 1.0;
+      }
+    });
+  }
+
+  focusNodeByIndex(index, openLinkedWindow = true) {
+    this.selectNodeForRouting(index, openLinkedWindow);
+  }
+
+  setVisible(visible) {
+    this.isVisible = Boolean(visible);
+    this.group.visible = this.isVisible;
+    if (!this.isVisible) {
+      this.hoveredIndex = -1;
+      this.hideInspector();
+    }
+  }
+
+  toggleVisibility() {
+    this.setVisible(!this.isVisible);
+    return this.isVisible;
+  }
+
+  setState(stateName) {
+    this.currentState = stateName;
+    const spreadScalar =
+      stateName === 'focus'
+        ? 0.88
+        : stateName === 'calendar'
+          ? 1.06
+          : stateName === 'command'
+            ? 1.12
+            : 1.0;
+    const zScalar =
+      stateName === 'focus'
+        ? 1.25
+        : stateName === 'alert'
+          ? 1.15
+          : stateName === 'command'
+            ? 1.32
+            : 1.0;
+
+    this.nodes.forEach((node) => {
+      gsap.to(node.basePos, {
+        x: node.pos[0] * spreadScalar,
+        y: node.pos[1] * spreadScalar,
+        z: node.pos[2] * zScalar,
+        duration: 0.45,
+        ease: 'power3.out',
+      });
+    });
+  }
+
+  hideInspector() {
+    if (!this.inspectorEl || !this.inspectorVisible) return;
+    this.inspectorVisible = false;
+    this.inspectorEl.classList.remove('visible');
+    this.inspectorEl.style.opacity = '0';
+    this.inspectorEl.setAttribute('aria-hidden', 'true');
+  }
+
+  updateInspector(node, width, height) {
+    if (!this.inspectorEl || !node || width <= 0 || height <= 0) {
+      this.hideInspector();
+      return;
+    }
+
+    node.group.getWorldPosition(this.tempWorldVec);
+    this.tempViewVec.copy(this.tempWorldVec).applyMatrix4(this.camera.matrixWorldInverse);
+    if (this.tempViewVec.z >= -0.05) {
+      this.hideInspector();
+      return;
+    }
+
+    this.tempNdcVec.copy(this.tempWorldVec).project(this.camera);
+    const sx = (this.tempNdcVec.x * 0.5 + 0.5) * width;
+    const sy = (-this.tempNdcVec.y * 0.5 + 0.5) * height;
+
+    const cardW = 222;
+    const cardH = 128;
+    const offsetX = sx > width - cardW - 36 ? -(cardW + 18) : 18;
+    const offsetY = sy > height - cardH - 36 ? -(cardH + 12) : -14;
+
+    const clampedX = Math.max(14, Math.min(width - cardW - 14, sx + offsetX));
+    const clampedY = Math.max(14, Math.min(height - cardH - 14, sy + offsetY));
+
+    const routeBadge =
+      node.index === this.sourceIndex
+        ? ' [SRC]'
+        : node.index === this.targetIndex
+          ? ' [DST]'
+          : '';
+    const zStr = `${node.currentPos.z >= 0 ? '+' : ''}${node.currentPos.z.toFixed(2)}`;
+    const nextKey = `${node.index}|${routeBadge}|${zStr}`;
+
+    if (this.lastInspectorKey !== nextKey) {
+      this.lastInspectorKey = nextKey;
+      this.giNodeId.textContent = `${node.id}${routeBadge}`;
+      this.giNodeRole.textContent = `${node.role} // Z${zStr}`;
+      this.giDegree.textContent = `${node.degree} LINKS`;
+      this.giLatency.textContent = node.latency;
+      this.giThroughput.textContent = node.throughput;
+      this.giWindow.textContent = node.winLabel;
+    }
+
+    if (
+      Math.abs(clampedX - this.lastInspectorPos.x) > 0.1 ||
+      Math.abs(clampedY - this.lastInspectorPos.y) > 0.1
+    ) {
+      this.lastInspectorPos.x = clampedX;
+      this.lastInspectorPos.y = clampedY;
+      this.inspectorEl.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0)`;
+    }
+
+    if (!this.inspectorVisible) {
+      this.inspectorVisible = true;
+      this.inspectorEl.classList.add('visible');
+      this.inspectorEl.style.opacity = '1';
+      this.inspectorEl.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  update(delta, elapsed, width, height) {
+    if (!this.isVisible) return;
+
+    const isAlertState = this.currentState === 'alert';
+    const isOverdriveState = this.currentState === 'command';
+    const isFiltered = this.activeFilter !== 'ALL' || this.searchQuery.trim().length > 0;
+    const hasActiveRoute = this.pathNodes.length >= 2;
+
+    if (this.hasPointer) {
+      const nextHover = this.raycastNodeAtNdc(this.pointerNdc);
+      if (nextHover !== this.hoveredIndex) {
+        this.hoveredIndex = nextHover;
+        if (nextHover >= 0) {
+          this.audioEngine?.playNodeHover(this.nodes[nextHover].degree);
+        }
+      }
+    }
+
+    const activeInspectIdx =
+      this.hoveredIndex >= 0
+        ? this.hoveredIndex
+        : this.targetIndex >= 0
+          ? this.targetIndex
+          : this.sourceIndex;
+    const activeNode = activeInspectIdx >= 0 ? this.nodes[activeInspectIdx] : null;
+
+    this.nodes.forEach((node) => {
+      const breathAmp = isOverdriveState ? 0.028 : 0.018;
+      const breathZ = Math.sin(elapsed * (isOverdriveState ? 2.4 : 1.4) + node.phase) * breathAmp;
+      node.currentPos.set(node.basePos.x, node.basePos.y, node.basePos.z + breathZ);
+      node.group.position.copy(node.currentPos);
+
+      const isSource = node.index === this.sourceIndex;
+      const isTarget = node.index === this.targetIndex;
+      const isOnPath = this.pathNodeSet.has(node.index);
+      const isActive = node.index === activeInspectIdx;
+      const isNeighbor = activeNode ? activeNode.neighbors.has(node.index) : false;
+
+      const spinSpeed =
+        isSource || isTarget || isActive
+          ? 2.6
+          : isOnPath || (node.matched && isFiltered)
+            ? 1.45
+            : isOverdriveState
+              ? 1.15
+              : 0.45;
+      node.ringMesh.rotation.z += spinSpeed * delta;
+
+      const targetRingScale =
+        isSource || isTarget || isActive
+          ? 1.42
+          : isOnPath || (node.matched && isFiltered)
+            ? 1.22
+            : 1.0;
+      node.ringMesh.scale.lerp(
+        this.tempScaleVec.set(targetRingScale, targetRingScale, 1),
+        0.16
+      );
+
+      const useAmber =
+        (isAlertState && node.isFault) ||
+        (this.activeFilter === 'SYSTEM' && node.isFault);
+
+      let hex = useAmber ? 0xffaa2b : isOverdriveState ? 0x38f2af : 0x5ce1e6;
+      if (isTarget || isOnPath) {
+        hex = useAmber ? 0xffd27d : 0x38f2af;
+      } else if (isSource || isActive) {
+        hex = useAmber ? 0xffd27d : 0xb8fcff;
+      }
+
+      let coreGain = isOverdriveState ? 1.85 : 1.45;
+      let ringGain = isOverdriveState ? 1.05 : 0.78;
+
+      if (!node.matched && !isOnPath && !isSource) {
+        coreGain = 0.14;
+        ringGain = 0.08;
+      } else if (isSource || isTarget || isActive) {
+        coreGain = 2.95;
+        ringGain = 2.25;
+      } else if (isOnPath) {
+        coreGain = 2.55;
+        ringGain = 1.95;
+      } else if (isNeighbor) {
+        coreGain = 1.85;
+        ringGain = 1.3;
+      } else if (isFiltered) {
+        coreGain = 2.15;
+        ringGain = 1.55;
+      } else if (hasActiveRoute) {
+        coreGain = 0.55;
+        ringGain = 0.32;
+      }
+
+      node.coreMat.color.setHex(hex).multiplyScalar(coreGain);
+      node.ringMat.color.setHex(hex).multiplyScalar(ringGain);
+    });
+
+    // Update SRC Diamond Reticle
+    if (this.sourceIndex >= 0) {
+      const srcNode = this.nodes[this.sourceIndex];
+      this.sourceReticle.visible = true;
+      this.sourceReticle.position.copy(srcNode.currentPos);
+      this.sourceReticle.rotation.z = elapsed * 1.15;
+      const pulseScale = 1.0 + Math.sin(elapsed * 5.0) * 0.08;
+      this.sourceReticle.scale.set(pulseScale, pulseScale, 1);
+      this.sourceMat.color
+        .setHex(srcNode.isFault && isAlertState ? 0xffaa2b : 0x9efaff)
+        .multiplyScalar(2.4);
+    } else {
+      this.sourceReticle.visible = false;
+    }
+
+    // Update DST Hexagonal Lock Reticle
+    if (this.targetIndex >= 0) {
+      const dstNode = this.nodes[this.targetIndex];
+      this.targetReticle.visible = true;
+      this.targetReticle.position.copy(dstNode.currentPos);
+      this.targetReticle.rotation.z = -elapsed * 1.45;
+      const pulseScale = 1.0 + Math.cos(elapsed * 5.5) * 0.09;
+      this.targetReticle.scale.set(pulseScale, pulseScale, 1);
+      this.targetMat.color
+        .setHex(dstNode.isFault && isAlertState ? 0xffd27d : 0x38f2af)
+        .multiplyScalar(2.85);
+    } else {
+      this.targetReticle.visible = false;
+    }
+
+    // Update Instanced 3D HDR Laser Conduits Along Traced Shortest Path
+    const numHops = Math.max(0, this.pathNodes.length - 1);
+    if (numHops > 0) {
+      this.pathConduitMesh.count = numHops;
+      const totalProg = this.traceProgress.value * numHops;
+
+      for (let h = 0; h < numHops; h++) {
+        const uNode = this.nodes[this.pathNodes[h]];
+        const vNode = this.nodes[this.pathNodes[h + 1]];
+        const hopProg = Math.max(0.001, Math.min(1.0, totalProg - h));
+
+        this.tempSegDir.subVectors(vNode.currentPos, uNode.currentPos);
+        const fullLen = this.tempSegDir.length();
+        const activeLen = Math.max(0.001, fullLen * hopProg);
+
+        if (fullLen > 0.0001) {
+          this.tempSegDir.divideScalar(fullLen);
+          this.tempQuat.setFromUnitVectors(this.tempUpVec, this.tempSegDir);
+        } else {
+          this.tempQuat.identity();
+        }
+
+        this.tempSegMid
+          .copy(uNode.currentPos)
+          .addScaledVector(this.tempSegDir, activeLen * 0.5);
+        this.tempSegScale.set(1.0, activeLen, 1.0);
+        this.tempMatrix.compose(this.tempSegMid, this.tempQuat, this.tempSegScale);
+        this.pathConduitMesh.setMatrixAt(h, this.tempMatrix);
+      }
+
+      this.pathConduitMesh.instanceMatrix.needsUpdate = true;
+      const waveGlow = 2.65 + Math.sin(elapsed * 6.5) * 0.45;
+      this.conduitMaterial.color
+        .setHex(isAlertState ? 0xffaa2b : 0x38f2af)
+        .multiplyScalar(waveGlow);
+    } else {
+      this.pathConduitMesh.count = 0;
+    }
+
+    // Update 3D Edge Lines
+    const posArr = this.edgeGeometry.attributes.position.array;
+    const colArr = this.edgeGeometry.attributes.color.array;
+
+    this.edges.forEach((edge, idx) => {
+      const nodeA = this.nodes[edge.a];
+      const nodeB = this.nodes[edge.b];
+
+      const baseIdx = idx * 6;
+      posArr[baseIdx] = nodeA.currentPos.x;
+      posArr[baseIdx + 1] = nodeA.currentPos.y;
+      posArr[baseIdx + 2] = nodeA.currentPos.z;
+      posArr[baseIdx + 3] = nodeB.currentPos.x;
+      posArr[baseIdx + 4] = nodeB.currentPos.y;
+      posArr[baseIdx + 5] = nodeB.currentPos.z;
+
+      if (this.edgePulseTimers[idx] > 0) {
+        this.edgePulseTimers[idx] = Math.max(0, this.edgePulseTimers[idx] - delta * 1.8);
+      }
+
+      const isPathEdge = this.pathEdges.has(idx);
+      const bothMatched = nodeA.matched && nodeB.matched;
+      const oneMatched = nodeA.matched || nodeB.matched;
+      const isIncident = activeInspectIdx === edge.a || activeInspectIdx === edge.b;
+      const isFaultEdge = nodeA.isFault || nodeB.isFault;
+      const useAmber =
+        (isAlertState && isFaultEdge) ||
+        (this.activeFilter === 'SYSTEM' && isFaultEdge);
+
+      let lum = (isOverdriveState ? 0.44 : 0.28) + edge.weight * 0.36;
+      if (isPathEdge) {
+        lum = 2.55;
+      } else if (!bothMatched) {
+        lum = oneMatched ? 0.14 : 0.04;
+      } else if (isIncident) {
+        lum = 1.65;
+      } else if (isFiltered) {
+        lum = 1.15;
+      } else if (hasActiveRoute) {
+        lum = 0.12;
+      }
+
+      lum += this.edgePulseTimers[idx] * 1.75;
+
+      const edgeHex = isPathEdge
+        ? (useAmber ? 0xffd27d : 0x38f2af)
+        : useAmber
+          ? 0xffaa2b
+          : isOverdriveState
+            ? 0x38f2af
+            : 0x5ce1e6;
+
+      this.tempColor.setHex(edgeHex).multiplyScalar(lum);
+      colArr[baseIdx] = this.tempColor.r;
+      colArr[baseIdx + 1] = this.tempColor.g;
+      colArr[baseIdx + 2] = this.tempColor.b;
+      colArr[baseIdx + 3] = this.tempColor.r;
+      colArr[baseIdx + 4] = this.tempColor.g;
+      colArr[baseIdx + 5] = this.tempColor.b;
+    });
+
+    this.edgeGeometry.attributes.position.needsUpdate = true;
+    this.edgeGeometry.attributes.color.needsUpdate = true;
+
+    // Update Animated HDR Signal Packets (synchronized SRC -> DST along traced route)
+    const pktPos = this.packetGeometry.attributes.position.array;
+    const pktCol = this.packetGeometry.attributes.color.array;
+    const speedScalar =
+      this.currentState === 'command'
+        ? 2.2
+        : this.currentState === 'alert'
+          ? 1.85
+          : this.currentState === 'calendar'
+            ? 1.55
+            : 1.0;
+
+    this.packets.forEach((pkt, i) => {
+      const edge = this.edges[pkt.edgeIdx];
+      const nodeA = this.nodes[edge.a];
+      const nodeB = this.nodes[edge.b];
+
+      const isPathEdge = this.pathEdges.has(pkt.edgeIdx);
+      const flowSpeed = isPathEdge ? 1.65 : speedScalar;
+      pkt.t = (pkt.t + delta * (0.28 + edge.weight * 0.34) * flowSpeed) % 1.0;
+
+      const dir = isPathEdge ? (this.pathEdgeDirection.get(pkt.edgeIdx) || 1) : pkt.dir;
+      const u = dir > 0 ? pkt.t : 1.0 - pkt.t;
+
+      const pIdx = i * 3;
+      pktPos[pIdx] = THREE.MathUtils.lerp(nodeA.currentPos.x, nodeB.currentPos.x, u);
+      pktPos[pIdx + 1] = THREE.MathUtils.lerp(nodeA.currentPos.y, nodeB.currentPos.y, u);
+      pktPos[pIdx + 2] = THREE.MathUtils.lerp(nodeA.currentPos.z, nodeB.currentPos.z, u);
+
+      const bothMatched = nodeA.matched && nodeB.matched;
+      const isIncident = activeInspectIdx === edge.a || activeInspectIdx === edge.b;
+      const isFaultEdge = nodeA.isFault || nodeB.isFault;
+      const useAmber =
+        (isAlertState && isFaultEdge) ||
+        (this.activeFilter === 'SYSTEM' && isFaultEdge);
+
+      let pktGain = isOverdriveState ? 2.25 : 1.75;
+      if (isPathEdge) {
+        pktGain = 3.25;
+      } else if (!bothMatched) {
+        pktGain = 0.0;
+      } else if (isIncident) {
+        pktGain = 2.6;
+      } else if (hasActiveRoute) {
+        pktGain = 0.35;
+      }
+
+      const pktHex = isPathEdge
+        ? (useAmber ? 0xffd27d : 0x38f2af)
+        : useAmber
+          ? 0xffc25c
+          : isOverdriveState
+            ? 0x38f2af
+            : 0x9efaff;
+
+      this.tempColor.setHex(pktHex).multiplyScalar(pktGain);
+
+      pktCol[pIdx] = this.tempColor.r;
+      pktCol[pIdx + 1] = this.tempColor.g;
+      pktCol[pIdx + 2] = this.tempColor.b;
+    });
+
+    this.packetGeometry.attributes.position.needsUpdate = true;
+    this.packetGeometry.attributes.color.needsUpdate = true;
+
+    this.updateInspector(activeNode, width, height);
+  }
+}
+
+/* =========================================================================
+   MODULE 06 // REAL-TIME 3D-TO-2D PROJECTED SVG CALLOUT PROJECTOR
+   Projects rotating reticle anchors to Calendar, To-Do, and Metrics pills.
+   ========================================================================= */
+function createCalloutProjector(anchors) {
+  const nodes = [0, 1, 2].map((i) => {
+    const grp = document.getElementById(`svg-node-${i}`);
+    const pill = document.getElementById(`pill-node-${i}`);
+    const valEl = document.getElementById(`pill-val-${i}`);
+    return {
+      grp,
+      pill,
+      valEl,
+      ring: grp?.querySelector('.svg-anchor-ring') || null,
+      dot: grp?.querySelector('.svg-anchor-dot') || null,
+      line: grp?.querySelector('.svg-leader-line') || null,
+      visible: null,
+      lastVal: '',
+      pillW: 162,
+      pillH: 42,
+      sx: 0,
+      sy: 0,
+      elbowX: 0,
+      elbowY: 0,
+      shelfX: 0,
+      isRight: true,
+      behind: true,
+    };
+  });
+
+  const worldVec = new THREE.Vector3();
+  const viewVec = new THREE.Vector3();
+  const ndcVec = new THREE.Vector3();
+
+  function update(camera, width, height, pillLabels) {
+    if (width <= 0 || height <= 0) return;
+
+    // Phase 1: Project 3D world anchors & batch DOM size reads before writes
+    for (let i = 0; i < anchors.length; i++) {
+      const n = nodes[i];
+      if (!n || !n.grp || !n.pill) continue;
+
+      anchors[i].getWorldPosition(worldVec);
+      viewVec.copy(worldVec).applyMatrix4(camera.matrixWorldInverse);
+
+      if (viewVec.z >= -0.05) {
+        n.behind = true;
+        continue;
+      }
+
+      n.behind = false;
+      ndcVec.copy(worldVec).project(camera);
+      n.sx = (ndcVec.x * 0.5 + 0.5) * width;
+      n.sy = (-ndcVec.y * 0.5 + 0.5) * height;
+      n.isRight = n.sx >= width * 0.5;
+      const dirX = n.isRight ? 1 : -1;
+      const dirY = n.sy < height * 0.5 ? -1 : 1;
+
+      n.elbowX = n.sx + dirX * 24;
+      n.elbowY = n.sy + dirY * 20;
+      n.shelfX = n.elbowX + dirX * 36;
+
+      if (n.pill.offsetWidth > 0) n.pillW = n.pill.offsetWidth;
+      if (n.pill.offsetHeight > 0) n.pillH = n.pill.offsetHeight;
+    }
+
+    // Phase 2: Batch DOM writes cleanly with dirty-checked text & visibility
+    for (let i = 0; i < anchors.length; i++) {
+      const n = nodes[i];
+      if (!n || !n.grp || !n.pill) continue;
+
+      const nextVal = pillLabels?.[i] ?? '';
+      if (n.valEl && n.lastVal !== nextVal) {
+        n.lastVal = nextVal;
+        n.valEl.textContent = nextVal;
+      }
+
+      if (n.behind) {
+        if (n.visible !== false) {
+          n.visible = false;
+          n.grp.style.opacity = '0';
+          n.pill.style.opacity = '0';
+          n.pill.style.pointerEvents = 'none';
+        }
+        continue;
+      }
+
+      const sxStr = n.sx.toFixed(1);
+      const syStr = n.sy.toFixed(1);
+
+      if (n.ring) {
+        n.ring.setAttribute('cx', sxStr);
+        n.ring.setAttribute('cy', syStr);
+      }
+      if (n.dot) {
+        n.dot.setAttribute('cx', sxStr);
+        n.dot.setAttribute('cy', syStr);
+      }
+      if (n.line) {
+        const elbowXStr = n.elbowX.toFixed(1);
+        const elbowYStr = n.elbowY.toFixed(1);
+        const shelfXStr = n.shelfX.toFixed(1);
+        n.line.setAttribute('points', `${sxStr},${syStr} ${elbowXStr},${elbowYStr} ${shelfXStr},${elbowYStr}`);
+      }
+
+      if (n.visible !== true) {
+        n.visible = true;
+        n.grp.style.opacity = '1';
+        n.pill.style.opacity = '1';
+        n.pill.style.pointerEvents = 'auto';
+      }
+
+      const rawX = n.isRight ? n.shelfX + 6 : n.shelfX - n.pillW - 6;
+      const rawY = n.elbowY - n.pillH * 0.5;
+      const clampedX = Math.max(12, Math.min(width - n.pillW - 12, rawX));
+      const clampedY = Math.max(12, Math.min(height - n.pillH - 12, rawY));
+      n.pill.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0)`;
+    }
+  }
+
+  return { update };
+}
+
+/* =========================================================================
+   MODULE 07 // HOME DASHBOARD GSAP STATE CONTROLLER
+   5 Modes: ambient [1], calendar [2], focus [3], alert [4], command [5]
+   ========================================================================= */
+const STATE_PRESETS = {
+  ambient: {
+    label: 'MODE // AMBIENT_STANDBY',
+    scanSpeed: 0.35,
+    alertMix: 0.0,
+    overdriveMix: 0.0,
+    pulseWave: 0.0,
+    hdrGain: 1.25,
+    bloomStrength: 0.4,
+    bloomRadius: 0.3,
+    bracketScale: 1.14,
+    bracketZ: 0.16,
+    coreScale: 1.0,
+    tickVelocity: 0.04,
+    bracketVelocity: -0.06,
+    bracketColorHex: 0x5ce1e6,
+    bracketHdrScalar: 1.4,
+  },
+  calendar: {
+    label: 'MODE // CALENDAR_PLAN',
+    scanSpeed: 1.8,
+    alertMix: 0.0,
+    overdriveMix: 0.0,
+    pulseWave: 0.55,
+    hdrGain: 1.85,
+    bloomStrength: 0.62,
+    bloomRadius: 0.36,
+    bracketScale: 1.02,
+    bracketZ: 0.24,
+    coreScale: 0.94,
+    tickVelocity: 0.22,
+    bracketVelocity: -0.34,
+    bracketColorHex: 0x5ce1e6,
+    bracketHdrScalar: 2.1,
+  },
+  focus: {
+    label: 'MODE // DEEP_FOCUS',
+    scanSpeed: 0.65,
+    alertMix: 0.0,
+    overdriveMix: 0.0,
+    pulseWave: 0.0,
+    hdrGain: 2.25,
+    bloomStrength: 0.78,
+    bloomRadius: 0.4,
+    bracketScale: 0.86,
+    bracketZ: 0.4,
+    coreScale: 0.76,
+    tickVelocity: 0.02,
+    bracketVelocity: 0.0,
+    bracketColorHex: 0x9efaff,
+    bracketHdrScalar: 2.6,
+  },
+  alert: {
+    label: 'MODE // SYSTEM_ALERT',
+    scanSpeed: 4.2,
+    alertMix: 1.0,
+    overdriveMix: 0.0,
+    pulseWave: 0.45,
+    hdrGain: 2.75,
+    bloomStrength: 1.02,
+    bloomRadius: 0.48,
+    bracketScale: 0.92,
+    bracketZ: 0.36,
+    coreScale: 1.12,
+    tickVelocity: -0.46,
+    bracketVelocity: 0.72,
+    bracketColorHex: 0xffaa2b,
+    bracketHdrScalar: 3.0,
+  },
+  command: {
+    label: 'MODE // HOME_COMMAND',
+    scanSpeed: 0.95,
+    alertMix: 0.0,
+    overdriveMix: 0.45,
+    pulseWave: 0.3,
+    hdrGain: 1.75,
+    bloomStrength: 0.58,
+    bloomRadius: 0.36,
+    bracketScale: 1.04,
+    bracketZ: 0.28,
+    coreScale: 1.02,
+    tickVelocity: 0.14,
+    bracketVelocity: -0.18,
+    bracketColorHex: 0x38f2af,
+    bracketHdrScalar: 1.95,
+  },
+};
+
+function createFuiStateController(targets) {
+  let currentState = '';
+  let activeTimeline = null;
+  let pulseTween = null;
+
+  const kinetics = {
+    tickVelocity: STATE_PRESETS.command.tickVelocity,
+    bracketVelocity: STATE_PRESETS.command.bracketVelocity,
+  };
+
+  const tempColor = new THREE.Color();
+  const tempTickBaseColor = new THREE.Color();
+  const tempTickColor = new THREE.Color();
+  const stateLabelEl = document.getElementById('state-label');
+  const stateButtons = document.querySelectorAll('.fui-btn[data-target]');
+
+  function recolorInstancedTicks(hex) {
+    tempTickBaseColor.setHex(hex);
+    const count = targets.radialTicks.count;
+    for (let i = 0; i < count; i++) {
+      const isMajor = i % 6 === 0;
+      tempTickColor.copy(tempTickBaseColor).multiplyScalar(isMajor ? 2.2 : 0.78);
+      targets.radialTicks.setColorAt(i, tempTickColor);
+    }
+    if (targets.radialTicks.instanceColor) {
+      targets.radialTicks.instanceColor.needsUpdate = true;
+    }
+  }
+
+  function setState(nextState, force = false) {
+    const preset = STATE_PRESETS[nextState];
+    if (!preset) return;
+    if (nextState === currentState && !force) return;
+    currentState = nextState;
+
+    document.body.dataset.state = nextState;
+    if (stateLabelEl) stateLabelEl.textContent = preset.label;
+
+    stateButtons.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.target === nextState);
+    });
+
+    activeTimeline?.kill();
+    pulseTween?.kill();
+
+    const isBallistic = nextState === 'focus' || nextState === 'alert';
+    const duration = isBallistic ? 0.38 : 0.6;
+    const ease = isBallistic ? 'back.out(1.65)' : 'power3.out';
+
+    tempColor.setHex(preset.bracketColorHex).multiplyScalar(preset.bracketHdrScalar);
+
+    const paletteHex =
+      nextState === 'alert'
+        ? 0xffaa2b
+        : nextState === 'command'
+          ? 0x38f2af
+          : 0x5ce1e6;
+    recolorInstancedTicks(paletteHex);
+    targets.gridMaterial.color.setHex(paletteHex).multiplyScalar(0.28);
+    targets.coreMat.color
+      .setHex(paletteHex)
+      .multiplyScalar(nextState === 'focus' ? 2.4 : 1.75);
+    targets.coreLineMat.color.setHex(paletteHex).multiplyScalar(0.9);
+
+    if (!force) {
+      const audioMap = {
+        focus: 'locked',
+        alert: 'alert',
+        command: 'overdrive',
+      };
+      targets.audioEngine?.playStateTransition(audioMap[nextState] || 'idle');
+    }
+    targets.windowManager?.applyStateChoreography(nextState, force);
+    targets.graphSystem?.setState(nextState);
+
+    const tl = gsap.timeline({ defaults: { duration, ease } });
+
+    tl.to(targets.polarMaterial.uniforms.uScanSpeed, { value: preset.scanSpeed, ease: 'power2.inOut' }, 0)
+      .to(targets.polarMaterial.uniforms.uAlertMix, { value: preset.alertMix, duration: 0.28, ease: 'power2.out' }, 0)
+      .to(targets.polarMaterial.uniforms.uOverdriveMix, { value: preset.overdriveMix, duration: 0.28, ease: 'power2.out' }, 0)
+      .to(targets.polarMaterial.uniforms.uPulseWave, { value: preset.pulseWave, duration: 0.35, ease: 'power2.out' }, 0)
+      .to(targets.polarMaterial.uniforms.uHdrGain, { value: preset.hdrGain }, 0)
+      .to(targets.glassMaterial.uniforms.uAlertMix, { value: preset.alertMix, duration: 0.28, ease: 'power2.out' }, 0)
+      .to(targets.glassMaterial.uniforms.uOverdriveMix, { value: preset.overdriveMix, duration: 0.28, ease: 'power2.out' }, 0);
+
+    tl.to(targets.bloomPass, { strength: preset.bloomStrength, radius: preset.bloomRadius }, 0);
+
+    tl.to(targets.lockBrackets.scale, { x: preset.bracketScale, y: preset.bracketScale, z: 1 }, 0)
+      .to(targets.lockBrackets.position, { z: preset.bracketZ }, 0)
+      .to(targets.coreGroup.scale, { x: preset.coreScale, y: preset.coreScale, z: 1 }, 0)
+      .to(targets.bracketMaterial.color, { r: tempColor.r, g: tempColor.g, b: tempColor.b, duration: 0.26 }, 0);
+
+    tl.to(
+      kinetics,
+      {
+        tickVelocity: preset.tickVelocity,
+        bracketVelocity: preset.bracketVelocity,
+        duration: isBallistic ? 0.3 : 0.7,
+        ease: 'power3.out',
+      },
+      0
+    );
+
+    if (nextState === 'focus') {
+      const detentStep = (Math.PI * 2) / 3;
+      const currentZ = targets.lockBrackets.rotation.z;
+      const snappedZ = Math.round(currentZ / detentStep) * detentStep;
+
+      tl.to(
+        targets.lockBrackets.rotation,
+        { z: snappedZ, duration: 0.42, ease: 'back.out(2.1)' },
+        0.04
+      );
+    } else if (nextState === 'alert') {
+      tl.fromTo(
+        targets.reticleRig.position,
+        { z: -0.22 },
+        { z: 0, duration: 0.38, ease: 'elastic.out(1, 0.52)' },
+        0
+      );
+
+      tl.call(() => {
+        pulseTween = gsap.to(targets.bloomPass, {
+          strength: preset.bloomStrength * 1.28,
+          duration: 0.38,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+        });
+      });
+    }
+
+    activeTimeline = tl;
+  }
+
+  function update(delta, elapsed) {
+    targets.polarMaterial.uniforms.uTime.value = elapsed;
+    targets.glassMaterial.uniforms.uTime.value = elapsed;
+    targets.radialTicks.rotation.z += kinetics.tickVelocity * delta;
+    targets.lockBrackets.rotation.z += kinetics.bracketVelocity * delta;
+
+    if (currentState === 'calendar') {
+      const phase = ((elapsed * (targets.polarMaterial.uniforms.uScanSpeed.value / (Math.PI * 2))) % 1 + 1) % 1;
+      targets.audioEngine?.playSweepPing(phase);
+    }
+  }
+
+  function getState() {
+    return currentState;
+  }
+
+  // Default to full Home Command overview (Calendar + To-Do's + System Metrics open)
+  setState('command', true);
+  return { setState, update, getState };
+}
+
+/* =========================================================================
+   MODULE 08 // HOME COMMAND DASHBOARD BOOTSTRAP & RENDER LOOP
+   ========================================================================= */
+try {
+  const container = document.getElementById('canvas-container');
+  const initWidth = Math.max(1, container.clientWidth);
+  const initHeight = Math.max(1, container.clientHeight);
+  const scene = new THREE.Scene();
+
+  const camera = new THREE.PerspectiveCamera(42, initWidth / initHeight, 0.1, 50);
+  const DEFAULT_CAM_POS = new THREE.Vector3(0, 0, 6.2);
+  camera.position.copy(DEFAULT_CAM_POS);
+
+  const renderer = new THREE.WebGLRenderer({
+    antialias: false,
+    powerPreference: 'high-performance',
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(initWidth, initHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  container.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.minDistance = 2.8;
+  controls.maxDistance = 12.0;
+
+  const { composer, bloomPass, resize } = createFuiComposer(renderer, scene, camera);
+
+  const audioEngine = new FuiAudioEngine();
+  const calendarWidget = new HomeCalendarWidget(audioEngine);
+  const todoWidget = new HomeTodoWidget(audioEngine);
+  const metricsEngine = new SystemMetricsEngine();
+  const windowManager = new SpatialWindowManager(audioEngine);
+
+  // Assemble 5-Plane 2.5D/3D Reticle Rig
+  const reticleRig = new THREE.Group();
+  const bgGrid = createBackgroundSpatialGrid();
+  const polarDisc = createPolarReticleDisc(2.15);
+  const glassEnclosure = createVolumetricGlassEnclosure();
+  const { instancedTicks } = createInstancedRadialTicks(72, 1.56);
+  const { group: lockBrackets, bracketMaterial, anchors } = createForegroundLockBrackets(0.94);
+  const centerCore = createCenterCore();
+
+  reticleRig.add(
+    bgGrid.group,
+    polarDisc,
+    glassEnclosure,
+    instancedTicks,
+    lockBrackets,
+    centerCore.group
+  );
+  scene.add(reticleRig);
+
+  // Instantiate 3D Home Command Graph & Dijkstra Path Tracer
+  const graphSystem = new SpatialGraphSystem(
+    reticleRig,
+    audioEngine,
+    windowManager,
+    camera,
+    renderer.domElement
+  );
+
+  const calloutProjector = createCalloutProjector(anchors);
+
+  const controller = createFuiStateController({
+    reticleRig,
+    polarMaterial: polarDisc.material,
+    glassMaterial: glassEnclosure.material,
+    gridMaterial: bgGrid.material,
+    radialTicks: instancedTicks,
+    lockBrackets,
+    bracketMaterial,
+    coreGroup: centerCore.group,
+    coreMat: centerCore.coreMat,
+    coreLineMat: centerCore.lineMat,
+    bloomPass,
+    audioEngine,
+    windowManager,
+    graphSystem,
+  });
+
+  // Real-Time WebSocket Host Telemetry Adapter (?ws=wss://...)
+  const telemetryStream = new TelemetryStreamAdapter(metricsEngine, {
+    onStateChange: (stateName) => controller.setState(stateName),
+    onRouteSelect: (srcId, dstId) => graphSystem.selectRouteByIds(srcId, dstId),
+  });
+
+  const wsParam = new URLSearchParams(window.location.search).get('ws');
+  if (wsParam) {
+    telemetryStream.connect(wsParam);
+  }
+
+  window.__HOME_DASHBOARD__ = {
+    controller,
+    calendarWidget,
+    todoWidget,
+    metricsEngine,
+    graphSystem,
+    windowManager,
+    audioEngine,
+    telemetryStream,
+  };
+
+  const unlockAudioOnce = () => audioEngine.unlock();
+  window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
+  window.addEventListener('keydown', unlockAudioOnce, { passive: true });
+
+  // Synchronized 2.5D Pointer Parallax (damped inside animate loop)
+  const targetTilt = { x: 0, y: 0 };
+  const targetCssTilt = { x: 0, y: 0 };
+  const currentCssTilt = { x: 0, y: 0 };
+  const lastCssTilt = { x: NaN, y: NaN };
+  const maxTiltRad = THREE.MathUtils.degToRad(6.0);
+  const maxTiltDeg = 3.2;
+  const rootStyle = document.documentElement.style;
+
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (window.innerWidth <= 0 || window.innerHeight <= 0) return;
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;
+      const ny = (e.clientY / window.innerHeight) * 2 - 1;
+      targetTilt.x = -ny * maxTiltRad;
+      targetTilt.y = nx * maxTiltRad;
+      targetCssTilt.x = -ny * maxTiltDeg;
+      targetCssTilt.y = nx * maxTiltDeg;
+    },
+    { passive: true }
+  );
+
+  // Mode, Window, Callout Pill & Utility Controls
+  document.querySelectorAll('.fui-btn[data-target]').forEach((btn) => {
+    btn.addEventListener('click', () => controller.setState(btn.dataset.target));
+  });
+
+  document.querySelectorAll('[data-win-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => windowManager.toggleWindow(btn.dataset.winToggle));
+  });
+
+  document.querySelectorAll('[data-open-win]').forEach((pill) => {
+    pill.addEventListener('click', () => windowManager.toggleWindow(pill.dataset.openWin));
+    pill.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        windowManager.toggleWindow(pill.dataset.openWin);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-close-win]').forEach((btn) => {
+    btn.addEventListener('click', () => windowManager.closeWindow(btn.dataset.closeWin));
+  });
+
+  document.getElementById('toggle-all-win-btn')?.addEventListener('click', () => {
+    windowManager.toggleAll();
+  });
+
+  const toggleGraphBtn = document.getElementById('toggle-graph-btn');
+  toggleGraphBtn?.addEventListener('click', () => {
+    const visible = graphSystem.toggleVisibility();
+    toggleGraphBtn.classList.toggle('active', visible);
+    audioEngine.playUiClick();
+  });
+
+  document.getElementById('clear-route-btn')?.addEventListener('click', () => {
+    graphSystem.clearRoute(true);
+  });
+
+  const muteBtn = document.getElementById('mute-btn');
+  muteBtn?.addEventListener('click', () => {
+    const muted = audioEngine.toggleMute();
+    muteBtn.classList.toggle('active', muted);
+  });
+
+  const resetCamera = () => {
+    audioEngine.playUiClick();
+    gsap.to(camera.position, {
+      x: DEFAULT_CAM_POS.x,
+      y: DEFAULT_CAM_POS.y,
+      z: DEFAULT_CAM_POS.z,
+      duration: 0.65,
+      ease: 'power3.out',
+    });
+    gsap.to(controls.target, {
+      x: 0,
+      y: 0,
+      z: 0,
+      duration: 0.65,
+      ease: 'power3.out',
+    });
+  };
+  document.getElementById('reset-cam-btn')?.addEventListener('click', resetCamera);
+
+  // Spatial Node-Search & Topology Filter Bar Controller
+  const searchInput = document.getElementById('node-search-input');
+  const clearBtn = document.getElementById('search-clear-btn');
+  const dropdown = document.getElementById('search-results-dropdown');
+  const counterEl = document.getElementById('topo-match-counter');
+  const filterPills = document.querySelectorAll('.filter-pill[data-filter]');
+  let dropdownIndex = -1;
+
+  function renderDropdown() {
+    if (!searchInput || !dropdown) return;
+    const query = searchInput.value.trim();
+    const matches = graphSystem.getFilteredNodes();
+
+    if (clearBtn) clearBtn.classList.toggle('visible', query.length > 0);
+
+    if (!query && document.activeElement !== searchInput) {
+      dropdown.classList.remove('open');
+      dropdown.innerHTML = '';
+      dropdownIndex = -1;
+      return;
+    }
+
+    if (matches.length === 0) {
+      dropdown.innerHTML = `<div class="search-result-item"><span class="sri-meta">NO MATCHING HOME NODES IN ACTIVE FILTER</span></div>`;
+      dropdown.classList.add('open');
+      dropdownIndex = -1;
+      return;
+    }
+
+    dropdown.innerHTML = matches
+      .map((node, idx) => {
+        const zStr = `${node.basePos.z >= 0 ? '+' : ''}${node.basePos.z.toFixed(2)}m`;
+        const roleClass = node.role === 'SYSTEM' ? 'sri-role fault' : 'sri-role';
+        const badge =
+          node.index === graphSystem.sourceIndex
+            ? ' [SRC]'
+            : node.index === graphSystem.targetIndex
+              ? ' [DST]'
+              : '';
+        return `
+          <div class="search-result-item ${idx === dropdownIndex ? 'selected' : ''}" data-node-idx="${node.index}" role="option">
+            <div class="sri-left">
+              <span class="sri-id">${node.id}${badge}</span>
+              <span class="${roleClass}">${node.role}</span>
+            </div>
+            <span class="sri-meta">${node.winLabel} • Z${zStr}</span>
+          </div>
+        `;
+      })
+      .join('');
+
+    dropdown.classList.add('open');
+  }
+
+  graphSystem.onFilterChange = (stats) => {
+    if (counterEl) {
+      counterEl.innerHTML = `<strong>${stats.matchedNodes}/${stats.totalNodes}</strong> NODES • <strong>${stats.matchedEdges}/${stats.totalEdges}</strong> LINKS`;
+    }
+    renderDropdown();
+  };
+  graphSystem.onFilterChange(graphSystem.getStats());
+
+  searchInput?.addEventListener('input', () => {
+    dropdownIndex = -1;
+    if (!graphSystem.isVisible) {
+      graphSystem.setVisible(true);
+      toggleGraphBtn?.classList.add('active');
+    }
+    graphSystem.setSearchQuery(searchInput.value);
+  });
+
+  searchInput?.addEventListener('focus', renderDropdown);
+
+  searchInput?.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    const matches = graphSystem.getFilteredNodes();
+
+    if (e.key === 'Escape') {
+      if (searchInput.value) {
+        searchInput.value = '';
+        graphSystem.setSearchQuery('');
+      }
+      dropdown?.classList.remove('open');
+      searchInput.blur();
+      return;
+    }
+
+    if (e.key === 'ArrowDown' && matches.length > 0) {
+      e.preventDefault();
+      dropdownIndex = (dropdownIndex + 1) % matches.length;
+      renderDropdown();
+    } else if (e.key === 'ArrowUp' && matches.length > 0) {
+      e.preventDefault();
+      dropdownIndex = (dropdownIndex - 1 + matches.length) % matches.length;
+      renderDropdown();
+    } else if (e.key === 'Enter' && matches.length > 0) {
+      e.preventDefault();
+      const chosen = matches[dropdownIndex >= 0 ? dropdownIndex : 0];
+      if (chosen) {
+        graphSystem.selectNodeForRouting(chosen.index, true);
+        searchInput.value = '';
+        graphSystem.setSearchQuery('');
+        dropdown?.classList.remove('open');
+        searchInput.blur();
+      }
+    }
+  });
+
+  dropdown?.addEventListener('pointerdown', (e) => {
+    const item = e.target.closest('.search-result-item[data-node-idx]');
+    if (!item) return;
+    e.preventDefault();
+    const nodeIdx = Number(item.dataset.nodeIdx);
+    graphSystem.selectNodeForRouting(nodeIdx, true);
+    if (searchInput) searchInput.value = '';
+    graphSystem.setSearchQuery('');
+    dropdown.classList.remove('open');
+    searchInput?.blur();
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    if (searchInput) searchInput.value = '';
+    graphSystem.setSearchQuery('');
+    audioEngine.playUiClick();
+    searchInput?.focus();
+  });
+
+  filterPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      const targetFilter = pill.dataset.filter;
+      filterPills.forEach((p) => p.classList.toggle('active', p === pill));
+      if (!graphSystem.isVisible) {
+        graphSystem.setVisible(true);
+        toggleGraphBtn?.classList.add('active');
+      }
+      graphSystem.setFilterRole(targetFilter);
+      audioEngine.playUiClick();
+    });
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('#topology-bar')) {
+      dropdown?.classList.remove('open');
+    }
+  });
+
+  // Global Keyboard Shortcuts (Ignored when typing inside any form input)
+  window.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    const k = e.key.toLowerCase();
+    if (e.key === '/') {
+      e.preventDefault();
+      searchInput?.focus();
+    } else if (e.key === '1') {
+      controller.setState('ambient');
+    } else if (e.key === '2') {
+      controller.setState('calendar');
+    } else if (e.key === '3') {
+      controller.setState('focus');
+    } else if (e.key === '4') {
+      controller.setState('alert');
+    } else if (e.key === '5') {
+      controller.setState('command');
+    } else if (k === 'w') {
+      windowManager.toggleAll();
+    } else if (k === 'g') {
+      const visible = graphSystem.toggleVisibility();
+      toggleGraphBtn?.classList.toggle('active', visible);
+      audioEngine.playUiClick();
+    } else if (k === 'b') {
+      graphSystem.toggleFaultBypass(true);
+    } else if (k === 'c') {
+      graphSystem.clearRoute(true);
+    } else if (k === 'm') {
+      const muted = audioEngine.toggleMute();
+      muteBtn?.classList.toggle('active', muted);
+    } else if (k === 'r') {
+      resetCamera();
+    }
+  });
+
+  // Viewport Resize Handler
+  window.addEventListener('resize', () => {
+    const w = Math.max(1, container.clientWidth);
+    const h = Math.max(1, container.clientHeight);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    resize(w, h);
+  });
+
+  // Live Clock & Top-Right Summary DOM Refs
+  const elClock = document.getElementById('hud-clock');
+  const elDate = document.getElementById('hud-date');
+  const elHudFps = document.getElementById('hud-val-fps');
+  const elHudCpu = document.getElementById('hud-val-cpu');
+  const elHudMem = document.getElementById('hud-val-mem');
+  const elHudTasks = document.getElementById('hud-val-tasks');
+  const elHudEvents = document.getElementById('hud-val-events');
+  const audioBars = document.querySelectorAll('#audio-bars .audio-bar');
+  const prevHud = {};
+
+  function setHudText(key, el, val) {
+    if (!el || prevHud[key] === val) return;
+    prevHud[key] = val;
+    el.textContent = val;
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    setHudText('clock', elClock, `${hh}:${mm}:${ss}`);
+
+    const weekday = now.toLocaleString('en-US', { weekday: 'short' }).toUpperCase();
+    const month = now.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+    const day = String(now.getDate()).padStart(2, '0');
+    setHudText('date', elDate, `${weekday} // ${month} ${day} ${now.getFullYear()}`);
+  }
+
+  updateClock();
+  const clock = new THREE.Clock();
+  let lastClockTick = -1;
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) clock.getDelta();
+  });
+
+  function animate() {
+    requestAnimationFrame(animate);
+
+    const delta = Math.min(clock.getDelta(), 0.05);
+    const elapsed = clock.getElapsedTime();
+    const viewW = Math.max(1, container.clientWidth);
+    const viewH = Math.max(1, container.clientHeight);
+
+    reticleRig.rotation.x += (targetTilt.x - reticleRig.rotation.x) * 0.08;
+    reticleRig.rotation.y += (targetTilt.y - reticleRig.rotation.y) * 0.08;
+
+    currentCssTilt.x += (targetCssTilt.x - currentCssTilt.x) * 0.08;
+    currentCssTilt.y += (targetCssTilt.y - currentCssTilt.y) * 0.08;
+    if (
+      Number.isNaN(lastCssTilt.x) ||
+      Math.abs(currentCssTilt.x - lastCssTilt.x) > 0.01 ||
+      Math.abs(currentCssTilt.y - lastCssTilt.y) > 0.01
+    ) {
+      lastCssTilt.x = currentCssTilt.x;
+      lastCssTilt.y = currentCssTilt.y;
+      rootStyle.setProperty('--stage-tilt-x', `${currentCssTilt.x.toFixed(2)}deg`);
+      rootStyle.setProperty('--stage-tilt-y', `${currentCssTilt.y.toFixed(2)}deg`);
+    }
+
+    controller.update(delta, elapsed);
+    controls.update();
+
+    graphSystem.update(delta, elapsed, viewW, viewH);
+    metricsEngine.update(delta, elapsed, windowManager.getStates(), controller.getState());
+    audioEngine.updateVisualizer(delta, elapsed, audioBars);
+
+    const calSummary = calendarWidget.getSummary();
+    const todoSummary = todoWidget.getSummary();
+    const sysSummary = metricsEngine.getSummary();
+
+    calloutProjector.update(camera, viewW, viewH, [
+      calSummary.shortPill,
+      todoSummary.shortPill,
+      sysSummary.shortPill,
+    ]);
+
+    if (Math.floor(elapsed) !== lastClockTick) {
+      lastClockTick = Math.floor(elapsed);
+      updateClock();
+    }
+
+    setHudText('fps', elHudFps, `${sysSummary.fps} FPS`);
+    setHudText('cpu', elHudCpu, `${sysSummary.cpuPct.toFixed(1)}%`);
+    setHudText('mem', elHudMem, `${sysSummary.memPct.toFixed(0)}%`);
+    setHudText('tasks', elHudTasks, `${todoSummary.done}/${todoSummary.total} DONE`);
+    setHudText('events', elHudEvents, `${calSummary.todayCount} TODAY`);
+
+    composer.render();
+  }
+
+  animate();
+} catch (err) {
+  const label = document.getElementById('state-label');
+  if (label) label.textContent = `RENDER_FAULT // ${err?.message || 'WEBGL_INIT_ERROR'}`;
+}
+  </script>
+</body>
+</html>

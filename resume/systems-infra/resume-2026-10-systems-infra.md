@@ -2,7 +2,7 @@
 
 **Systems & Infrastructure · Endpoint Management**
 
-Brooklyn, NY | 978-444-0922 | mail@roosevelt.info | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
+Brooklyn, NY 11210 | 978-397-2353 | Roosevelt.bseg@gmail.com | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
 
 Open to on-site (NYC), hybrid, or remote
 
@@ -10,7 +10,7 @@ Open to on-site (NYC), hybrid, or remote
 
 ## Professional Summary
 
-Infrastructure-focused IT professional with 10+ years across retail, healthcare, biotech, and scientific organizations. Most recently deployed 100+ Windows endpoints through Windows Autopilot, imaging, and Intune for the NY Ross Buying Office, and built a JavaScript tracking tool that replaced manual Excel workbooks. Hands-on with Active Directory, Group Policy, networking, virtualization, and Windows Server, with a record of designing systems from scratch — Jira Service Management, GitHub Enterprise, and centralized SQL Server infrastructure. AWS Cloud Practitioner and Azure Fundamentals (AZ-900) certified.
+IT infrastructure professional with hands-on experience in Active Directory, Windows Server, networking, and endpoint management. Recognizes operational inefficiencies and turns them into practical technology solutions. Established centralized SQL Server infrastructure for lab data at Ventus Therapeutics and introduced GitHub Enterprise and Jira Service Management. Helped refresh approximately 100 Windows endpoints with Autopilot, imaging, and Intune at the NY Ross Buying Office.
 
 ---
 
@@ -26,12 +26,12 @@ Infrastructure-focused IT professional with 10+ years across retail, healthcare,
 | Category | Technologies |
 | --- | --- |
 | **Infrastructure** | Active Directory, Group Policy, DNS, DHCP, Windows Server, VMware (basic), SQL Server (basic admin) |
-| **Endpoint Management** | Windows Autopilot, Windows imaging, Intune MDM, Apple Business Manager (ABM), automated device enrollment (ADE) |
+| **Endpoint Management** | Windows Autopilot, Windows imaging, Intune MDM, Apple Business Manager (ABM), automated device enrollment (ADE), helpdesk |
 | **Networking & Security** | Cisco Meraki, FortiGate, VPN, TCP/IP, CyberArk SSO, Okta, Cortex XDR, Microsoft Defender |
 | **Cloud & Identity** | AWS (EC2, S3, IAM, VPC), Microsoft Azure, Entra ID (Azure AD), M365 Admin, Conditional Access |
 | **ITSM & Ticketing** | Zendesk, ServiceNow, ConnectWise, Jira Service Management |
 | **Scripting & Dev Tools** | JavaScript, Node.js, Git, Bash; currently building: Python, Docker, GitHub Actions, Terraform |
-| **Operating Systems** | Windows Server, Windows 10/11, macOS, Linux (basic) |
+| **Operating Systems** | Windows Server, Windows 10/11, macOS |
 | **Languages** | English (native), Spanish (native — bilingual) |
 
 ---
@@ -42,9 +42,8 @@ Infrastructure-focused IT professional with 10+ years across retail, healthcare,
 
 **Asset Inventories — Client: NY Ross Buying Office** — New York, NY | Jun 2026 – Oct 2026
 
-- **Deployed 100+ Windows endpoints via Windows Autopilot, imaging, and Intune enrollment** for the NY Ross Buying Office computer refresh project
-- **Built a browser-based refresh tracker (JavaScript) to replace manual Excel workbooks** — barcode serial capture, user-to-device pairing, per-device status pipeline, and a printable status report
-- Maintained accurate asset records for every device — serial, assigned user, location, and status — across the refresh lifecycle
+- **Helped refresh approximately 100 Windows endpoints** at the NY Ross Buying Office using Windows Autopilot or traditional imaging, with Intune enrollment and quality checks before handoff.
+- **Built a JavaScript tracker to replace Excel in the refresh queue I managed**, tracking serial numbers, user assignments, device locations, and deployment status.
 
 ### IT Service Delivery Specialist
 
@@ -52,7 +51,7 @@ Infrastructure-focused IT professional with 10+ years across retail, healthcare,
 
 - Managed Tier 1/2 infrastructure support for 200+ North American employees, coordinating with global IT teams across 3 time zones in a 24/7 operations model
 - Maintained 95%+ SLA compliance across all service requests and incidents tracked in Zendesk
-- **Built out Apple Business Manager (ABM) integrated with Intune MDM**, enabling automated device enrollment (ADE) and zero-touch provisioning for the macOS and iOS fleet
+- **Integrated Apple Business Manager with Microsoft Intune** for zero-touch Mac and iOS provisioning. The iPhone enrollment rollout targeted approximately 45–50 devices.
 - Analyzed recurring incident patterns and recommended infrastructure improvements, contributing to fewer repeat tickets
 - Partnered with development, QA, and business teams on system changes, ensuring minimal production disruption through tested deployments
 
@@ -70,7 +69,7 @@ Infrastructure-focused IT professional with 10+ years across retail, healthcare,
 
 - **Established centralized SQL Server infrastructure** for lab data management — access, permissions, and backup procedures — improving data accessibility for researchers
 - **Introduced GitHub Enterprise** for the development team, establishing branching standards and access controls
-- **Built Jira Service Management from scratch**, creating a formal IT ticketing and workflow system where none existed
+- **Built Jira Service Management from scratch**, centralizing tickets for the three-person IT team and enabling coverage across the U.S. and Canada.
 - Co-managed the Microsoft 365 tenant for 100+ users — provisioning, licensing, security configurations, and compliance
 - Led IT infrastructure setup during an office relocation — zero unplanned downtime
 

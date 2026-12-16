@@ -8,7 +8,7 @@ Currently supporting 1,700+ end users at a major quantitative finance firm. Buil
 
 - Building portfolio projects with **React**, **Python/FastAPI**, and **Azure** deployments
 - Learning **Docker**, **CI/CD (GitHub Actions)**, and **Terraform**
-- Studying for **AZ-204** (Azure Developer Associate)
+- Working toward **AZ-104** (Azure Administrator Associate), then **AZ-401** (Agentic DevOps Engineer Expert)
 
 ## Certifications
 

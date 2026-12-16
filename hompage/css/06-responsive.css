@@ -1,0 +1,25 @@
+@media (max-width: 1120px) {
+  .hud-top {
+    flex-wrap: wrap;
+  }
+  #topology-bar {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  .hint-pill {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  #win-01, #win-02, #win-03 {
+    width: calc(100vw - 48px);
+    left: 24px;
+    right: 24px;
+    transform: translateZ(20px);
+  }
+  #win-01 { top: 240px; }
+  #win-02 { top: 260px; }
+  #win-03 { bottom: 90px; }
+}

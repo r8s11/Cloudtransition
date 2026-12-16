@@ -1,0 +1,5 @@
+{
+  "status": "error",
+  "error": "not_indexed",
+  "message": "catalogue missing; run `brain.py index` first"
+}

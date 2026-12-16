@@ -1,0 +1,137 @@
+{% from "_macros.html" import task_check %}
+{# Today's Calendar (_calendar.html), To-do and System cards. Markup keeps every
+   id calendar.js, today.js and app.js bind to; static/neon-today.js adds the
+   month grid, filters, progress and host metrics. #}
+<section class="neon-deck" id="neonToday" data-neon-today aria-label="Planning and daily reference">
+  <!-- To-do: Next up (top 3 open TASKS.md items, ranked by routine.md's lanes,
+       TASKS.md order breaking ties), Capture → TASKS.md ## Inbox, Inbox. -->
+  <section class="vol-win neon-win neon-todo" id="neonWin2" data-neon-win="win2" aria-labelledby="todoTitle">
+    <header class="win-head">
+      <h3 class="win-name" id="todoTitle">To-do</h3>
+      <span class="win-meta" data-td-prog>0 of 0 done</span>
+    </header>
+    <div class="prog-track" aria-hidden="true"><div class="prog-fill" data-td-fill></div></div>
+    <div class="seg" role="group" aria-label="Show tasks">
+      <button type="button" class="seg-btn" data-tf="ALL" aria-pressed="true">All</button>
+      <button type="button" class="seg-btn" data-tf="ACTIVE" aria-pressed="false">Open</button>
+      <button type="button" class="seg-btn" data-tf="DONE" aria-pressed="false">Done</button>
+    </div>
+
+    <h4 class="neon-sub">Next up</h4>
+    <div class="todo-list" data-td-group>
+      {% set ns = namespace(cat="") %}
+      {% for t in next_up %}
+        {% if t.cat != ns.cat %}
+          {% set ns.cat = t.cat %}
+          <div class="task-category-header">{{ t.cat|md }}</div>
+        {% endif %}
+        <div class="task-item">
+          {{ task_check(t) }}
+          <span class="task-text">{{ t.text|md }}</span>
+        </div>
+      {% else %}
+        <p class="run-empty">No open items in TASKS.md.</p>
+      {% endfor %}
+    </div>
+
+    <form class="today-form w-form" id="captureForm">
+      <label class="run-field today-field-grow">
+        <span class="sr-only">New task for the TASKS.md Inbox</span>
+        <input
+          class="run-input today-input w-in"
+          id="captureText"
+          name="text"
+          type="text"
+          maxlength="300"
+          autocomplete="off"
+          enterkeyhint="done"
+          placeholder="New task for the Inbox"
+          required
+        />
+      </label>
+      <button class="action-btn" type="submit">Add</button>
+      <details class="calendar-capture-schedule">
+        <summary>Optional schedule</summary>
+        <div data-calendar-fields></div>
+        <p class="calendar-note">No date stays local. Explicit start, end and timezone create an event only after automation is enabled.</p>
+      </details>
+    </form>
+    <p class="run-status" id="captureStatus" role="status" aria-live="polite"></p>
+
+    <h4 class="neon-sub">Inbox <span class="badge badge-count" id="inboxCount">{{ inbox_items|length }}</span></h4>
+    <div class="todo-list" id="inboxList" data-td-group>
+      {% for t in inbox_items %}
+      <div class="task-item">
+        {{ task_check(t) }}
+        <span class="task-text">{{ t.text|md }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="run-empty" id="inboxEmpty" {% if inbox_items %}hidden{% endif %}>
+      Inbox zero. Capture above; run <em>Triage inbox</em> to file items.
+    </p>
+    <p class="run-empty" data-td-empty hidden></p>
+  </section>
+
+  {% include "_calendar.html" %}
+
+  <div class="neon-briefing">
+  <!-- System ← /api/metrics (the Metrics tab's source), polled while Today is
+       on screen; the trace starts from /api/metrics/history. -->
+  <section class="vol-win neon-win neon-sys" id="neonWin3" data-neon-win="win3" aria-labelledby="sysTitle">
+    <header class="win-head">
+      <h3 class="win-name" id="sysTitle">System</h3>
+      <span class="sys-state" data-sys-src>Connecting</span>
+      <span class="win-tools">
+        <button type="button" class="seg-btn" data-sys-host aria-label="Show next host">--</button>
+      </span>
+    </header>
+    <div class="m-leg" aria-hidden="true"><span>Last 30 minutes</span><span><i class="sw sw-cpu"></i>CPU <i class="sw sw-mem"></i>Memory <i class="sw sw-net"></i>Network</span></div>
+    <div class="vp"><canvas data-sys-canvas aria-hidden="true"></canvas></div>
+    <dl class="kv kv-bars">
+      <div><dt>CPU</dt><dd data-s="cpu">--</dd><span class="m-trk"><span class="m-fl cpu" data-b="cpu"></span></span></div>
+      <div><dt>Memory</dt><dd data-s="mem">--</dd><span class="m-trk"><span class="m-fl mem" data-b="mem"></span></span></div>
+      <div><dt>Network</dt><dd data-s="net">--</dd><span class="m-trk"><span class="m-fl net" data-b="net"></span></span></div>
+      <div><dt>Disk</dt><dd data-s="disk">--</dd></div>
+    </dl>
+    <p class="run-status" data-sys-status role="status" aria-live="polite"></p>
+  </section>
+  <div class="neon-hud">
+  <div class="page-header neon-card neon-clock-card">
+    <h3>Today’s schedule</h3>
+    <span class="neon-date" data-neon-date>{{ today_weekday }} {{ today }}</span>
+    <p class="neon-blocks">
+      Week {{ current_week }}
+      {% for block in today_blocks %}<br />{{ block }}{% endfor %}
+    </p>
+  </div>
+
+  <!-- Daily destinations ← command_centre() in app.py. Numbers come from the
+       same parsers as their tabs; rows that cannot read a number say so.
+       Add a destination: append a row to `daily` in command_centre(). -->
+  <section class="card neon-overview" aria-labelledby="dailyTitle">
+    <h3 class="card-title" id="dailyTitle">Daily</h3>
+    <ul class="daily-list">
+      {% for d in daily %}
+      <li>
+        <a
+          class="daily-row{% if d.warn %} is-warn{% endif %}{% if d.placeholder %} is-placeholder{% endif %}"
+          {{ daily_destination(d) }}
+        >
+          <span class="daily-label">{{ d.label }}{% if d.note %} <span class="daily-note">{{ d.note }}</span>{% endif %}</span>
+          <span class="daily-value">{{ d.value }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    <details class="daily-refresh">
+      <summary>
+        {% if map_index.ok %}Workspace map is a snapshot from {{ map_index.generated }}{% if map_index.stale %}, older than a week{% endif %}.{% else %}{{ map_index.reason }}.{% endif %}
+        Refresh it
+      </summary>
+      <p>Run <em>Refresh map</em> in Quick tools below after files move or new work lands, then reload this page.</p>
+    </details>
+  </section>
+  </div>
+  </div>
+</section>

@@ -1,6 +1,6 @@
 **Roosevelt Segura**
 
-Bronx, NY | 978-444-0922 | mail@roosevelt.info | chinola.app | github.com/r8s11 | linkedin.com/in/roosevelt-segura
+Brooklyn, NY 11210 | 978-397-2353 | Roosevelt.bseg@gmail.com | chinola.app | github.com/r8s11 | linkedin.com/in/roosevelt-segura
 
 **Open to: 100% Remote (U.S.-based)** | Cross-time-zone collaboration with teammates in India & Europe
 

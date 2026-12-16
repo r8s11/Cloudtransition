@@ -292,9 +292,9 @@ A Chrome extension (Manifest V3, loaded unpacked) plus a local Python helper on 
 - **Expected:** `node --check` passes on every extension `.js`. `manifest.json` parses as MV3. Its `permissions` are a subset of `storage`, `unlimitedStorage`, `scripting`, `activeTab`, `debugger`, `tabs`. Its `host_permissions` are only `http://127.0.0.1/*`. Content scripts match `<all_urls>` in all frames. Every helper file compiles.
 - **Verify:** `cd job-autofill && npm run check`
 
-### R3 — No coupling to the interview section, dashboard or Forge
-- **Expected:** No file under `job-autofill/` references `interviews/`, `job-applications`, `workspace/agents`, `dashboard-app`, `.opencode/agents` or `job-application-submission-loop`. No file in those places references `job-autofill`.
-- **Verify:** `! grep -rnE "interviews/|job-applications|workspace/agents|dashboard-app|\.opencode/agents|job-application-submission-loop" job-autofill --exclude-dir=node_modules --exclude-dir=.cache && ! grep -rln "job-autofill" interviews dashboard-app .opencode/agents workspace/agents docs/plans/job-application-submission-loop`
+### R3 — No coupling beyond the sanctioned shared key and usage docstring
+- **Expected:** Under `job-autofill/`, the only `dashboard-app` references are the shared OpenRouter key path (`helper/ai.py`, `helper/server.py` docstring, its UI copy in `popup/popup.js` and the popup test assertion, README); nothing references `interviews/`, `job-applications`, `workspace/agents`, `.opencode/agents` or `job-application-submission-loop`. In dashboard-app source (`routes`, `core`, `static`, `templates`) the only `job-autofill` reference is the usage docstring in `routes/runs.py`; run logs and plan docs may mention it.
+- **Verify:** `! grep -rnE "interviews/|job-applications|workspace/agents|\.opencode/agents|job-application-submission-loop" job-autofill --exclude-dir=node_modules --exclude-dir=.cache --exclude-dir=__pycache__ && ! grep -rn "dashboard-app" job-autofill --exclude-dir=node_modules --exclude-dir=.cache --exclude-dir=__pycache__ | grep -vE "helper/ai\.py|helper/server\.py|popup/popup\.js|tests/e2e/popup\.spec\.mjs|README\.md" && ! grep -rn "job-autofill" dashboard-app/routes dashboard-app/core dashboard-app/static dashboard-app/templates --exclude-dir=__pycache__ | grep -v "routes/runs\.py"`
 
 ### R4 — Router updated and second-brain index healthy
 - **Expected:** `CODE.md` Active Projects lists `job-autofill/` with a one-line purpose and a link to this plan. The second-brain check passes.
@@ -308,3 +308,40 @@ A Chrome extension (Manifest V3, loaded unpacked) plus a local Python helper on 
 - **Expected:** `node_modules`, `.cache`, `test-results`, `playwright-report` under `job-autofill/` are gitignored. The extension source never writes keys whose names contain `apiKey`/`api_key`/`secret` to `chrome.storage`.
 - **Verify:** `git check-ignore -q job-autofill/node_modules && git check-ignore -q job-autofill/.cache && git check-ignore -q job-autofill/test-results && git check-ignore -q job-autofill/playwright-report && ! grep -rniE "storage\.(local|session|sync)\.set\([^)]*(api_?key|secret)" job-autofill/extension`
 
+
+## Improvements — 2026-11-24 (paragraph questions, resume picker, learning, no-overwrite)
+
+### U22 — Paragraph question outside a form gets an AI draft
+- **Setup:** `tests/fixtures/ats/questions-noform.html`: div-based ATS layout (no `<form>`), textarea "Why do you want to work at Northwind?" (`maxlength=500`), fake Anthropic provider.
+- **Expected:** The textarea holds the draft, ≤500 characters, yellow with "AI draft — review before submitting"; `ai_drafts` 1.
+- **Verify:** `cd job-autofill && npx playwright test -g "paragraph question outside a form"`
+
+### U23 — Paragraph answer learned and reused as yellow
+- **Setup:** `tests/fixtures/ats/learn-paragraph.html`; run leaves the textarea empty; user types a ~330-character paragraph and blurs.
+- **Expected:** `learned.json` questions holds the paragraph; a second run fills it with title "From your earlier answer — check it fits this job" and counts it yellow.
+- **Verify:** `cd job-autofill && npx playwright test -g "a paragraph answer is remembered"`
+
+### U24 — Unanswered questions reach the popup and can be answered there
+- **Setup:** Same fixture, textarea left empty; `questions.json` gains the normalized label; popup `QUESTIONS` lists it.
+- **Expected:** Answering via the popup (`LEARN`) removes it from the list and the next form fills the answer.
+- **Verify:** `cd job-autofill && npx playwright test -g "unanswered questions reach the popup"`
+
+### U27 — Resume picked in the popup is stored and served
+- **Setup:** `POST /resume` with base64 of a fixture PDF; also bad extension, `../../` traversal, and 11 MB body.
+- **Expected:** 200 and file under `home/uploads` mode 0600, config `resume_pdf` points at it, `GET /resume.pdf` returns the bytes; bad extension and oversize 400; traversal stays inside `uploads`.
+- **Verify:** `cd job-autofill && npm run test:helper`
+
+### U26 — Prefilled controls are never overwritten
+- **Setup:** `tests/fixtures/ats/prefilled.html`: prefilled text, textarea, selected option, checked radio, chosen combobox, and the user's own `mine.pdf` in the file input and drop zone.
+- **Expected:** After a run every value is unchanged and `filled` is 0.
+- **Verify:** `cd job-autofill && npx playwright test -g "prefilled controls are never overwritten"`
+
+### U28 — Picked resume is an additional value source, gaps only
+- **Setup:** `tests/helper/test_resume_extract.py`: master markdown lacks email/LinkedIn; a picked PDF under `home/uploads` carries them; also a repo-relative PDF, a corrupt pick, and a deleted master.
+- **Expected:** Gaps fill from the pick (master wins on conflicts), `missing` shrinks, `source` names the pick; a repo PDF is never a value source; a corrupt pick keeps the master error; a deleted master with a good pick reports no error.
+- **Verify:** `cd job-autofill && python3 -m unittest discover -s tests/helper -p "test_resume_extract.py"`
+
+### U29 — Radio groups in per-option wrappers learn the question, never the option
+- **Setup:** `tests/fixtures/ats/learn-radio.html`: question text in a div outside per-option wrappers whose labels use `for=id`; a second group labeled Gender.
+- **Expected:** Checking an option learns `have you worked for northwind previously: Yes` (not `yes`), the Gender group is never learned, and the next form re-checks the learned option.
+- **Verify:** `cd job-autofill && npx playwright test -g "per-option wrappers"`

@@ -1,0 +1,4 @@
+bin.name = "brain"
+args = ["--root", "rust/fixtures/ws", "benchmark", "--questions", "rust/fixtures/ws/TASKS.md"]
+status.code = 2
+fs.sandbox = true

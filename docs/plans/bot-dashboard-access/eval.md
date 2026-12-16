@@ -1,6 +1,6 @@
 ---
 feature: Bot (Brain) read access to live dashboard state
-status: passed
+status: review
 approved: 2026-11-16
 rd: rd.md
 ---
@@ -30,6 +30,8 @@ Agents running in `bot/` (the OpenCode "Brain" home base) get one documented rea
 | 6. Both-checkout permission paths | R5 |
 | 7. Agent instructions + untrusted data | R3 |
 | 8. Existing behaviour unchanged | R1, R2, R3 |
+| 9. Direct-loopback-only GET, no cache, bounded scrubbed projections (rd 2026-11-27 addendum) | F4, F5 |
+| 10. CLI hardened (no redirects/proxies, bounded JSON) and offline off-Mac, no remote fallback | F6, F7 |
 
 ## Usage
 
@@ -90,6 +92,26 @@ Agents running in `bot/` (the OpenCode "Brain" home base) get one documented rea
 - **Steps:** `GET /api/assistant/state` with all sections.
 - **Expected:** response contains none of the secret values; interviews rows carry no contact emails or URLs with tokens.
 - **Verify:** `cd dashboard-app && venv/bin/python -m pytest -q tests/test_assistant_state.py -k test_state_has_no_secrets`
+
+### F4 — Endpoint answers direct loopback callers only
+- **Steps:** `GET /api/assistant/state` with a non-loopback socket peer, a tailnet/foreign/rebinding `Host`, `X-Forwarded-*`/`Forwarded`/`X-Real-Ip`/`Tailscale-*` headers, a browser `Origin`, and `Sec-Fetch-Site: cross-site|same-site`.
+- **Expected:** every one answers 403 `{"error": "Loopback requests only"}` with `Cache-Control: no-store` before any section or include is evaluated; a direct loopback call (Host `127.0.0.1`, `localhost` or `[::1]`) answers 200 with `no-store`.
+- **Verify:** `cd dashboard-app && venv/bin/python -m pytest -q tests/test_assistant_state.py -k test_loopback_only_guard`
+
+### F5 — Projections are bounded and free text is scrubbed
+- **Steps:** tracker next step containing an e-mail, a URL and 500 characters; `interview_notes`; 300 missions with extra keys; calendar failure carrying a secret.
+- **Expected:** next-step text has links/addresses replaced and is at most 160 characters; no notes or extra fields; at most 100 mission rows with scalar-only fields; non-list mission payload reports `unavailable`; calendar failure reports only the exception type. Calendar stays opt-in and is never contacted in tests.
+- **Verify:** `cd dashboard-app && venv/bin/python -m pytest -q tests/test_assistant_state.py -k "scrubbed or bounded or hides_detail"`
+
+### F6 — Tool refuses unsafe URLs, redirects, proxies and bad bodies
+- **Steps:** URLs with https, userinfo, path/query, bad port, lookalike or tailnet hosts; `DASHBOARD_URL` set to a tailnet name; a server answering 302 to another loopback server; `HTTP_PROXY` set; non-JSON, non-object and over-1-MiB bodies; a 403 with a multi-line body.
+- **Expected:** exit 2, empty stdout, one stderr line; the redirect target is never requested; the proxy is not used.
+- **Verify:** `python3 -m unittest discover -s bot/tests -k HardeningTests`
+
+### F7 — Not colocated: dashboard offline, no remote fallback
+- **Steps:** run the tool where nothing listens on loopback (as on Parrot); read AGENTS.md and both agent files.
+- **Expected:** stderr says `dashboard offline on this host` and that the tool never falls back to a remote or tailnet dashboard; every instruction file tells the agent to report offline and stop.
+- **Verify:** `python3 -m unittest discover -s bot/tests -k "not_colocated or test_instructions_and_brain_query"`
 
 ## Regression
 

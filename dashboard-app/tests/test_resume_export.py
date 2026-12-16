@@ -35,10 +35,13 @@ def fake_tools(tmp_path, monkeypatch):
             out = Path(argv[argv.index("-o") + 1])
             if calls_fail.get("pandoc"):
                 return subprocess.CompletedProcess(argv, 1, "", "pandoc: bad markdown")
-            out.write_text("docx" if "docx" in argv else "<html></html>")
+            out.write_text("docx" if "docx" in argv else
+                           '<h2 id="summary">Summary</h2><p>Brief.</p>'
+                           '<h2>Experience</h2><p>Multiple roles and accomplishments.</p>'
+                           '<h2>Skills &amp; Tools</h2><p>Several tools.</p>')
         else:
             target = next(a for a in argv if a.startswith("--print-to-pdf="))
-            Path(target.split("=", 1)[1]).write_bytes(pdf(3))
+            Path(target.split("=", 1)[1]).write_bytes(pdf(calls_fail.get("pages", 3)))
         return subprocess.CompletedProcess(argv, 0, "", "")
 
     calls_fail = {}
@@ -72,6 +75,16 @@ def test_missing_chrome_is_named(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "CHROME_PATH", str(tmp_path / "missing"), raising=False)
     result = resume_export.export(VARIANT, "x", tmp_path)
     assert not result["ok"] and "Chrome" in result["error"]
+
+
+@pytest.mark.parametrize("pages", [1, 2])
+def test_export_reports_one_page_target(tmp_path, fake_tools, pages):
+    _, options = fake_tools
+    options["pages"] = pages
+    result = resume_export.export(VARIANT, "x", tmp_path)
+    assert result["ok"] and result["pages"] == pages
+    expected = "2 pages; target is 1. Places to cut: Experience, Skills & Tools." if pages == 2 else None
+    assert result.get("notice") == expected
 
 
 @pytest.mark.skipif(not shutil.which("pandoc") or not Path(resume_export.DEFAULT_CHROME).exists(), reason="pandoc or Chrome missing")

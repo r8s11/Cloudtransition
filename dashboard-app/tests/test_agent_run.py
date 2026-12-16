@@ -1,6 +1,7 @@
 """The Orca entry point only calls the dashboard runner; it refuses without a job id."""
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -20,6 +21,22 @@ CSRF = {"X-Requested-With": "XMLHttpRequest"}
 FREE = [{"id": "opencode/some-model-free", "label": "x", "efforts": ["default"]}]
 # The live catalogue can list account-billed models first; they must never be picked.
 CATALOG = [{"id": "openai/gpt-6-sol", "label": "x", "efforts": ["default"]}, *FREE]
+
+
+@pytest.fixture
+def tmp_tracker(tmp_path, monkeypatch):
+    from core import config
+
+    jobs = tmp_path / "job-applications.yml"
+    jobs.write_text(
+        "active_applications:\n"
+        "  - company: Acme\n"
+        "    role: Support Engineer\n"
+        "    status: new_lead\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(config, "JOBS_FILE", jobs)
+    return jobs
 
 
 @pytest.fixture
@@ -54,22 +71,54 @@ def test_account_billed_model_is_refused_before_any_run(calls):
     assert not [c for c in calls if c[0] == "POST"]
 
 
-def test_job_reader_sends_job_id_and_url(calls):
-    agent_run.main(["job-reader", "acme-1", "https://example.com/job/1"])
+def test_job_reader_sends_job_id_and_url(calls, tmp_tracker):
+    agent_run.main(["job-reader", "Acme", "Support Engineer", "https://example.com/job/1"])
     assert _posted(calls)["skill"] == "job-reader"
-    assert _posted(calls)["input"] == "acme-1 https://example.com/job/1"
+    assert _posted(calls)["input"] == "acme-support-engineer https://example.com/job/1"
 
 
-def test_cv_tailor_sends_job_id(calls):
-    agent_run.main(["cv-adapter", "tailor", "acme-1"])
+def test_cv_tailor_sends_job_id(calls, tmp_tracker):
+    agent_run.main(["cv-adapter", "tailor", "acme-support-engineer"])
     assert _posted(calls)["skill"] == "cv-tailor"
-    assert _posted(calls)["input"] == "acme-1"
+    assert _posted(calls)["input"] == "acme-support-engineer"
+
+
+def test_underived_or_unknown_job_id_is_refused_before_any_run(calls, tmp_tracker):
+    with pytest.raises(SystemExit, match="needs COMPANY ROLE URL"):
+        agent_run.main(["job-reader", "acme-support-1"])
+    with pytest.raises(SystemExit, match="not a job id"):
+        agent_run.main(["job-reader", "Nope", "Role", "https://example.com/job/1"])
+    with pytest.raises(SystemExit, match="not a job id"):
+        agent_run.main(["job-reader", "--id", "nope-1", "https://example.com/job/1"])
+    with pytest.raises(SystemExit, match="not a job id"):
+        agent_run.main(["cv-adapter", "tailor", "nope-1"])
+    assert calls == [c for c in calls if c[1] == "/api/skills/catalog"]
+
+
+def test_wait_reads_the_final_status_from_runs_log_after_a_restart(calls, tmp_path, monkeypatch, capsys):
+    log = tmp_path / "runs.log"
+    log.write_text(json.dumps({"id": "r1", "status": "done", "exit_code": 0}) + "\n")
+    monkeypatch.setattr(agent_run, "RUNS_LOG", log)
+    monkeypatch.setattr(agent_run, "POLL_SECONDS", 0)
+    seen = []
+
+    def fake_call(method, path, body=None):
+        seen.append(path)
+        if path == "/api/skills/catalog":
+            return {"provider_available": {"opencode": True}, "provider_models": {"opencode": CATALOG}}
+        if method == "POST":
+            return {"run": {"id": "r1", "label": "L", "status": "running", "model": "m", "output": None}}
+        return {"runs": []}  # the dashboard restarted; memory is empty
+
+    monkeypatch.setattr(agent_run, "_call", fake_call)
+    assert agent_run.main(["scout", "--wait"]) == 0
+    assert "done" in capsys.readouterr().out
 
 
 def test_job_reader_refuses_without_job_id_or_url_before_any_call(calls):
     with pytest.raises(SystemExit) as exc:
         agent_run.main(["job-reader"])
-    assert exc.value.code == 2
+    assert "Nothing ran." in str(exc.value.code)
     with pytest.raises(SystemExit):
         agent_run.main(["cv-adapter", "tailor"])
     assert calls == []

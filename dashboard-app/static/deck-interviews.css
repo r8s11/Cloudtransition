@@ -26,9 +26,13 @@
 	background: var(--deck-accent);
 	transition: background var(--deck-fast) var(--deck-ease);
 }
-#page-interviews .iv-toolbar .interview-add > summary:hover,
 #page-interviews .iv-toolbar .interview-add[open] > summary {
 	background: var(--ember-light);
+}
+@media (hover: hover) and (pointer: fine) {
+	#page-interviews .iv-toolbar .interview-add > summary:hover {
+		background: var(--ember-light);
+	}
 }
 #page-interviews .iv-toolbar .interview-add > summary::before {
 	content: "";
@@ -48,8 +52,8 @@
 	display: contents;
 }
 #page-interviews .iv-toolbar .interview-add > form {
-	order: 10;
-	flex: 1 1 100%;
+	grid-column: 1 / -1;
+	margin: 0;
 	background: var(--deck-brackets), var(--deck-panel), var(--deck-raised);
 	border: 1px solid var(--deck-edge);
 	border-radius: var(--deck-radius);
@@ -60,7 +64,7 @@
 }
 #page-interviews .interview-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 	gap: 12px;
 	padding: 16px;
 }
@@ -103,22 +107,41 @@
 	overflow: hidden;
 	clip: rect(0 0 0 0);
 }
-#page-interviews .iv-stats-card .interview-note {
-	font-size: 12px;
-	color: var(--deck-text-3);
-	max-width: 60ch;
-	margin: 0;
-}
 @media (max-width: 900px) {
 	#page-interviews .iv-stats-card {
 		justify-items: start;
 	}
 }
+@media (375px <= width <= 900px) {
+	#page-interviews .iv-stats-card .deck-readout {
+		width: 100%;
+		grid-template-columns: repeat(5, minmax(min-content, 1fr));
+		gap: 8px;
+	}
+	#page-interviews .iv-stats-card .stat-box {
+		justify-content: space-between;
+	}
+}
 
 /* ── Toolbar ─────────────────────────────────────────────── */
+#page-interviews .iv-toolbar {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	margin-bottom: 12px;
+}
+#page-interviews .iv-toolbar .deck-segments {
+	grid-column: 1 / -1;
+	flex-wrap: wrap;
+	mask-image: none;
+	padding: 2px;
+	overflow: visible;
+}
+#page-interviews .iv-toolbar .interview-add > summary {
+	justify-self: start;
+}
 #page-interviews .iv-search {
 	position: relative;
-	flex: 1 1 280px;
+	width: 100%;
 	min-width: 0;
 	display: flex;
 	align-items: center;
@@ -141,6 +164,17 @@
 }
 #page-interviews .iv-search:focus-within kbd {
 	visibility: hidden;
+}
+@media (pointer: coarse) {
+	#page-interviews .iv-search kbd {
+		display: none;
+	}
+	#page-interviews .iv-search .deck-search {
+		padding-right: 8px;
+	}
+	#page-interviews .iv-toolbar .deck-segments button {
+		padding-inline: 8px;
+	}
 }
 
 /* ── List ────────────────────────────────────────────────── */
@@ -167,6 +201,21 @@
 	font-size: 12px;
 	font-weight: 500;
 	color: var(--deck-bad);
+}
+/* Pulled by today's scan. "New today" is live, so it takes the one signal colour; the word carries the meaning. */
+#page-interviews .iv-pulled {
+	display: inline-block;
+	padding: 1px 6px;
+	border: 1px solid var(--deck-edge-strong);
+	border-radius: 999px;
+	font: 500 12px/1.3 var(--deck-font);
+	color: var(--deck-text-2);
+	white-space: nowrap;
+	cursor: help;
+}
+#page-interviews .iv-pulled.is-new {
+	border-color: var(--ember-line);
+	color: var(--ember-text);
 }
 #page-interviews .iv-row:focus-visible {
 	outline-offset: -2px;
@@ -197,11 +246,6 @@
 #page-interviews .iv-detail .interview-closed {
 	order: 1;
 }
-#page-interviews .iv-detail #interviewAgents {
-	order: 3;
-	display: block;
-	margin: 0;
-}
 #page-interviews .iv-back {
 	display: none;
 	align-self: flex-start;
@@ -219,30 +263,22 @@
 #page-interviews .interview-entry {
 	display: none;
 	order: 1;
-	background: var(--deck-brackets), var(--deck-panel), var(--deck-raised);
+	/* Solid face: the entry sits inside an already-blurred card. */
+	background: var(--deck-brackets), var(--deck-panel), var(--panel-hi);
 	border: 1px solid var(--deck-edge);
 	scroll-margin-top: 12px;
 }
 #page-interviews .interview-entry.is-current {
 	display: block;
-	animation: iv-enter var(--deck-fast) var(--deck-ease);
 }
 #page-interviews .interview-entry:focus {
 	outline: none;
 }
-@keyframes iv-enter {
-	from {
-		opacity: 0.4;
-	}
-	to {
-		opacity: 1;
-	}
-}
 
 #page-interviews .interview-row {
 	display: grid;
-	gap: 14px;
-	padding: 20px 20px 16px;
+	gap: 16px;
+	padding: 16px;
 	border-bottom: 1px solid var(--deck-edge);
 }
 #page-interviews .interview-main {
@@ -250,6 +286,7 @@
 	flex-direction: column;
 	gap: 6px;
 	min-width: 0;
+	overflow-wrap: anywhere;
 }
 #page-interviews .interview-heading {
 	display: flex;
@@ -284,9 +321,9 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: baseline;
-	gap: 6px 10px;
-	margin: 12px 0 0;
-	padding: 16px 18px;
+	gap: 4px 8px;
+	margin: 8px 0 0;
+	padding: 12px;
 	font-size: 16px;
 	font-weight: 500;
 	line-height: 1.45;
@@ -305,7 +342,7 @@
 	color: var(--deck-text-2);
 }
 #page-interviews .interview-next [data-interview-next-task] {
-	flex: 1 1 320px;
+	flex: 1 1 12rem;
 	min-width: 0;
 }
 #page-interviews .interview-date {
@@ -376,6 +413,23 @@
 	background: var(--deck-ok);
 	border-color: var(--deck-ok);
 }
+#page-interviews .iv-step[data-state="stale"] {
+	border-color: var(--deck-warn);
+	background: var(--deck-warn-weak);
+}
+#page-interviews .iv-step[data-state="stale"] .iv-step-name::before {
+	background: var(--deck-warn);
+	border-color: var(--deck-warn);
+}
+#page-interviews .iv-step[data-state="stale"] .iv-step-state {
+	color: var(--deck-warn);
+	font-weight: 600;
+}
+#page-interviews .iv-step-note {
+	font-size: 12px;
+	color: var(--deck-text-2);
+	overflow-wrap: anywhere;
+}
 #page-interviews .iv-step[data-state="ready"] {
 	border-color: var(--deck-accent-edge);
 	background: var(--deck-accent-weak);
@@ -390,6 +444,32 @@
 #page-interviews .iv-step[data-state="blocked"] .iv-step-state {
 	color: var(--deck-text-3);
 }
+/* Skill Gaps once the posting is read: informative, not a call to action. */
+#page-interviews .iv-step[data-state="advisory"] .iv-step-name::before {
+	border-color: var(--deck-info);
+}
+/* Tailored CV: Preview stays visible; Text, PDF and Word wait under Files. */
+#page-interviews .iv-files > summary {
+	align-self: flex-start;
+	position: relative;
+	font-size: 12px;
+	color: var(--deck-text-2);
+	cursor: pointer;
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+}
+/* The "Files" chip is ~26px wide; bleed the hit area sideways to a 44px target. */
+#page-interviews .iv-files > summary::after {
+	content: "";
+	position: absolute;
+	inset: 0 -10px;
+}
+#page-interviews .iv-files-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 6px;
+}
 #page-interviews .iv-step .action-btn {
 	align-self: flex-start;
 	margin-top: 2px;
@@ -400,9 +480,28 @@
 	color: var(--deck-accent-ink);
 	font-weight: 600;
 }
-#page-interviews .iv-step[data-state="ready"] .action-btn:hover {
-	background: var(--ember-light);
-	border-color: var(--ember-light);
+@media (hover: hover) and (pointer: fine) {
+	#page-interviews .iv-step[data-state="ready"] .action-btn:hover {
+		background: var(--ember-light);
+		border-color: var(--ember-light);
+	}
+}
+/* A missing posting URL is entered right in its step; the step takes the full row. */
+#page-interviews .iv-step:has(.iv-url-form) {
+	grid-column: 1 / -1;
+}
+#page-interviews .iv-url-form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 8px;
+}
+#page-interviews .iv-url-form .interview-field {
+	flex: 1 1 220px;
+	min-width: 0;
+}
+#page-interviews .iv-url-form .run-status:empty {
+	display: none;
 }
 
 #page-interviews .interview-actions {
@@ -485,8 +584,7 @@
 	opacity: 0.45;
 }
 
-/* Agents panel below the detail. */
-#page-interviews #interviewAgents > p {
+#page-interviews #interviewAgents .iv-agents-intro {
 	font-size: 13px;
 	margin: 0 0 12px;
 	max-width: 80ch;
@@ -516,8 +614,10 @@
 	padding: 8px 10px;
 	border-radius: var(--deck-radius-sm);
 }
-#page-interviews .interview-agents-leads li:hover {
-	background: var(--deck-hover);
+@media (hover: hover) and (pointer: fine) {
+	#page-interviews .interview-agents-leads li:hover {
+		background: var(--deck-hover);
+	}
 }
 #page-interviews .interview-agents-leads .interview-meta {
 	font-size: 12px;
@@ -532,6 +632,7 @@
 @media (max-width: 960px) {
 	#page-interviews .iv-back {
 		display: inline-flex;
+		min-height: 44px;
 	}
 	#page-interviews .deck-list {
 		max-height: 60vh;
@@ -550,26 +651,31 @@
 		padding-left: 14px;
 		padding-right: 14px;
 	}
-	#page-interviews .iv-toolbar .deck-segments {
-		width: 100%;
-	}
 	#page-interviews .interview-agents-leads li {
 		flex-direction: column;
 	}
 }
 
 /* ── Count help, key hints, quick controls, touch targets ── */
+#page-interviews .iv-count-help {
+	margin: 0 0 12px;
+}
 #page-interviews .iv-count-help > summary {
 	font-size: 12px;
 	color: var(--deck-text-3);
 	text-decoration: underline dotted;
 	text-underline-offset: 3px;
 }
-#page-interviews .iv-count-help > summary:hover {
-	color: var(--deck-text-2);
+@media (hover: hover) and (pointer: fine) {
+	#page-interviews :is(.iv-count-help, .iv-files) > summary:hover {
+		color: var(--deck-text-2);
+	}
 }
 #page-interviews .iv-count-help .interview-note {
-	margin-top: 6px;
+	font-size: 12px;
+	color: var(--deck-text-3);
+	max-width: 60ch;
+	margin: 6px 0 0;
 }
 
 /* Quick controls: status, priority, next action under the title. */
@@ -582,6 +688,17 @@
 	background: var(--deck-sunken);
 	border: 1px solid var(--deck-edge);
 	border-radius: var(--deck-radius-sm);
+}
+#page-interviews .interview-entry:not([data-archived]) [data-archive-only],
+#page-interviews .interview-entry[data-archived] :is(
+	[data-live-only], [data-interview-priority], [data-interview-next], .calendar-interview-action,
+	[data-interview-pipeline], .interview-actions > :not([data-posting-link]), .interview-tools, [data-interview-next-form]
+),
+#page-interviews .iv-row[data-group="closed"] time {
+	display: none;
+}
+#page-interviews .interview-entry[data-archived] .iv-quick {
+	grid-template-columns: minmax(0, 1fr);
 }
 #page-interviews .iv-quick textarea[name="task"] {
 	min-height: 0;
@@ -626,9 +743,10 @@
 	#page-interviews .iv-count-help > summary {
 		min-height: 44px;
 	}
-	#page-interviews .iv-count-help > summary {
+	#page-interviews :is(.iv-count-help, .iv-files) > summary {
 		display: inline-flex;
 		align-items: center;
+		min-height: 44px;
 	}
 }
 #page-interviews .interview-group-notes {
@@ -642,52 +760,168 @@
 	font-weight: 500;
 	box-shadow: none;
 }
-#page-interviews .interview-actions [data-interview-mode]:hover {
-	background: var(--deck-hover);
-	border-color: var(--deck-edge-light);
+@media (hover: hover) and (pointer: fine) {
+	#page-interviews .interview-actions [data-interview-mode]:hover {
+		background: var(--deck-hover);
+		border-color: var(--deck-edge-light);
+	}
 }
 @media (max-width: 960px) {
 	#page-interviews .iv-quick {
 		grid-template-columns: minmax(0, 1fr);
 	}
-	#page-interviews .interview-row {
-		padding-top: 14px;
-	}
-	/* The masthead stays pinned on phones; land the selected entry below it. */
-	#page-interviews .interview-entry {
-		scroll-margin-top: 190px;
-	}
 }
 
-/* Overdrive: odometer count roll. The track clips to one line so the old and
-   new digits slide past each other without shifting the surrounding layout. */
-#page-interviews .iv-odo {
-	display: inline-block;
-	overflow: hidden;
-	height: 1.25em;
-	line-height: 1.25;
-	vertical-align: bottom;
-	text-align: inherit;
-}
-#page-interviews .iv-odo-col {
-	display: flex;
-	flex-direction: column;
-	will-change: transform;
-}
-#page-interviews .iv-odo-col > span {
-	display: block;
-	height: 1.25em;
-	line-height: 1.25;
-}
 @media (prefers-reduced-motion: reduce) {
-	#page-interviews .iv-odo-col {
-		transform: none !important;
-	}
-	#page-interviews .interview-entry.is-current {
-		animation: none;
-	}
 	#page-interviews .iv-toolbar .interview-add > summary,
 	#page-interviews .iv-toolbar .interview-add > summary::before {
 		transition: none;
 	}
 }
+
+/* Supporting workflows share one strip when closed. */
+#page-interviews .iv-workflows {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+	margin-bottom: 16px;
+}
+#page-interviews .iv-workflows:has(.iv-workflow[open], .iv-agents[open]) {
+	grid-template-columns: minmax(0, 1fr);
+}
+#page-interviews .iv-workflows > .card {
+	min-width: 0;
+	margin: 0;
+	padding: 0 8px;
+}
+#page-interviews .iv-workflows > :is(.iv-workflow[open], :has(> .iv-agents[open])) {
+	padding: 0 16px 16px;
+}
+/* Narrow screens open on the application list: the occasional tools (batch
+   runs, email updates, agents) follow it, and the Pipeline readout steps
+   aside because the filter-button counts already carry the same numbers. */
+@media (max-width: 960px) {
+	#page-interviews.active {
+		display: flex;
+		flex-direction: column;
+	}
+	#page-interviews .iv-workflows {
+		order: 1;
+		margin: 16px 0 0;
+	}
+	#page-interviews .iv-stats-card {
+		display: none;
+	}
+}
+/* Workflow disclosures open like the Skill Gaps ones: a short height and fade.
+   Browsers without ::details-content ignore these rules and simply show the content. */
+#page-interviews :is(.iv-workflow, .iv-agents) {
+	interpolate-size: allow-keywords;
+}
+#page-interviews :is(.iv-workflow, .iv-agents)::details-content {
+	height: 0;
+	opacity: 0;
+	overflow: clip;
+	transition:
+		height 200ms var(--ease-out),
+		opacity 200ms var(--ease),
+		content-visibility 200ms allow-discrete;
+}
+#page-interviews :is(.iv-workflow, .iv-agents)[open]::details-content {
+	height: auto;
+	opacity: 1;
+}
+#page-interviews :is(.iv-workflow, .iv-agents).is-instant::details-content {
+	transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	#page-interviews :is(.iv-workflow, .iv-agents)::details-content {
+		transition: none;
+	}
+}
+#page-interviews :is(.iv-workflow, .iv-agents) > summary.card-title {
+	align-items: center;
+	flex-wrap: nowrap;
+	gap: 8px;
+	min-height: 44px;
+	margin: 0;
+	padding: 0;
+	border-bottom: 0;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+#page-interviews :is(.iv-workflow, .iv-agents)[open] > summary.card-title {
+	margin-bottom: 12px;
+	border-bottom: 1px solid var(--deck-edge);
+}
+#page-interviews :is(.iv-workflow, .iv-agents) > summary.card-title::after {
+	content: "";
+	flex: 0 0 6px;
+	width: 6px;
+	height: 6px;
+	margin-inline-start: auto;
+	border: solid var(--deck-text-2);
+	border-width: 0 1.5px 1.5px 0;
+	transform: rotate(45deg);
+}
+#page-interviews :is(.iv-workflow, .iv-agents)[open] > summary.card-title::after {
+	transform: rotate(225deg);
+}
+#page-interviews .iv-agents > summary:focus-visible {
+	outline: 2px solid var(--gold);
+	outline-offset: -2px;
+}
+#page-interviews .iv-workflow fieldset {
+	min-width: 0;
+	margin: 12px 0;
+	padding: 8px 12px 12px;
+	border: 1px solid var(--deck-edge);
+	border-radius: var(--deck-radius-sm);
+}
+#page-interviews [data-batch] .run-field {
+	margin-block-end: 8px;
+}
+#page-interviews .iv-queue-choice {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding-block: 4px;
+	overflow-wrap: anywhere;
+}
+#page-interviews .iv-queue-choice input { accent-color: var(--deck-accent); }
+#page-interviews .iv-queue-choice small { margin-inline-start: auto; }
+#page-interviews .iv-workflow-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+#page-interviews .iv-email-list { list-style: none; padding: 0; }
+#page-interviews .iv-email-list li {
+	padding-block: 10px;
+	border-top: 1px solid var(--deck-edge);
+	overflow-wrap: anywhere;
+}
+#page-interviews .iv-email-list blockquote {
+	margin: 6px 0 8px;
+	color: var(--deck-text-2);
+}
+.iv-cv-dialog { width: min(920px, calc(100vw - 24px)); }
+.iv-cv-dialog iframe {
+	display: block;
+	width: 100%;
+	height: 72dvh;
+	border: 0;
+	background: #fff;
+}
+@media (pointer: coarse) {
+	#page-interviews :is(.iv-workflow button, .iv-workflow summary, .iv-queue-choice, [data-cv-preview], .iv-step a),
+	.iv-cv-dialog button { min-height: 44px; }
+	#page-interviews .iv-workflow summary { align-content: center; }
+}
+
+#page-interviews :is([data-interview-populated], [data-interview-empty-tracker], [data-mark-applied],
+	[data-interview-lead-count], [data-interview-refresh], [data-batch-stop], [data-batch-start])[hidden] {
+	display: none;
+}
+#page-interviews [data-interview-apply-status]:empty { display: none; }

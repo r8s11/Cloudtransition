@@ -1,30 +1,109 @@
 # Money Tracker
-# The weekend fold — debts, payments, savings. Source of truth: this file.
+# The weekend fold — budget, bills, debts, payments, savings. Source of truth: this file.
+# Migrated 2026-11-24 from finance/budget.xlsx ("Household Budget - Simplified"); the workbook
+# is now an archive. Every amount below is a DRAFT copied from the Sept 2026 legacy sheet.
 # Do not enter balances/APRs/minimums until the inventory in TASKS.md is complete.
-# Helper: pull the master checklist from TASKS.md — "List all debts: balance, APR, minimum payment".
+# `verified:` stays null until confirmed; the dashboard Money tab's Verify button writes the date.
+# Recovery plans wired via TASKS.md and routine.md: docs/plans/2026-11-24-financial-stabilization.md
+# and docs/plans/2026-11-24-salsasegura-maintenance-mode.md (sources: finance/reports/).
 
-as_of: "2026-11-09 (Week 46 review)"
+as_of: "2026-11-23 (Week 48 review)"
 
 weekly_check:
   day: Sunday          # routine.md: weekend (~30 min) — Money + review
-  cadence: "Weekly check: payments on track, TASKS.md tidy, work-log skim; Week 46 (2026-11-09 → 11-15) is the B slot, but the Bogatyr project does not exist; Week 47 (2026-11-16 → 11-22) is A (Playbook)."
+  cadence: "Weekly check, Sunday (~30 min): Weekly Review checklist, debt check, plan next week's 10 applications (routine.md, 2026-11-18)."
   rule: "Debt payments are part of the routine, not a someday project. Automated payments."
 
 income:
-  status: "Ross contract ended 2026-10-16 (organization layoffs); job search re-ignited per TASKS.md. No current income amount is recorded."
+  status: "Ross contract ended 2026-10-30 (DASHBOARD.md, TASKS.md); job search is open full-time. No current income amount is recorded."
   tax_set_aside_rate: 0.30          # 30% of every consulting payment -> dedicated tax savings account (docs/plans/2026-03-19-consulting-capex-opex.md)
   hourly_lanes: []            # hourly/flat-rate freelance income, filled per month
   notes:
-    - "Ross contract ended 2026-10-16 due to organization layoffs; job search is active. No current income amount is recorded (DASHBOARD.md, 2026-11-09)."
+    - "Ross contract ended 2026-10-30; job search is active (DASHBOARD.md and TASKS.md, both 2026-11-18). An earlier version of this file carried a different end date; the current sources supersede it. No current income amount is recorded."
+    - "The $3,000 sprint window has elapsed (DASHBOARD.md: 'The Aug–Sep $3,000 sprint window has elapsed'). Its ledger still shows $0 received / $3,000 target, and no shift or client cash appears in any source as of 2026-11-23."
+    - "Hourly lanes and lane A engagements remain empty: the only sprint ledger row is '—', so no received amount can be stated (freelance/profiles-2026-08.md)."
     - "The 2026-08-10 sprint target was $3,000 received in 2–4 weeks. Its ledger shows $0 received / $3,000 target; TASKS.md and DASHBOARD.md say the window elapsed and the outcome is unverified. The target means received, not spendable; reserve 25–30% for taxes (freelance/profiles-2026-08.md)."
     - "Rate references, not earned income: Upwork $45–50/hr starting, then $60–70/hr after 3+ five-star jobs; TaskRabbit $50–65/hr with a one-hour minimum; local flat-rate $50–75/basic visit (freelance/profiles-2026-08.md)."
     - "Lane A package pricing: P1 $1,500–2,500; P2 $3,500–5,000; P3 $1,000–2,000/month. These are planning prices, not received income (freelance/lane-a-services.md)."
     - "Consulting tax rule: set aside 30% of every consulting payment in a dedicated savings account (docs/plans/2026-03-19-consulting-capex-opex.md). The amount held is not recorded."
+    - "November email review (finance/reports/2026-11.md, Nov 1–24): no payroll or unemployment payment confirmation found; largest known incoming is a $300 personal Cash App transfer Nov 12 plus $38.34 net stock sales. NY DOL emails mention a system upgrade and delayed payments but no personal benefit confirmation. Absence of receipts does not prove no income."
 
-# Fill from the debt inventory. One item per debt.
-# Method: avalanche (highest APR first) or snowball (smallest balance first).
-# Inventory still open as of 2026-11-09 — TASKS.md records no balances, APRs or minimums.
-debts: []
+# Planned month. Totals are computed from these rows; nothing here is a logged actual.
+budget:
+  month: "2026-11"
+  status: draft
+  source: "finance/budget.xlsx → Budget Plan: DRAFT copied from Sept 2026 allocations. Replace with verified current numbers."
+  # flow: income | savings | expense | debt. One line per item so a Verify edit touches one line.
+  plan:
+    - {id: primary-income, flow: income, group: "Income", category: "Primary income", amount: 0, priority: "Must verify", verified: null, note: "Legacy label: 2Sigma; amount needs confirmation"}
+    - {id: additional-income, flow: income, group: "Income", category: "Additional income", amount: 200, priority: "Estimate", verified: null, note: "Legacy label: Aditional; don't assume guaranteed"}
+    - {id: savings-emergency-fund, flow: savings, group: "Savings", category: "Savings / emergency fund", amount: 200, priority: "Important", verified: null, note: "Transfer to savings, not consumption"}
+    - {id: rent, flow: expense, group: "Housing", category: "Rent", amount: 1500, priority: "Essential", verified: "2026-11-24", note: "Rent"}
+    - {id: utilities, flow: expense, group: "Housing", category: "Utilities", amount: 203, priority: "Essential", verified: null, note: "Legacy Utilities (?)"}
+    - {id: groceries, flow: expense, group: "Housing", category: "Groceries", amount: 400, priority: "Essential", verified: null, note: "Legacy Food Budget"}
+    - {id: laundry, flow: expense, group: "Housing", category: "Laundry", amount: 75, priority: "Essential", verified: null, note: "Legacy Laundry"}
+    - {id: vehicle-maintenance, flow: expense, group: "Transportation", category: "Vehicle maintenance", amount: 100, priority: "Review", verified: null, note: "Legacy Maintnance; verify vehicle costs"}
+    - {id: insurance, flow: expense, group: "Transportation", category: "Insurance", amount: 100, priority: "Essential", verified: null, note: "Legacy Insurance"}
+    - {id: mta-fare, flow: expense, group: "Transportation", category: "MTA fare", amount: 200, priority: "Essential", verified: null, note: "Legacy MTA Ticket"}
+    - {id: tickets-fines, flow: expense, group: "Transportation", category: "Tickets / fines", amount: 500, priority: "Review", verified: null, note: "Legacy Tickets; confirm if recurring"}
+    - {id: e-zpass, flow: expense, group: "Transportation", category: "E-ZPass", amount: 20, priority: "Review", verified: null, note: "Legacy Ez pass"}
+    - {id: dance-dues, flow: expense, group: "Bills", category: "Dance dues", amount: 145, priority: "Review", verified: null, note: "Legacy Dance dues"}
+    - {id: storage, flow: expense, group: "Bills", category: "Storage", amount: 100, priority: "Review", verified: null, note: "Legacy Storage"}
+    - {id: child-support, flow: expense, group: "Bills", category: "Child support", amount: 0, priority: "Essential", verified: null, note: "Legacy Child support; zero budget; verify"}
+    - {id: cell-phone, flow: expense, group: "Bills", category: "Cell phone", amount: 60, priority: "Essential", verified: null, note: "Legacy Cellphone"}
+    - {id: gym, flow: expense, group: "Bills", category: "Gym", amount: 50, priority: "Review", verified: null, note: "Legacy Gym"}
+    - {id: haircut, flow: expense, group: "Lifestyle", category: "Haircut", amount: 50, priority: "Flexible", verified: null, note: "Legacy Haircut"}
+    - {id: youtube, flow: expense, group: "Lifestyle", category: "YouTube", amount: 14, priority: "Review", verified: null, note: "Legacy YouTube"}
+    - {id: apple-music, flow: expense, group: "Lifestyle", category: "Apple Music", amount: 9, priority: "Review", verified: null, note: "Legacy Apple Music"}
+    - {id: applecare, flow: expense, group: "Lifestyle", category: "AppleCare", amount: 8, priority: "Review", verified: null, note: "Legacy Apple care"}
+    - {id: disney, flow: expense, group: "Lifestyle", category: "Disney+", amount: 15, priority: "Review", verified: null, note: "Legacy Disney"}
+    - {id: netflix, flow: expense, group: "Lifestyle", category: "Netflix", amount: 10, priority: "Review", verified: null, note: "Legacy Netflix"}
+    - {id: icloud, flow: expense, group: "Lifestyle", category: "iCloud+", amount: 7, priority: "Review", verified: null, note: "Legacy Icloud+"}
+    - {id: google-subscription, flow: expense, group: "Lifestyle", category: "Google subscription", amount: 2, priority: "Review", verified: null, note: "Legacy Google"}
+    - {id: personal-spending, flow: expense, group: "Lifestyle", category: "Personal spending", amount: 400, priority: "Flexible", verified: null, note: "Legacy Spending"}
+    - {id: jefferson, flow: debt, group: "Debt repayment", category: "Jefferson payment", amount: 0, priority: "Review", verified: null, note: "Legacy Jefferson; verify balance and active status"}
+    - {id: capital-one, flow: debt, group: "Debt repayment", category: "Capital One payment", amount: 200, priority: "Important", verified: null, note: "Legacy Cap one; verify minimum"}
+    - {id: affirm, flow: debt, group: "Debt repayment", category: "Affirm payment", amount: 65, priority: "Important", verified: null, note: "Legacy Affirm"}
+    - {id: unlabeled-debt, flow: debt, group: "Debt repayment", category: "Unlabeled debt item — verify", amount: 375, priority: "Must verify", verified: null, note: "Source row 47 has $375 budget but no debt name"}
+    - {id: earving, flow: debt, group: "Debt repayment", category: "Earving payment", amount: 120, priority: "Review", verified: null, note: "Legacy Earving; verify balance and due date"}
+
+# Recurring-bill inventory: reminders only, not added to totals (the plan rows carry amounts).
+bills:
+  - {id: rent, name: "Rent", typical: 1500, due_day: 1, autopay: false, verified: null}
+  - {id: utilities, name: "Utilities", typical: 203, due_day: null, autopay: false, verified: null}
+  - {id: con-edison, name: "Con Edison", typical: 149.97, due_day: 1, autopay: null, verified: null}
+  - {id: insurance, name: "GEICO", typical: 158, due_day: null, autopay: null, verified: null}
+  - {id: dance-dues, name: "Dance dues", typical: 145, due_day: null, autopay: null, verified: null}
+  - {id: storage, name: "Storage", typical: 100, due_day: null, autopay: null, verified: null}
+  - {id: cell-phone, name: "Cell phone", typical: 81.57, due_day: null, autopay: null, verified: null}
+  - {id: gym, name: "Gym", typical: 50, due_day: null, autopay: null, verified: null}
+  - {id: youtube, name: "YouTube", typical: 14, due_day: null, autopay: null, verified: null}
+  - {id: apple-music, name: "Apple Music", typical: 11.99, due_day: null, autopay: null, verified: null}
+  - {id: applecare, name: "AppleCare", typical: 19.99, due_day: null, autopay: null, verified: null}
+  - {id: disney, name: "Disney+", typical: 18.99, due_day: null, autopay: null, verified: null}
+  - {id: netflix, name: "Netflix", typical: 10, due_day: null, autopay: null, verified: null}
+  - {id: icloud, name: "iCloud+", typical: 9.99, due_day: null, autopay: null, verified: null}
+  - {id: google-subscription, name: "Google subscription", typical: 4.99, due_day: null, autopay: null, verified: null}
+  - {id: optimum, name: "Optimum", typical: 35, due_day: 15, autopay: null, verified: null}
+  - {id: grammarly, name: "Grammarly", typical: 29.99, due_day: null, autopay: null, verified: null}
+  - {id: chatgpt-plus, name: "ChatGPT Plus", typical: 19.99, due_day: null, autopay: null, verified: null}
+  - {id: audible, name: "Audible", typical: 14.95, due_day: null, autopay: null, verified: null}
+  - {id: changedetection, name: "ChangeDetection.io", typical: 9.79, due_day: null, autopay: null, verified: null}
+  - {id: item-1password, name: "1Password", typical: 4.99, due_day: null, autopay: null, verified: null}
+  - {id: instagram-plus, name: "Instagram Plus", typical: 3.99, due_day: null, autopay: null, verified: null}
+
+# One item per debt. Method: avalanche (highest APR first) or snowball (smallest balance first).
+# Names and draft payments come from the workbook's Debt Tracker; balances, APRs and minimums
+# are still unknown (TASKS.md inventory open). Account identifiers never go in this file.
+debts:
+  - {id: jefferson, name: "Jefferson", balance: null, apr: null, minimum: null, draft_payment: 0, due_day: null, verified: null, note: "Legacy Jefferson; verify balance and active status"}
+  - {id: capital-one, name: "Capital One", balance: null, apr: null, minimum: null, draft_payment: 200, due_day: 27, verified: null, note: "Legacy Cap one; one card's minimum $107 due Nov 27 per finance/reports/2026-11.md §5 — enter balance/minimum via UI"}
+  - {id: affirm, name: "Affirm", balance: null, apr: null, minimum: null, draft_payment: 65, due_day: null, verified: null, note: "Legacy Affirm"}
+  - {id: unlabeled-debt, name: "Unlabeled debt item — verify", balance: null, apr: null, minimum: null, draft_payment: 375, due_day: null, verified: null, note: "Source row 47 has $375 budget but no debt name"}
+  - {id: earving, name: "Earving", balance: 1000, apr: null, minimum: null, draft_payment: 200, due_day: null, verified: null, note: "Legacy Earving; verify balance and due date"}
+  - {id: capital-one-2, name: "Capital One (second card)", balance: null, apr: null, minimum: null, draft_payment: 0, due_day: 17, verified: null, note: "Second statement: minimum $144 due Dec 17 in report prose; enter balance/minimum via UI (finance/reports/2026-11.md §5)"}
+  - {id: credit-one, name: "Credit One", balance: null, apr: null, minimum: null, draft_payment: 0, due_day: null, verified: null, note: "$90 payment confirmed Nov 21; balance not established (finance/reports/2026-11.md §5)"}
+  - {id: cash-app-borrow, name: "Cash App Borrow", balance: null, apr: null, minimum: null, draft_payment: 0, due_day: 27, verified: null, note: "Four missed installments Nov 20, $301.77 retry Nov 27; may be fewer loans accumulating (finance/reports/2026-11.md §5)"}
 
 # Standing payments & automations (fill after the inventory)
 payments:
@@ -43,3 +122,94 @@ savings:
     target:                   # not recorded
     balance:                  # not recorded
   other: []
+
+# Unverified snapshots of the old monthly sheets (workbook "Legacy 2026"). Not reconciled:
+# May–Sep repeat the same figures, so they are not usable for trends.
+history:
+  - {month: "Jan 2026", planned_income: 2700, reported_income: 2931.38, planned_outflow: 4628, reported_outflow: 2904.31}
+  - {month: "Feb 2026", planned_income: 2700, reported_income: 3800.25, planned_outflow: 4628, reported_outflow: 3885.24}
+  - {month: "Mar 2026", planned_income: 2700, reported_income: 3609.13, planned_outflow: 5133, reported_outflow: 2349.2}
+  - {month: "Apr 2026", planned_income: 2700, reported_income: 4728, planned_outflow: 5708, reported_outflow: 3981.19}
+  - {month: "May 2026", planned_income: 2700, reported_income: 4728, planned_outflow: 4628, reported_outflow: 2473.19}
+  - {month: "Jun 2026", planned_income: 2700, reported_income: 4728, planned_outflow: 4628, reported_outflow: 2473.19}
+  - {month: "Jul 2026", planned_income: 2700, reported_income: 4728, planned_outflow: 4628, reported_outflow: 2473.19}
+  - {month: "Aug 2026", planned_income: 2700, reported_income: 4728, planned_outflow: 4628, reported_outflow: 2473.19}
+  - {month: "Sep 2026", planned_income: 2700, reported_income: 4728, planned_outflow: 4628, reported_outflow: 2473.19}
+
+# Workbook "Data Audit": what must be resolved before the legacy numbers can be trusted.
+audit:
+  - priority: critical
+    where: "Sept 2026 B3:B4, B50"
+    issue: "Budgeted income $2,700 vs planned outflows $4,628."
+    consequence: "Planned gap: $1,928."
+    fix: "Verify current net income and rebuild allocations."
+  - priority: critical
+    where: "Year 2026 vs month sheets"
+    issue: "Year summary uses repeated $6,500 income entries, inconsistent with individual month plans."
+    consequence: "Cannot rely on annual summary."
+    fix: "Rebuild yearly summary from reconciled ledger only."
+  - priority: high
+    where: "Sept 2026 E1:H1"
+    issue: "Week headers show June 2026 dates."
+    consequence: "Entries may be associated with the wrong month."
+    fix: "Use one real Date column for transactions."
+  - priority: high
+    where: "Aug 2026 / Sept 2026"
+    issue: "Their financial data is identical; only four weekly date headers differ."
+    consequence: "September figures may be copied, not freshly entered."
+    fix: "Reconcile both months with actual statements."
+  - priority: high
+    where: "Sept 2026 M19 and other rows"
+    issue: "SUM(C19:L19) adds the percent in C19 to currency amounts."
+    consequence: "Some 'Actual' results include fractional percentage leakage."
+    fix: "Calculate amounts from transaction values only."
+  - priority: high
+    where: "Sept 2026 M45:M46"
+    issue: "Debt payment columns are blank despite weekly values in E:H."
+    consequence: "Recorded debt outflow is understated."
+    fix: "Use a single Transactions ledger; group by debt category."
+  - priority: high
+    where: "Sept 2026 A47:B47"
+    issue: "A $375 planned debt item has no label."
+    consequence: "Unidentifiable commitment, risk of double-counting."
+    fix: "Name/verify the debt or remove only after checking."
+  - priority: high
+    where: "Year 2026 row 15"
+    issue: "Annual total outflow $78,500 while annual income row is $78,000."
+    consequence: "Reported year is $500 over-allocated."
+    fix: "Use formulas driven by the same category plan; reconcile."
+  - priority: high
+    where: "Debt!E / G / H"
+    issue: "Debt list includes account identifiers; paid fields mix dates and payment amounts."
+    consequence: "Sensitive data and ambiguous balances/status."
+    fix: "Keep account identifiers outside reporting; verify balance and APR separately."
+  - priority: medium
+    where: "2019–2026 monthly tabs"
+    issue: "94 mixed historical and operational worksheets."
+    consequence: "Copy-forward errors; difficult search and comparison."
+    fix: "Archive unchanged; use one ledger and monthly plan rows."
+  - priority: critical
+    where: "finance/reports/2026-11.md §3, §10"
+    issue: "No payroll or unemployment deposit identified Nov 1–24; Dec 1 household obligations total $4,010.06 before any roommate split."
+    consequence: "Income replacement unverified while housing and utility deadlines land in one week."
+    fix: "Verify unemployment claim, certifications and payment status; confirm every income source."
+  - priority: critical
+    where: "finance/reports/2026-11.md §5, §10"
+    issue: "Nov 27 retries: four Cash App missed installments $301.77 (may be the same loans accumulating) and one Capital One card minimum $107; the other Capital One card minimum $144 due Dec 17; 30+ days past-due notices. Card suffixes stay in the source report only."
+    consequence: "Further missed payments deepen delinquency on both card accounts."
+    fix: "Enter statement balances and minimums via the Money tab (agent must not); contact Capital One about hardship options."
+  - priority: high
+    where: "finance/reports/2026-11.md §6"
+    issue: "December Junction statement $3,860.09 household: rent concession ended, $320.09 microwave damage fee (half replacement cost), amenity fee net $0; individual share unverified."
+    consequence: "Housing jumps from $40 due in November to $3,860.09 household in December."
+    fix: "Confirm the roommate split and dispute/clarify the damage fee; keep the user-verified rent plan row until the share is confirmed."
+  - priority: high
+    where: "finance/reports/2026-11.md §6"
+    issue: "GEICO cancellation warning Nov 6 with no restoration confirmation; Con Edison $149.97 due Dec 1 (was $57.72), possibly including an unpaid prior balance."
+    consequence: "Possible uninsured driving and utility arrears."
+    fix: "Verify GEICO coverage and whether the policy is still needed; confirm the Con Edison balance composition."
+  - priority: medium
+    where: "finance/reports/2026-11.md §7"
+    issue: "Nine subscriptions billing-failed in November; PayPal lists a $180 Couchsurfing outstanding balance after a failed $20 verification charge."
+    consequence: "A declined payment does not cancel a service; the Couchsurfing balance is unverified."
+    fix: "Cancel nonessential services directly with each provider; verify the Couchsurfing balance before paying anything."

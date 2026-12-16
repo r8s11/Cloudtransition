@@ -90,7 +90,7 @@ Mission Control HTTP server + dashboard (read/write).
 ```bash
 # seed a mission via the CLI, then open the dashboard
 npx tsx apps/api/src/server.ts
-# → http://localhost:8787  (PORT env var overrides)
+# → http://localhost:8790  (PORT env var overrides)
 ```
 
 Always on (macOS): `launchd/com.cloudtransition.mission-control.plist` keeps
@@ -159,24 +159,24 @@ From this workspace:
 ```bash
 npx tsx apps/api/src/server.ts
 
-curl http://127.0.0.1:8787/api/agents
+curl http://127.0.0.1:8790/api/agents
 curl -H 'Content-Type: application/json' \
   -d '{"path":"/absolute/path/to/repository","name":"My repository"}' \
-  http://127.0.0.1:8787/api/projects
+  http://127.0.0.1:8790/api/projects
 
 # Use the returned project ID:
 curl -H 'Content-Type: application/json' \
   -d '{"projectId":"<project-id>","adapterId":"claude","prompt":"Review the repository and summarize its architecture."}' \
-  http://127.0.0.1:8787/api/runs
+  http://127.0.0.1:8790/api/runs
 
 # Use the returned internal run ID:
-curl 'http://127.0.0.1:8787/api/runs?active=true'
-curl 'http://127.0.0.1:8787/api/runs?active=false'
-curl 'http://127.0.0.1:8787/api/runs/<run-id>/events?after=0&limit=100'
+curl 'http://127.0.0.1:8790/api/runs?active=true'
+curl 'http://127.0.0.1:8790/api/runs?active=false'
+curl 'http://127.0.0.1:8790/api/runs/<run-id>/events?after=0&limit=100'
 curl -H 'Content-Type: application/json' -d '{}' \
-  http://127.0.0.1:8787/api/runs/<run-id>/interrupt
+  http://127.0.0.1:8790/api/runs/<run-id>/interrupt
 curl -H 'Content-Type: application/json' -d '{}' \
-  http://127.0.0.1:8787/api/runs/<run-id>/terminate
+  http://127.0.0.1:8790/api/runs/<run-id>/terminate
 ```
 
 | Endpoint | Purpose |

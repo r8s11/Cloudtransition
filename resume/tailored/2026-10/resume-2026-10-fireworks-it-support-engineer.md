@@ -1,8 +1,8 @@
 # Roosevelt Segura
 
-**IT Support Engineer · Intune & Endpoint Management · Entra ID, Active Directory & SSO**
+**IT Systems & Endpoint Engineer · Intune & Endpoint Management · Entra ID, Active Directory & SSO**
 
-Brooklyn, NY | 978-444-0922 | mail@roosevelt.info | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
+Brooklyn, NY 11210 | 978-397-2353 | Roosevelt.bseg@gmail.com | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
 
 Open to on-site (NYC), hybrid, or remote
 
@@ -10,7 +10,7 @@ Open to on-site (NYC), hybrid, or remote
 
 ## Professional Summary
 
-IT Support Engineer with 10+ years supporting Windows and macOS users across biotech, healthcare, and scientific organizations. Hands-on with Intune MDM, Apple Business Manager automated device enrollment, and Windows Autopilot — most recently deploying 100+ Windows endpoints for the NY Ross Buying Office and previously setting up ABM + Intune zero-touch provisioning for a macOS/iOS fleet. Provisions identities and access across Entra ID and Active Directory, with SSO experience in Okta and CyberArk. Maintained 95%+ SLA compliance in Zendesk; also experienced in ServiceNow and Jira Service Management. Bilingual English/Spanish. U.S. Army Reserve veteran.
+IT systems and endpoint engineer focused on Windows and macOS device management. Hands-on with Intune MDM, Apple Business Manager automated device enrollment, and Windows Autopilot — most recently deploying 100+ Windows endpoints for the NY Ross Buying Office and previously setting up ABM + Intune zero-touch provisioning for a macOS/iOS fleet. Provisions identities and access across Entra ID and Active Directory, with SSO experience in Okta and CyberArk. Maintained 95%+ SLA compliance in Zendesk; also experienced in ServiceNow and Jira Service Management. Bilingual English/Spanish. U.S. Army Reserve veteran.
 
 ---
 

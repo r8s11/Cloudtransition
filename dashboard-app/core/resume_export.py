@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from html import unescape
 from pathlib import Path
 
 from core import config
@@ -22,6 +23,20 @@ PAGE_RE = re.compile(rb"/Type\s*/Page(?![A-Za-z])")
 
 def pdf_pages(data: bytes) -> int:
     return len(PAGE_RE.findall(data))
+
+
+def one_page_notice(pages: int, rendered_html: Path) -> str | None:
+    if pages != 2:
+        return None
+
+    def plain(markup: str) -> str:
+        return " ".join(unescape(re.sub(r"<[^>]+>", " ", markup)).split())
+
+    # Both renderers use h2 for sections. Rank by visible text length, not page area.
+    sections = re.split(r"<h2\b[^>]*>(.*?)</h2>", rendered_html.read_text(encoding="utf-8"), flags=re.S)
+    ranked = sorted(zip(sections[1::2], sections[2::2]), key=lambda section: len(plain(section[1])), reverse=True)
+    names = [plain(heading) for heading, body in ranked[:2] if plain(body)]
+    return "2 pages; target is 1." + (f" Places to cut: {', '.join(names)}." if names else "")
 
 
 def _resume_dir() -> Path:
@@ -59,6 +74,8 @@ def export(md_text: str, stem: str, out_dir: Path, *, publish: bool = True) -> d
             return result
         result["pages"] = pdf_pages(pdf.read_bytes())
         if publish:
+            if notice := one_page_notice(result["pages"], html):
+                result["notice"] = notice
             for built in (docx, pdf):
                 os.replace(built, out_dir / built.name)
             result["docx"], result["pdf"] = str(out_dir / docx.name), str(out_dir / pdf.name)

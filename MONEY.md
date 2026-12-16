@@ -6,7 +6,11 @@ Career, resume, job search, freelance, consulting, and finance tracking.
 
 | Path | What |
 | --- | --- |
-| `finance/tracker.yml` | Debt, savings, and money tracking — drives the dashboard Money tab |
+| `finance/tracker.yml` | Source of truth for money: 2026-11 draft budget plan, recurring bills, debts, legacy 2026 history and data audit — drives the dashboard Money tab (Verify writes `verified:` dates here) |
+| `finance/budget.xlsx` | Archive: "Household Budget - Simplified" workbook, migrated into `tracker.yml` on 2026-11-24; not read by the dashboard |
+| `finance/reports/` | Email-based monthly financial reconstructions filed as sources: `2026-10.md`, `2026-11.md` (Nov 1–24). Figures are email-derived, not bank-reconciled; tracker audit entries cite them |
+| `docs/plans/2026-11-24-financial-stabilization.md` | Recovery plan from the Oct/Nov reports: deadlines, income/housing/debt/insurance/subscription workstreams; wired into TASKS.md and the Sunday Money slot |
+| `docs/plans/2026-11-24-salsasegura-maintenance-mode.md` | Business triage: keep hosting/domain/event discovery, pause paid experiments and merchandise until verified customer revenue |
 | `MONEY.md` | This index |
 
 ## Resume Versions
@@ -26,6 +30,8 @@ Career, resume, job search, freelance, consulting, and finance tracking.
 | Path | What |
 | --- | --- |
 | `interviews/job-applications.yml` | Application tracker — drives Career and Interviews; `work_search_activities` stores completed activities for Career's copy-ready weekly report |
+| `interviews/market-research/2026-11-27-recruiter-demand.md` | Recruiter demand report: inbox recruiter outreach (Oct–Nov 2026) plus US IT market data from CompTIA and SignalHire |
+| [Job pipeline steering](docs/plans/job-pipeline-steering/rd.md) | Interviews workflow: batch Read/Tailor, tailored CV pickup, night gigs, and Gmail status proposals |
 | `interviews/ross-work-log.md` | Current role work log |
 | `interviews/interview-prep-star.md` | STAR method guide |
 | `interviews/follow-up-emails-2026-05.md` | Follow-up templates |

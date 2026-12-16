@@ -3,6 +3,7 @@
 (() => {
 	var pills = document.querySelectorAll(".realm-pill");
 	var sections = document.querySelectorAll(".realm-section");
+	const progress = document.getElementById("realmProgress");
 
 	pills.forEach((pill) => {
 		pill.addEventListener("click", () => {
@@ -12,6 +13,8 @@
 			pill.classList.add("active");
 
 			var realm = pill.dataset.realm;
+			if (realm === "all") progress.parentElement.prepend(progress);
+			else progress.parentElement.append(progress);
 			sections.forEach((sec) => {
 				if (realm === "all" || sec.dataset.realmSection === realm) {
 					sec.style.display = "";

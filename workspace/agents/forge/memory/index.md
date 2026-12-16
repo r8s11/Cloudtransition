@@ -1,10 +1,11 @@
 # Forge — memory index
 
-_Last updated: 2026-11-16_
+_Last updated: 2026-11-20_
 
 Dedicated memory for Forge. Append-only events live in `log.jsonl`.
 
 ## Run history
+- 2026-11-20 — free scan via Orca Scout → agent_run.py, run 8202f1e7. 188 new (60 in scope). Top: BETSOL IT Operations Lead 91, Versana IT Ops Manager 89, Presidio Engineer Endpoint 84 (URL slug mismatch), NYC Parks Desktop Support 82, Blackstone Desktop Support Associate 80. Orca Scout needs the agent_run.py command spelled out. No paid step. Promotion awaits Roosevelt's pick.
 - 2026-11-09T22:28:16Z — identity verification on subagent session start. No teammates invoked, no jobs handled, no paid step. Outcome: ok.
 - 2026-11-09T22:43:13Z — free search scan on Roosevelt's "go". Scout invoked. 40 unique listings found and scored (36 primary IT support/desk-side/service desk/sysadmin/EUC; 4 secondary junior cloud/Azure/M365). Top match: BlackRock Technical Support Associate (93). Dice partial (no citable per-job URLs); one query hit HTTP 429. No job descriptions read, no CV work, no paid step. Outcome: ok. Outputs: `workspace/agents/scout/outputs/scan-2026-11-09.{json,md}`.
 - 2026-11-10T18:08:00Z — Scout free scan run (prior session, logged retroactively). Outputs: `workspace/agents/scout/outputs/scan-2026-11-10.{json,md}`. No paid step.
@@ -25,6 +26,7 @@ Dedicated memory for Forge. Append-only events live in `log.jsonl`.
 - 2026-11-18T14:35:00Z — Roosevelt chose free-model retry after the Go weekly limit killed both research agents; he picked `opencode-go/hy4-flash-free` specifically. Both research subagents relaunched on it for tickets 04 and 05, reusing their empty branches. Findings pending; no paid step.
 
 - 2026-11-18T15:00:00Z — wayfinder research tickets 04 (ingest) and 05 (sources) resolved and recorded on the map; both agents ran on free `opencode-go/hy4-flash-free`. Key new facts: Gmail ingest already incremental and currently fresh (11-18T18:35:32Z) so ticket 03 is verify-first; daily cron likely only needs scan+shortlist; Scout gets ATS/USAJOBS/Socrata sources, LinkedIn replaced, Robert Half/cityjobs/Dice repaired. Frontier: 01, 02, 03, 06, 07, 09. No paid step.
+- 2026-11-20 — submission status check via Emails bot: 7 received, Nightingale rejected (11-16), CAIS/Stable Rock no mail (not applied). Dashboard status update pending a known write path. No paid step.
 
 ## Roosevelt's preferences
 - 2026-11-11: picks promotion targets by numbered option from Forge's shortlist (chose "1" = top-scored listing).

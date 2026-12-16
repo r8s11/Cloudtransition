@@ -88,10 +88,14 @@
       </div>
       <div class="change-row" id="resume-edit" hidden>
         <div class="field"><label for="resume-path">Path to your resume PDF</label><input type="text" id="resume-path" placeholder="~/Documents/resume.pdf" autocomplete="off" spellcheck="false"></div>
+        <div class="field"><label for="resume-file">Or pick a file from this Mac</label><input type="file" id="resume-file" accept=".pdf,.doc,.docx"></div>
         <button type="button" id="resume-set">Use this file</button>
       </div>
       <div class="errline" id="resume-error" hidden></div>
       <div class="hint" id="profile-hint" hidden>Fields that are missing stay empty on forms. Required ones turn yellow so you can fill them.</div>
+      <div class="src" id="profile-learned">AutoFill remembers short answers you type into fields it left empty, and fills them on the next form.</div>
+      <div class="src mt" id="questions-title" hidden>Questions you haven't answered yet</div>
+      <div id="questions-list"></div>
       <button type="button" id="profile-save">Save profile</button>
       <div class="msg" id="profile-msg" aria-live="polite"></div>
     </main>
@@ -102,12 +106,16 @@
       <fieldset class="field">
         <legend>Provider</legend>
         <div class="radios">
+          <label><input type="radio" name="provider" value="openrouter" id="prov-openrouter"> OpenRouter</label>
           <label><input type="radio" name="provider" value="anthropic" id="prov-anthropic"> Claude</label>
           <label><input type="radio" name="provider" value="openai" id="prov-openai"> OpenAI</label>
+          <label><input type="radio" name="provider" value="claude-account" id="prov-claude-account"> Claude account</label>
+          <label><input type="radio" name="provider" value="chatgpt-account" id="prov-chatgpt-account"> ChatGPT account</label>
         </div>
       </fieldset>
       <div class="errline" id="ai-error" hidden></div>
       <div class="field"><label for="model" id="model-label">Model</label><select id="model" disabled></select></div>
+      <div class="src" id="usage-line" aria-live="polite" hidden></div>
       <div class="src" id="key-line" hidden></div>
       <div class="field"><label for="cap">AI calls per day</label><input type="text" id="cap" inputmode="numeric" autocomplete="off"></div>
       <button class="switch" type="button" role="switch" id="fallback" aria-checked="true" aria-labelledby="fallback-label" aria-describedby="fallback-hint">

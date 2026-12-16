@@ -346,3 +346,22 @@ test('6c: sign-in form inside header is not filled', async () => {
     }
   });
 });
+
+test('paragraph question outside a form still gets an AI draft', async () => {
+  const h = await launch();
+  try {
+    h.helper.setKey('anthropic', 'fixture-provider-key');
+    await h.pair();
+    await h.page.goto(h.fixtureUrl('questions-noform.html'));
+    const { popup } = await openPopup(h.page);
+    expect(await popup.evaluate(() => chrome.runtime.sendMessage({ type: 'SAVE_CONFIG', patch: { provider: 'anthropic', models: { anthropic: 'fake-anthropic-a' } } }))).not.toHaveProperty('error');
+    await popup.close();
+    const result = await runAutofill(h.page);
+    expect(result.counts.ai_drafts).toBe(2); // the paragraph and the years question, both outside a form
+    const value = await h.page.locator('#answer').inputValue();
+    expect(value.length).toBeGreaterThan(0);
+    expect(value.length).toBeLessThanOrEqual(500);
+    expect(await h.page.locator('#years').inputValue()).not.toBe('');
+    await reviewed(h.page);
+  } finally { await h.close(); }
+});

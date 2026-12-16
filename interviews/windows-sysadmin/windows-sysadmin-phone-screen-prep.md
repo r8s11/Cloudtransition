@@ -36,7 +36,7 @@
 | Linux Server administration | Linux server work at Peak (managing back-end infra), Ventus SQL Server linked services; basic but production |
 | VMware (5+ yrs) | **Honest framing:** Created and configured VMs at Jounce; supported VMware-hosted infra at Ventus; not a VMware specialist but used it across multiple roles. (See "VMware Question" section below) |
 | Microsoft 365 admin (Exchange, Teams, SharePoint, OneDrive, Entra ID) | Co-managed M365 tenant for 100+ at Ventus; M365 admin work across Foundation Medicine, Jounce, and Peak Scientific |
-| Azure (identity, compute, networking, security) | AZ-900 certified; AZ-204 in progress; Azure AD / Entra ID across multiple tenants |
+| Azure (identity, compute, networking, security) | AZ-900 certified; AZ-104 next; Azure AD / Entra ID across multiple tenants |
 | EDR alert response | Cortex XDR alert investigation at Jounce; Microsoft Defender across multiple roles |
 | Firewalls / network security | FortiGate VPN admin at Jounce; Cisco Meraki dashboard work |
 | Identity & access mgmt | Full user lifecycle across every role; Okta, CyberArk SSO, Entra ID |
@@ -143,7 +143,7 @@ Don't say a 10 on anything. Be calibrated.
 | Windows Server admin | 8 | Daily across every role since 2019 |
 | Active Directory / GPO | 8 | Full lifecycle, GPO troubleshooting, delegation |
 | M365 admin | 8 | Co-managed full tenant; Exchange Online, Teams, SharePoint |
-| Azure | 6 | AZ-900 certified, AZ-204 in progress; admin work, not architecture |
+| Azure | 6 | AZ-900 certified, AZ-104 next; admin work, not architecture |
 | Linux server | 6 | Comfortable, not specialist — production exposure across roles |
 | VMware | 5 | Honest — used across roles, not deep specialist |
 | PowerShell | 6-7 | Real admin scripting; not a script-developer |

@@ -16,6 +16,8 @@ from pathlib import Path
 
 import yaml
 
+from core import ats_check, cv_documents
+
 WORKSPACE = Path(__file__).resolve().parents[2]
 AGENT_STATE = WORKSPACE / "workspace" / "agents"
 SCOUT_OUTPUTS = AGENT_STATE / "scout" / "outputs"
@@ -336,6 +338,17 @@ def launch_definition(agent_id: str) -> dict | None:
     return {"path": _rel(path), "sha256": hashlib.sha256(raw).hexdigest(), "version": _version(body)}
 
 
+def agent_instructions(agent_id: str) -> str | None:
+    """The .opencode definition's instructions (frontmatter removed), so a Claude run of
+    the same agent gets the same brief. Its OpenCode rules do not bind Claude."""
+    path = Path(WORKSPACE) / ".opencode" / "agents" / f"{agent_id}.md"
+    try:
+        raw = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    return _parse_frontmatter(raw)[1].strip() or None
+
+
 def check_resolved_agent(agent_id: str, resolved: list, expected: dict, policy: dict | None = None) -> dict:
     """Compare OpenCode's resolved agent (`opencode debug agents`) with the expected copy.
 
@@ -576,14 +589,18 @@ def _scan_sort_key(path: Path) -> tuple:
     return (mtime, path.name)
 
 
-def load_latest_scan() -> dict:
-    """Newest scan-*.json with a jobs list; sort jobs by score, missing last."""
+def load_latest_scan(prefix: str = "scan") -> dict:
+    """Newest <prefix>-*.json with a jobs list; sort jobs by score, missing last.
+
+    "scan" is Scout's IT scan, "gig-scan" the night-gig scan; the globs never overlap.
+    """
+    name = "gig scan" if prefix == "gig-scan" else "Scout scan"
     outputs = SCOUT_OUTPUTS
     outputs = Path(outputs) if outputs is not None else None
     if outputs is None or not outputs.exists() or not outputs.is_dir():
-        return {"scan": None, "files": {}, "error": "No Scout scan yet."}
+        return {"scan": None, "files": {}, "error": f"No {name} yet."}
 
-    candidates = sorted(outputs.glob("scan-*.json"), key=_scan_sort_key, reverse=True)
+    candidates = sorted(outputs.glob(f"{prefix}-*.json"), key=_scan_sort_key, reverse=True)
 
     had_files = bool(candidates)
     for path in candidates:
@@ -634,8 +651,8 @@ def load_latest_scan() -> dict:
 
     # no valid candidate
     if not had_files:
-        return {"scan": None, "files": {}, "error": "No Scout scan yet."}
-    return {"scan": None, "files": {}, "error": "Scout scan unreadable."}
+        return {"scan": None, "files": {}, "error": f"No {name} yet."}
+    return {"scan": None, "files": {}, "error": f"{name[:1].upper()}{name[1:]} unreadable."}
 
 
 # ── Interviews tab wiring ─────────────────────────────────────
@@ -660,6 +677,20 @@ def job_id(company: str, role: str) -> str:
     """`company-role` as a lowercase slug; empty when nothing usable remains."""
     slug = re.sub(r"[^a-z0-9]+", "-", f"{company} {role}".lower()).strip("-")
     return slug[:JOB_ID_MAX].strip("-")
+
+
+def row_job_id(entry: dict) -> str:
+    """The job id a tracker row's files use: its stored `job_id` when it has one (a row added after
+    another row already derived the same id), else the id derived from company and role."""
+    stored = str(entry.get("job_id") or "").strip()
+    if stored and len(stored) <= JOB_ID_MAX and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", stored):
+        return stored
+    return job_id(str(entry.get("company") or ""), str(entry.get("role") or ""))
+
+
+def link_job_id(url: str) -> str:
+    """Job id for a posting read from a pasted link, before its company and title are known."""
+    return "link-" + hashlib.sha1(url.encode("utf-8")).hexdigest()[:12]
 
 
 def _rel(path: Path) -> str:
@@ -689,7 +720,10 @@ def load_job_reading(jid: str) -> dict | None:
         items = [v.strip() for v in value if isinstance(v, str) and v.strip()] if isinstance(value, list) else []
         if items:
             sections.append({"label": label, "items": items[:MAX_READING_ITEMS]})
-    return {"path": _rel(path), "sections": sections}
+    required = list(dict.fromkeys(m["name"] for m in normalize_skill_mentions(data)
+                                  if m["section"] == "required_skills" and m["kind"] == "direct"))
+    return {"path": _rel(path), "sections": sections,
+            "required_keywords": required if required or data.get("required_skills") == [] else None}
 
 
 def reading_type_errors(data: dict) -> list[str]:
@@ -816,11 +850,12 @@ def base_cv_path() -> str | None:
     return _rel(path) if path.is_file() else None
 
 
-def application_agents(company: str, role: str, url: str) -> dict:
-    """What the agents have produced, and can be asked to produce, for one row."""
-    jid = job_id(company, role)
+def application_agents(company: str, role: str, url: str, jid: str | None = None) -> dict:
+    """What the agents have produced, and can be asked to produce, for one row (`jid`: the row's id)."""
+    jid = jid or job_id(company, role)
     reading = load_job_reading(jid)
     tailored = Path(AGENT_STATE) / "cv-adapter" / "outputs" / f"tailored-{jid}.md"
+    pdf = cv_documents.document(jid, "pdf") if jid else None
     is_web = isinstance(url, str) and url.startswith(("http://", "https://")) and not re.search(r"\s", url)
     return {
         "job_id": jid,
@@ -828,10 +863,16 @@ def application_agents(company: str, role: str, url: str) -> dict:
         "reader_input": f"{jid} {url}" if jid and is_web else "",
         "reading": reading,
         "tailored": _rel(tailored) if jid and tailored.is_file() else "",
+        # Pickup files rendered after a CV Adapter run (core/cv_documents.py).
+        "documents": cv_documents.available(jid) if jid else {"html": False, "pdf": False, "docx": False},
+        "ats": ats_check.check(pdf, reading.get("required_keywords") if reading else None)
+               if pdf or tailored.is_file() else None,
+        # Current / Outdated / Unverified, from the provenance recorded at export time.
+        "export": cv_documents.status(jid),
     }
 
 
-def scout_leads(scan: dict | None, tracked: set[tuple[str, str]]) -> list[dict]:
+def scout_leads(scan: dict | None, tracked: set[tuple[str, str]], *, gig: bool = False) -> list[dict]:
     """Top-scored jobs of the latest scan that the tracker does not hold yet."""
     leads = []
     for job in (scan or {}).get("jobs") or []:
@@ -851,11 +892,39 @@ def scout_leads(scan: dict | None, tracked: set[tuple[str, str]]) -> list[dict]:
                 "salary": text("salary"),
                 "rationale": text("rationale"),
                 "url": url if isinstance(url, str) and url.startswith(("http://", "https://")) else "",
+                # First seen in this scan: Scout records the earlier scan in prior_scan, null when new.
+                "new": "prior_scan" in job and job["prior_scan"] is None,
+                # Gig scan only (gig-scan-*.json): its pay fills salary, plus shift and commute.
+                **(
+                    {"salary": text("salary") or text("pay"), "shift": text("shift"), "commute": text("commute"), "track": "gig"}
+                    if gig
+                    else {}
+                ),
             }
         )
         if len(leads) >= MAX_LEADS:
             break
     return leads
+
+
+def scan_marks(scan: dict | None, today: str) -> dict[tuple[str, str], dict]:
+    """(company, title) casefolded -> {"new", "since"} for jobs in a scan dated today; empty otherwise.
+
+    "since" is the scan id that first listed the job (this one when new).
+    """
+    if not scan or scan.get("date") != today:
+        return {}
+    marks = {}
+    for job in scan.get("jobs") or []:
+        title, company = job.get("title"), job.get("company")
+        if not (isinstance(title, str) and isinstance(company, str)):
+            continue
+        prior = job.get("prior_scan")
+        marks[(company.strip().casefold(), title.strip().casefold())] = {
+            "new": "prior_scan" in job and prior is None,
+            "since": prior if isinstance(prior, str) else scan.get("scan_id") or "",
+        }
+    return marks
 
 
 def build_agents_view() -> dict:

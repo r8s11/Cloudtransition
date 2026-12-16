@@ -1,0 +1,27 @@
+{# Today's Practice card ← core/prep_kit.practice_card(): the newest prep kit's next unanswered
+   question for a tracked application. Answers append to that row's interview_notes through
+   /api/interviews/text (static/now.js). `practice` is None when there is nothing to practise;
+   `practice.capped` means the notes are full, so the card explains instead of asking again. #}
+{% if practice %}
+<section class="card practice-card" aria-labelledby="practiceTitle" data-practice>
+  <h3 class="card-title now-title" id="practiceTitle">Practice: 3 questions for {{ practice.company }} <span class="now-asof">{{ practice.role }}</span>
+    {%- if practice.state == "outdated" %} <span class="badge badge-status-waiting" title="The posting reading or tailored CV changed after these questions were written">Out of date</span>
+    {%- elif practice.state == "unverified" %} <span class="badge" title="This kit predates source tracking">Unverified</span>{% endif %}</h3>
+  {% if practice.capped %}
+  <p class="now-detail">{{ practice.message }}</p>
+  {% else %}
+  <p class="now-why" data-practice-count>Question 1 of {{ practice.questions|length }} left</p>
+  <p class="now-detail" data-practice-question>{{ practice.questions[0] }}</p>
+  <form class="today-form" data-practice-form>
+    <label class="run-field today-field-grow">
+      <span class="run-field-label">Your answer</span>
+      <textarea class="run-input today-input practice-answer" name="answer" rows="4" maxlength="1200" required></textarea>
+    </label>
+    <button type="submit" class="action-btn">Save answer</button>
+    <button type="button" class="action-btn action-btn-ghost" data-practice-skip>Skip</button>
+  </form>
+  <p class="run-status" data-practice-status role="status" aria-live="polite"></p>
+  <script type="application/json" data-practice-seed>{{ practice|tojson }}</script>
+  {% endif %}
+</section>
+{% endif %}

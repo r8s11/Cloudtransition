@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spatial FUI Home Command Dashboard — Calendar, To-Do's &amp; System Metrics</title>
+
+  <link rel="stylesheet" href="css/dashboard.css" />
+
+  <!-- ES Module Import Map for Three.js + Postprocessing Addons + GSAP -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://esm.sh/three@0.170.0",
+        "three/addons/": "https://esm.sh/three@0.170.0/examples/jsm/",
+        "gsap": "https://esm.sh/gsap@3.12.5"
+      }
+    }
+  </script>
+</head>
+<body data-state="command">
+  <!-- Layer 1 (z: 1): Three.js Selective HDR Bloom & 3D Home Topology Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- Layer 2 (z: 5): Real-Time 3D-to-2D Projected SVG Leader Lines -->
+  <svg id="callout-svg" aria-hidden="true">
+    <g id="svg-node-0">
+      <circle class="svg-anchor-ring" r="7" cx="0" cy="0"></circle>
+      <circle class="svg-anchor-dot" r="2.6" cx="0" cy="0"></circle>
+      <polyline class="svg-leader-line" points="0,0 0,0 0,0"></polyline>
+    </g>
+    <g id="svg-node-1">
+      <circle class="svg-anchor-ring" r="7" cx="0" cy="0"></circle>
+      <circle class="svg-anchor-dot" r="2.6" cx="0" cy="0"></circle>
+      <polyline class="svg-leader-line" points="0,0 0,0 0,0"></polyline>
+    </g>
+    <g id="svg-node-2">
+      <circle class="svg-anchor-ring" r="7" cx="0" cy="0"></circle>
+      <circle class="svg-anchor-dot" r="2.6" cx="0" cy="0"></circle>
+      <polyline class="svg-leader-line" points="0,0 0,0 0,0"></polyline>
+    </g>
+  </svg>
+
+  <!-- Layer 3 (z: 6): Interactive Projected Pills Pinned to 3D Reticle Anchors -->
+  <div id="callout-pills">
+    <div class="callout-pill" id="pill-node-0" data-open-win="win1" role="button" tabindex="0">
+      <div class="pill-head">
+        <span>NODE_01 // CALENDAR</span>
+        <span class="pill-tag">WIN_01</span>
+      </div>
+      <div class="pill-val" id="pill-val-0">SYNCING...</div>
+    </div>
+
+    <div class="callout-pill" id="pill-node-1" data-open-win="win2" role="button" tabindex="0">
+      <div class="pill-head">
+        <span>NODE_02 // TO-DO LIST</span>
+        <span class="pill-tag">WIN_02</span>
+      </div>
+      <div class="pill-val" id="pill-val-1">0/0 DONE</div>
+    </div>
+
+    <div class="callout-pill" id="pill-node-2" data-open-win="win3" role="button" tabindex="0">
+      <div class="pill-head">
+        <span>NODE_03 // SYS_METRICS</span>
+        <span class="pill-tag">WIN_03</span>
+      </div>
+      <div class="pill-val" id="pill-val-2">60 FPS • --% CPU</div>
+    </div>
+  </div>
+
+  <!-- Layer 4 (z: 8): 2.5D Perspective Stage & Volumetric Glass Dashboard Panels -->
+  <div id="spatial-window-stage">
+    <div class="window-rig">
+
+      <!-- WIN_01: Interactive Calendar & Daily Agenda -->
+      <section class="volumetric-window" id="win-01" aria-label="Calendar and Daily Agenda">
+        <div class="win-laser-bar"></div>
+        <span class="win-bracket tl"></span>
+        <span class="win-bracket tr"></span>
+        <span class="win-bracket bl"></span>
+        <span class="win-bracket br"></span>
+
+        <div class="win-header">
+          <div class="win-title-group">
+            <span class="win-kicker">WIN_01 // SCHEDULE // LOCAL_SYNC</span>
+            <span class="win-name">CALENDAR &amp; AGENDA</span>
+          </div>
+          <button type="button" class="win-close-btn" data-close-win="win1">[×]</button>
+        </div>
+
+        <div class="cal-nav">
+          <button type="button" class="cal-nav-btn" id="cal-prev-btn" aria-label="Previous Month">&lt;</button>
+          <span class="cal-month-label" id="cal-month-label">NOV 2026</span>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="cal-nav-btn" id="cal-today-btn">TODAY</button>
+            <button type="button" class="cal-nav-btn" id="cal-next-btn" aria-label="Next Month">&gt;</button>
+          </div>
+        </div>
+
+        <div class="cal-weekdays" aria-hidden="true">
+          <span>SU</span><span>MO</span><span>TU</span><span>WE</span><span>TH</span><span>FR</span><span>SA</span>
+        </div>
+        <div class="cal-days-grid" id="cal-days-grid"></div>
+
+        <div class="cal-agenda-head" id="cal-agenda-date">AGENDA // TODAY</div>
+        <div class="cal-agenda-list" id="cal-agenda-list"></div>
+
+        <form class="widget-form" id="cal-add-form">
+          <input type="time" class="widget-input widget-time-input" id="cal-event-time" value="12:00" aria-label="Event time" />
+          <input type="text" class="widget-input" id="cal-event-title" placeholder="+ ADD EVENT..." autocomplete="off" aria-label="Event title" />
+          <button type="submit" class="widget-submit-btn">+</button>
+        </form>
+
+        <div class="win-telem-list">
+          <div class="telem-row">
+            <span class="telem-key">NEXT_UP</span>
+            <span class="telem-val" id="cal-next-event">CLEAR SCHEDULE</span>
+          </div>
+          <div class="telem-row">
+            <span class="telem-key">TODAY_LOAD</span>
+            <span class="telem-val" id="cal-today-count">0 SCHEDULED</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- WIN_02: Interactive To-Do Queue -->
+      <section class="volumetric-window" id="win-02" aria-label="To-Do Queue">
+        <div class="win-laser-bar"></div>
+        <span class="win-bracket tl"></span>
+        <span class="win-bracket tr"></span>
+        <span class="win-bracket bl"></span>
+        <span class="win-bracket br"></span>
+
+        <div class="win-header">
+          <div class="win-title-group">
+            <span class="win-kicker">WIN_02 // WORKFLOW // PERSISTED</span>
+            <span class="win-name">TO-DO QUEUE</span>
+          </div>
+          <button type="button" class="win-close-btn" data-close-win="win2">[×]</button>
+        </div>
+
+        <div class="todo-progress-wrap">
+          <div class="todo-progress-top">
+            <span>COMPLETION</span>
+            <span id="todo-progress-text">0/0 COMPLETE (0%)</span>
+          </div>
+          <div class="todo-progress-track">
+            <div class="todo-progress-fill" id="todo-progress-fill"></div>
+          </div>
+        </div>
+
+        <form class="widget-form" id="todo-add-form">
+          <input type="text" class="widget-input" id="todo-input" placeholder="+ NEW TASK [ENTER]..." autocomplete="off" aria-label="New task" />
+          <button type="button" class="todo-prio-toggle" id="todo-prio-btn" data-prio="NORM" title="Cycle priority">NORM</button>
+          <button type="submit" class="widget-submit-btn">+</button>
+        </form>
+
+        <div class="todo-toolbar">
+          <div class="todo-filters" role="group" aria-label="Filter tasks">
+            <button type="button" class="todo-filter-btn active" data-todo-filter="ALL">ALL</button>
+            <button type="button" class="todo-filter-btn" data-todo-filter="ACTIVE">ACTIVE</button>
+            <button type="button" class="todo-filter-btn" data-todo-filter="DONE">DONE</button>
+          </div>
+          <button type="button" class="todo-clear-btn" id="todo-clear-done-btn">CLEAR DONE</button>
+        </div>
+
+        <div class="todo-list" id="todo-list"></div>
+
+        <svg class="sparkline-box" viewBox="0 0 260 22" preserveAspectRatio="none" aria-label="Task completion trend">
+          <polyline
+            id="todo-sparkline"
+            fill="none"
+            stroke="#38f2af"
+            stroke-width="1.5"
+            points="0,20 260,20"
+          ></polyline>
+        </svg>
+      </section>
+
+      <!-- WIN_03: Live System Metrics & Oscilloscope -->
+      <section class="volumetric-window" id="win-03" aria-label="Live System Metrics">
+        <div class="win-laser-bar"></div>
+        <span class="win-bracket tl"></span>
+        <span class="win-bracket tr"></span>
+        <span class="win-bracket bl"></span>
+        <span class="win-bracket br"></span>
+
+        <div class="win-header">
+          <div class="win-title-group">
+            <span class="win-kicker">WIN_03 // TELEMETRY // <span id="sys-source-badge">LOCAL_RUNTIME</span></span>
+            <span class="win-name">SYSTEM METRICS</span>
+          </div>
+          <button type="button" class="win-close-btn" data-close-win="win3">[×]</button>
+        </div>
+
+        <div class="metrics-legend">
+          <span>LIVE TRACE (64 SAMPLES)</span>
+          <div class="legend-chips">
+            <span class="chip-cpu">■ CPU</span>
+            <span class="chip-mem">■ MEM</span>
+            <span class="chip-net">■ NET</span>
+          </div>
+        </div>
+
+        <div class="win-viewport">
+          <canvas id="canvas-sys-metrics"></canvas>
+          <div class="win-scan-wipe"></div>
+        </div>
+
+        <div class="win-telem-list">
+          <div class="sys-bar-row">
+            <div class="sys-bar-head">
+              <span class="telem-key">CPU_LOAD</span>
+              <span class="telem-val" id="sys-cpu-val">--% • -- CORES</span>
+            </div>
+            <div class="sys-meter-track"><div class="sys-meter-fill" id="sys-bar-cpu"></div></div>
+          </div>
+
+          <div class="sys-bar-row">
+            <div class="sys-bar-head">
+              <span class="telem-key">MEM_USAGE</span>
+              <span class="telem-val" id="sys-mem-val">--% • HEAP</span>
+            </div>
+            <div class="sys-meter-track"><div class="sys-meter-fill mem" id="sys-bar-mem"></div></div>
+          </div>
+
+          <div class="sys-bar-row">
+            <div class="sys-bar-head">
+              <span class="telem-key">NET_UPLINK</span>
+              <span class="telem-val" id="sys-net-val">ONLINE</span>
+            </div>
+            <div class="sys-meter-track"><div class="sys-meter-fill net" id="sys-bar-net"></div></div>
+          </div>
+
+          <div class="telem-row">
+            <span class="telem-key">RENDER_PERF</span>
+            <span class="telem-val" id="sys-perf-val">60 FPS • 16.6ms</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Layer 4B (z: 14): Floating 3D-Projected Graph Node Inspector Card -->
+  <div id="graph-inspector" aria-hidden="true">
+    <div class="gi-header">
+      <span class="gi-id" id="gi-node-id">HOME_CORE</span>
+      <span class="gi-role" id="gi-node-role">HUB // Z+0.14</span>
+    </div>
+    <div class="gi-grid">
+      <span class="gi-k">DEGREE</span>
+      <span class="gi-v" id="gi-degree">5 LINKS</span>
+      <span class="gi-k">LATENCY</span>
+      <span class="gi-v" id="gi-latency">0.4 ms</span>
+      <span class="gi-k">STATUS</span>
+      <span class="gi-v" id="gi-throughput">100% SYNC</span>
+      <span class="gi-k">PANEL</span>
+      <span class="gi-v" id="gi-window">WIN_01 [CALENDAR]</span>
+    </div>
+  </div>
+
+  <!-- Layer 5 (z: 15): Perimeter HUD Chrome, Clock, Search Bar & Bottom Docks -->
+  <div class="hud-layer">
+    <div class="hud-top">
+      <div class="hud-card">
+        <div class="hud-kicker">
+          <span class="status-dot"></span>
+          <span id="state-label">MODE // HOME_COMMAND</span>
+        </div>
+        <div class="hud-clock" id="hud-clock">00:00:00</div>
+        <div class="hud-date" id="hud-date">LOADING DATE...</div>
+        <div class="audio-status-row">
+          <span class="telemetry-label" id="audio-status-text">SYNTH // STANDBY (CLICK TO ARM)</span>
+          <div class="audio-bars" id="audio-bars">
+            <span class="audio-bar"></span>
+            <span class="audio-bar"></span>
+            <span class="audio-bar"></span>
+            <span class="audio-bar"></span>
+            <span class="audio-bar"></span>
+            <span class="audio-bar"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Spatial Home Topology Search & 3D Route Tracer Bar -->
+      <div class="hud-card" id="topology-bar" role="region" aria-label="Home Topology Search and Filter">
+        <div class="topo-top-row">
+          <div class="hud-kicker" style="margin-bottom: 0;">HOME TOPOLOGY // QUICK JUMP &amp; 3D ROUTE</div>
+          <div class="topo-counter" id="topo-match-counter">
+            <strong>14/14</strong> NODES • <strong>22/22</strong> LINKS
+          </div>
+        </div>
+
+        <div class="search-box-wrap">
+          <span class="search-prefix">FIND://</span>
+          <input
+            type="text"
+            id="node-search-input"
+            placeholder="SEARCH CALENDAR, TODOS, CPU, MEM, HUB..."
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Search home dashboard nodes"
+          />
+          <button type="button" class="search-clear-btn" id="search-clear-btn" aria-label="Clear search">×</button>
+          <span class="search-kbd-hint">/</span>
+          <div id="search-results-dropdown" role="listbox" aria-label="Matching home nodes"></div>
+        </div>
+
+        <div class="filter-pills" id="topology-filters" role="group" aria-label="Home Topology Filters">
+          <button type="button" class="filter-pill active" data-filter="ALL">All (14)</button>
+          <button type="button" class="filter-pill" data-filter="HUB">Hubs (3)</button>
+          <button type="button" class="filter-pill" data-filter="CALENDAR">Calendar (4)</button>
+          <button type="button" class="filter-pill" data-filter="TASKS">Tasks (4)</button>
+          <button type="button" class="filter-pill" data-filter="SYSTEM">System (3)</button>
+        </div>
+
+        <div class="route-tracer-strip" id="route-tracer-bar">
+          <div class="route-top-line">
+            <span class="route-label" id="route-summary-text">ROUTE // SELECT 2 NODES</span>
+            <span class="route-metrics" id="route-metrics-text">DIJKSTRA_3D_READY</span>
+            <button type="button" class="route-clear-btn" id="clear-route-btn" title="Clear Traced Route [C]">CLEAR [C]</button>
+          </div>
+          <div class="route-hops-trail" id="route-hops-trail">Click any 3D node to focus its panel or 2 nodes to trace path</div>
+        </div>
+      </div>
+
+      <div class="hud-card">
+        <div class="hud-kicker">HOME OVERVIEW</div>
+        <div class="telemetry-grid">
+          <span class="telemetry-label">FRAME_RATE</span>
+          <span class="telemetry-val" id="hud-val-fps">60 FPS</span>
+          <span class="telemetry-label">CPU_LOAD</span>
+          <span class="telemetry-val" id="hud-val-cpu">--%</span>
+          <span class="telemetry-label">MEM_USAGE</span>
+          <span class="telemetry-val" id="hud-val-mem">--%</span>
+          <span class="telemetry-label">TO-DO_QUEUE</span>
+          <span class="telemetry-val" id="hud-val-tasks">0/0 DONE</span>
+          <span class="telemetry-label">CALENDAR</span>
+          <span class="telemetry-val" id="hud-val-events">0 TODAY</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="dock-group" role="group" aria-label="Dashboard Modes">
+        <button type="button" class="fui-btn" data-target="ambient"><span class="key-cap">1</span>Ambient</button>
+        <button type="button" class="fui-btn" data-target="calendar"><span class="key-cap">2</span>Calendar</button>
+        <button type="button" class="fui-btn" data-target="focus"><span class="key-cap">3</span>Focus</button>
+        <button type="button" class="fui-btn" data-target="alert"><span class="key-cap">4</span>Alert</button>
+        <button type="button" class="fui-btn active" data-target="command"><span class="key-cap">5</span>Command</button>
+      </div>
+
+      <div class="dock-group" role="group" aria-label="Panel Controls">
+        <button type="button" class="fui-btn active" data-win-toggle="win1"><span class="key-cap">W1</span>Calendar</button>
+        <button type="button" class="fui-btn active" data-win-toggle="win2"><span class="key-cap">W2</span>To-Do's</button>
+        <button type="button" class="fui-btn active" data-win-toggle="win3"><span class="key-cap">W3</span>Metrics</button>
+        <button type="button" class="fui-btn active" id="toggle-all-win-btn"><span class="key-cap">W</span>All</button>
+        <button type="button" class="fui-btn active" id="toggle-graph-btn"><span class="key-cap">G</span>Graph</button>
+      </div>
+
+      <div class="dock-group">
+        <button type="button" class="fui-btn" id="mute-btn"><span class="key-cap">M</span>Mute</button>
+        <button type="button" class="fui-btn" id="reset-cam-btn"><span class="key-cap">R</span>Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

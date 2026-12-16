@@ -1,0 +1,4 @@
+bin.name = "brain"
+args = ["--root", "rust/fixtures/ws-foreign-index", "check"]
+status.code = 1
+fs.sandbox = true

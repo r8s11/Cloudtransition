@@ -41,7 +41,7 @@
 ### Story 1 — "Tell me about a project you led."
 **Jira Service Management Build (Ventus Therapeutics)**
 - **Situation:** No formal IT ticketing system existed; requests came via email, Slack, hallway.
-- **Task:** Build IT support infrastructure from the ground up for 100+ users.
+- **Task:** Build service-management infrastructure from the ground up for 100+ users.
 - **Action:** Designed request types, workflows, SLAs, and approval chains in Jira Service Management. Migrated existing ad-hoc tickets, trained the team, documented runbooks.
 - **Result:** Became the system of record for IT. Tied directly to *"projects to optimize the way we work"* and *"elegant, scalable solutions during quieter periods."*
 

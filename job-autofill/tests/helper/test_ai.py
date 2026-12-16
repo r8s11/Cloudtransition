@@ -57,6 +57,8 @@ class AiCase(unittest.TestCase):
             'JOB_AUTOFILL_KEYCHAIN': 'fake:' + os.path.join(self.tmp, 'keychain.json'),
             'JOB_AUTOFILL_ANTHROPIC_URL': url,
             'JOB_AUTOFILL_OPENAI_URL': url,
+            'JOB_AUTOFILL_OPENROUTER_URL': url,
+            'JOB_AUTOFILL_DASHBOARD_ENV': os.path.join(self.tmp, 'dashboard.env'),
         }
         root = os.path.join(self.tmp, 'workspace')
         os.makedirs(os.path.join(root, 'resume'))
@@ -135,6 +137,46 @@ class U13ModelsTest(AiCase):
         os.unlink(self.env['JOB_AUTOFILL_KEYCHAIN'][len('fake:'):])
         status, payload = server.json('GET', '/models?provider=openai')
         self.assertEqual(payload, {'error': MISSING_KEY % ('OpenAI', 'openai')})
+
+
+class OpenRouterTest(AiCase):
+    """OpenRouter shares the dashboard's key and its free-models-only rule."""
+
+    def write_dashboard_env(self, text):
+        with open(self.env['JOB_AUTOFILL_DASHBOARD_ENV'], 'w', encoding='utf-8') as f:
+            f.write(text)
+
+    def test_key_is_read_from_the_dashboard_env_file_and_the_environment_wins(self):
+        self.write_dashboard_env('# keys\nTYPESAFE_API_KEY=other\nexport OPENROUTER_API_KEY="%s"\n'
+                                 'OPENROUTER_API_KEY=second-assignment\n' % SECRET)
+        ai.list_models('openrouter', env=self.env)
+        self.env['OPENROUTER_API_KEY'] = 'from-environment'
+        ai.list_models('openrouter', env=self.env)
+        first, second = self.provider.state.requests
+        self.assertEqual(first['headers']['authorization'], 'Bearer ' + SECRET)
+        self.assertEqual(first['headers']['x-title'], 'Job autofill')
+        self.assertEqual(second['headers']['authorization'], 'Bearer from-environment')
+
+    def test_lists_only_free_text_models(self):
+        self.write_dashboard_env('OPENROUTER_API_KEY=%s\n' % SECRET)
+        self.assertEqual(ai.list_models('openrouter', env=self.env), ['fake/free-a:free', 'fake/zero-b'])
+
+    def test_no_key_names_the_dashboard_file_and_makes_no_call(self):
+        with self.assertRaises(ai.AiError) as cm:
+            ai.list_models('openrouter', env=self.env)
+        self.assertEqual(str(cm.exception), ai.NO_OPENROUTER_KEY)
+        self.set_config(provider='openrouter', models={'openrouter': 'fake/free-a:free'})
+        self.assertEqual(self.draft(), {'error': ai.NO_OPENROUTER_KEY})
+        self.assertEqual(self.provider.state.requests, [])
+
+    def test_draft_turns_reasoning_off_so_the_budget_goes_to_the_answer(self):
+        self.write_dashboard_env('OPENROUTER_API_KEY=%s\n' % SECRET)
+        self.set_config(provider='openrouter', models={'openrouter': 'fake/free-a:free'})
+        self.assertEqual(self.draft()['status'], 'review')
+        body = self.calls('/v1/chat/completions')[0]['body']
+        self.assertEqual((body['model'], body['max_tokens'], body['reasoning']),
+                         ('fake/free-a:free', 256, {'enabled': False}))
+        self.assertEqual(body['messages'][0], {'role': 'system', 'content': ai.SYSTEM_RULES})
 
 
 class ServerOver(object):

@@ -78,7 +78,7 @@ async function main(argv: string[]): Promise<void> {
   }
   const app = createApp(db, { service, runtime, hub });
 
-  const port = Number(process.env.PORT ?? 8787);
+  const port = Number(process.env.PORT ?? 8790);
   const server = serve(
     { fetch: app.fetch, port, hostname: "127.0.0.1" },
     (info) => {

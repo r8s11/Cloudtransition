@@ -25,6 +25,13 @@
 
 ## Assumptions
 
-- A1: one aggregating endpoint (`GET /api/assistant/state`) rather than scraping HTML or many calls; `include=` selects sections, calendar opt-in because it may touch Google.
+- A1: one aggregating endpoint (`GET /api/assistant/state`) rather than scraping HTML or many calls. `include=` selects sections. The opt-in calendar section reads the cached agenda only; it does not contact Google.
 - A2: the tool is read-only by construction (GET only); no remember/write path is exposed to agents.
 - A3: missions come from the loopback Mission Control API (`127.0.0.1:8787`); if it is down the section reports `unavailable`, not an error for the whole call.
+
+## Addendum 2026-11-27: hardening
+
+9. `GET /api/assistant/state` answers direct loopback callers only: loopback socket peer, exact loopback `Host`, no forwarding/tailnet headers (`X-Forwarded-*`, `Forwarded`, `X-Real-Ip`, `Tailscale-*`), no browser `Origin`, no cross-site `Sec-Fetch-Site`. Anything else (including `tailscale serve` traffic) gets 403; every response sends `Cache-Control: no-store`.
+10. Projections stay bounded and allowlisted (100 rows per list). Interview next-step text keeps its existing `{task, date}` shape but is scrubbed of links/addresses and capped at 160 characters; notes, contacts and URLs are never returned. The opt-in cached agenda omits account, configuration, calendar IDs and links. On failure the calendar section reports only `unavailable` plus the exception type.
+11. The CLI accepts plain `http://` loopback URLs only (also for `DASHBOARD_URL`), ignores env proxies, never follows redirects, and accepts only an `application/json` object of at most 1 MiB.
+12. The dashboard runs on the Mac. Where it is not colocated (Parrot) the tool reports `dashboard offline on this host` and stops; there is no tailnet or remote fallback, and no new shell permission rule.

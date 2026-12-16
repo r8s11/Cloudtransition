@@ -23,3 +23,20 @@ Python/gsheets/*.pickle
 # Local Skill Gaps output and process lock
 /skills/job-skill-demand.generated.md
 /skills/.job-skill-demand.lock
+
+# personal KB privacy (restored 2026-11-16: sync overwrote the local block)
+/kb.sqlite
+/kb.sqlite-wal
+/kb.sqlite-shm
+/kb.sqlite-journal
+/kb-ingest.log
+/kb-approval.json
+.env
+.env.*
+!.env.example
+/.kb-private/
+/personal-kb/
+/workspace/agents/gmail-reader/outputs/
+/workspace/agents/gmail-reader/staging/*
+!/workspace/agents/gmail-reader/staging/.gitkeep
+/workspace/agents/.cv-exports/

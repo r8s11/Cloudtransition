@@ -117,6 +117,10 @@ async function startHelper(home, provider) {
       JOB_AUTOFILL_RESUME_MD: FIXTURE_MD,
       JOB_AUTOFILL_ANTHROPIC_URL: providerUrl,
       JOB_AUTOFILL_OPENAI_URL: providerUrl,
+      JOB_AUTOFILL_OPENROUTER_URL: providerUrl,
+      // Never the real dashboard key: no OpenRouter key unless a test writes this file.
+      OPENROUTER_API_KEY: '',
+      JOB_AUTOFILL_DASHBOARD_ENV: path.join(home, 'dashboard.env'),
     },
   });
   let output = '';

@@ -1,5 +1,7 @@
 """Explicit completed work-search activities in the existing application tracker."""
+import csv
 from datetime import date, timedelta
+import io
 import re
 from uuid import UUID
 
@@ -25,13 +27,23 @@ def records(data: dict) -> list[dict]:
 
 
 def report(data: dict, start: date) -> dict:
+    """One week's activities. A row with a bad date or shape is skipped and named in
+    `warnings`, so one hand-edited mistake cannot hide every week."""
     end = start + timedelta(days=6)
-    activities = []
-    for row in records(data):
+    activities, warnings = [], []
+    rows = data.get(SECTION, [])
+    if not isinstance(rows, list):
+        raise ValueError("Work-search records are malformed; repair the tracker before saving.")
+    for n, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            warnings.append(f"Work-search entry {n} is not a record; it was skipped. Repair it in the tracker.")
+            continue
         try:
             day = date.fromisoformat(str(row.get("date", "")))
         except ValueError:
-            raise ValueError("A work-search activity has an invalid date; repair the tracker.") from None
+            name = row.get("employer") or row.get("id") or f"entry {n}"
+            warnings.append(f"Work-search activity {name!s} has date {row.get('date')!r}; it was skipped. Repair it in the tracker.")
+            continue
         if not start <= day <= end:
             continue
         activity = {key: str(row.get(key) or "") for key, _, _ in FIELDS}
@@ -57,10 +69,48 @@ def report(data: dict, start: date) -> dict:
         activities.append(activity)
     activities.sort(key=lambda row: (row["date"], row["employer"].casefold(), row["id"]))
     heading = f"Work Search Activity Report\n{start.strftime('%m/%d/%Y')} – {end.strftime('%m/%d/%Y')}"
+    applied = _applications(data, start, end)
+    logged_employers = {row["employer"].strip().casefold() for row in activities}
+    offers = [a for a in applied if a["employer"].strip().casefold() not in logged_employers]
     return {
-        "start": start.isoformat(), "end": end.isoformat(), "activities": activities,
+        "start": start.isoformat(), "end": end.isoformat(), "activities": activities, "warnings": warnings,
+        # Applications are a separate record; these only *offer* a prefilled activity, never write one.
+        "applied_count": len(applied), "logged_count": len(applied) - len(offers), "offers": offers,
         "text": heading + ("\n\n" + "\n\n".join(row["text"] for row in activities) if activities else "\n\nNo completed activities recorded for this period."),
     }
+
+
+def _applications(data: dict, start: date, end: date) -> list[dict]:
+    """Applications with an `applied` timeline date in [start, end], one per company/role/day."""
+    from core import now
+
+    found = []
+    for key, days in now.application_log(data).items():
+        employer, _, position = key.partition("|")
+        for day in sorted(set(days)):
+            if start <= day <= end and employer:
+                found.append({"date": day.isoformat(), "employer": employer, "position": position})
+    return sorted(found, key=lambda a: (a["date"], a["employer"].casefold(), a["position"]))
+
+
+CSV_HEADER = ("Date of Activity", "Type of Activity", "Activity Description", "Position applied for",
+              "Business / Employer name and address", "Result of contact")
+
+
+def csv_text(week: dict) -> str:
+    """One row per activity in a report(); missing fields keep the report's wording."""
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(CSV_HEADER)
+    for row in week["activities"]:
+        missing = lambda value: value or "Not recorded"
+        writer.writerow([
+            date.fromisoformat(row["date"]).strftime("%m/%d/%Y"),
+            missing(row["activity_type"]), missing(row["description"]), missing(row["position"]),
+            f"{missing(row['employer'])}\n{row['address'] or 'Employer address: Not recorded'}",
+            missing(row["result"]),
+        ])
+    return out.getvalue()
 
 
 def save(text: str, values: dict, today: date | None = None) -> str:

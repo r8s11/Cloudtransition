@@ -1,10 +1,10 @@
-# AZ-104 Study Plan — Direction Track (Linux + Python + Bicep)
+# AZ-104 Study Plan — Cloud Track (Linux + Python + Bicep)
 
-_Created 2026-05-24. Companion to `plans/job-search-plan-2026-05.md` (income track). This is the cloud-infra/automation lane you said you actually want — done as cert prep so it counts twice._
+_Created 2026-05-24; shelved 2026-07-15; **reactivated 2026-11-27** as the first step of the DevOps cert path (goal ST-03 in `../goals/career-goals.yml`). Runs Feb 1 – Jul 31, 2027 alongside `skill-gaps-learning-plan.md`. Still the cloud-infra/automation lane you said you want — done as cert prep so it counts twice._
 
 ## Why this cert, this way
 
-AZ-104 is the **hinge**: it overlaps the endpoint/identity world you know (Entra) and the cloud-native/DevOps world you want (compute, containers, IaC, Linux VMs), and it's the prerequisite into AZ-400 (DevOps Expert). See `project_cert_direction_2026` memory for the full reasoning.
+AZ-104 is the **hinge**: it overlaps the endpoint/identity world you know (Entra) and the cloud-native/DevOps world you want (compute, containers, IaC, Linux VMs), and it's the prerequisite into AZ-401 (Agentic DevOps Engineer Expert; AZ-400 retires 2027-02-01). See `project_cert_direction_2026` memory for the full reasoning.
 
 **The rule that makes this dual-purpose:** every lab is done on a **Linux VM**, driven by **Azure CLI + Python**, and deployed with **Bicep** — never click-ops in the portal except to *verify*. That way:
 - You scratch the Linux + Python itch you came in with.
@@ -13,8 +13,9 @@ AZ-104 is the **hinge**: it overlaps the endpoint/identity world you know (Entra
 
 ## Pace & target
 
-- **~6–8 hrs/week**, on the protected study mornings (Tue/Wed/Thu) from the job-search calendar. Job search owns the afternoons.
-- **~10 weeks → target exam ≈ first week of August 2026.** You already hold AZ-900 (concepts) + AWS CCP, so the bottleneck is hands-on, not theory. Adjust if a job lands and eats time — the cert waits, the paycheck doesn't.
+- **~2.5 hrs/week**: the **Fri 1:00–2:30 pm** learning slot plus the **Saturday DevOps block (12:00–1:00 pm)**. Mon/Wed stay on the skill-gaps plan; job search owns the mornings.
+- **Feb 1 – Jul 31, 2027 (~26 weeks, ~65 hrs) → exam by Jul 31, 2027.** Each "week" below is a content unit of ~6–7 hrs, so one unit takes about 2.5 calendar weeks. You already hold AZ-900 (concepts) + AWS CCP, so the bottleneck is hands-on, not theory. If a job lands and eats time, the cert waits.
+- Calendar: compute + containers Feb–Mar (dashboard-app to Container Apps), identity/governance + storage + networking Apr–Jun, monitoring + capstone + practice assessment July.
 - Official skills outline (skills measured as of Apr 17, 2026): [AZ-104 study guide](https://learn.microsoft.com/credentials/certifications/resources/study-guides/az-104). Five domains, weighted below.
 
 ## Week 0 — Setup (do once, ~2 hrs)
@@ -26,11 +27,11 @@ AZ-104 is the **hinge**: it overlaps the endpoint/identity world you know (Entra
 
 ## Where to start (given your Docker + Linux home lab)
 
-You don't have to go in order. Since you're **already standing up Docker + Linux locally**, ride that momentum — start at **Weeks 5–6 (Compute)**, because that's exactly where your home lab plugs into Azure:
+You don't have to go in order. Since you're **already standing up Docker + Linux locally**, ride that momentum — start at **Weeks 5–6 (Compute)** in February, because that's exactly where your home lab plugs into Azure:
 
 - **Your local Docker skills transfer directly** → containerize an app locally, push the image to **Azure Container Registry (ACR)**, run it on **Azure Container Apps / ACI**. Same Docker workflow, just a cloud registry + runtime on the end.
 - **Your local Linux box → Azure Linux VMs** are the same OS skills (SSH, systemd, nginx, bash, `cloud-init`). What you practice at home *is* the lab.
-- **Concrete first lab this week:** containerize your **FastAPI dashboard** locally with Docker (home lab) → `az acr build` to push it → deploy to Container Apps. That single exercise is the seed of the Week-10 capstone *and* covers a chunk of the highest-weighted exam domain.
+- **Concrete first lab:** containerize **dashboard-app** (FastAPI) locally with Docker → `az acr build` to push it → deploy to Container Apps with Bicep. That single exercise is goal ST-02's first milestones, the seed of the Week-10 capstone, *and* a chunk of the highest-weighted exam domain.
 
 Just do a **30-min pre-step first**: learn `az login`, resource groups, and a minimal Bicep deploy (from Week 0/Week 1) so you have somewhere to put things. Then jump to Compute. Circle back to identity/governance, storage, and networking after — you already have the AZ-900 conceptual base, so leading with hands-on Compute won't leave gaps.
 
@@ -73,7 +74,7 @@ MS Learn path: *Configure and manage virtual networking.*
 MS Learn path: *Monitor and maintain Azure resources.*
 - **Topics:** Azure Monitor, **Log Analytics + KQL**, Network Watcher, Backup, Site Recovery.
 - **Linux/Python/Bicep lab:**
-  - Point your Week 5–8 VMs at a **Log Analytics workspace**; write **KQL** queries for CPU, failed SSH logins, and HTTP errors. _(KQL is cross-cutting — it also shows up in SC-200, AZ-400, and even MD-102.)_
+  - Point your Week 5–8 VMs at a **Log Analytics workspace**; write **KQL** queries for CPU, failed SSH logins, and HTTP errors. _(KQL is cross-cutting — it also shows up in SC-200, AZ-401, and even MD-102.)_
   - Configure **Azure Backup** on a VM via Bicep.
 
 ### Week 10 — Capstone + exam prep
@@ -85,7 +86,7 @@ MS Learn path: *Monitor and maintain Azure resources.*
 
 - **Tier 2 interviews:** when the Azure/M365 SysAdmin JD asks about VMs, networking, identity, and IaC — you answer from labs you built this week, not theory.
 - **Portfolio:** the `az104-labs` repo + capstone is concrete proof for `devops-cloud` / `systems-infra` résumés and the GitHub profile README.
-- **Next rung:** AZ-104 → AZ-400 (DevOps Expert), or AZ-204 if you lean developer. Either way, the Linux + Python + Bicep base carries straight over.
+- **Next rung:** AZ-104 → AZ-401 (Agentic DevOps Engineer Expert). AZ-204 retired 2026-07-31; its replacement AI-200 is the developer lane, not an AZ-401 prerequisite. Either way, the Linux + Python + Bicep base carries straight over.
 
 ## Resources
 

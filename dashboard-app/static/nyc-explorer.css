@@ -1,0 +1,92 @@
+#page-nyc-explorer .nyc-bullet { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; background: var(--line-color, #b82222); color: white; }
+#page-nyc-explorer .nyc-layout { display: grid; gap: 16px; grid-template-columns: minmax(250px, 1fr) minmax(0, 1.65fr); align-items: start; }
+#page-nyc-explorer .card { min-width: 0; margin: 0; }
+#page-nyc-explorer fieldset { border: 0; padding: 0; min-width: 0; }
+#page-nyc-explorer label { display: grid; gap: 4px; margin-block: 12px; color: var(--ink-mid); font-weight: 600; }
+#page-nyc-explorer :is(input, select, textarea) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel-deep); color: var(--ink); color-scheme: dark; font: inherit; font-size: max(1rem, 1em); }
+#page-nyc-explorer textarea { resize: vertical; }
+#page-nyc-explorer details { border-top: 1px solid var(--border); }
+#page-nyc-explorer summary { padding-block: 12px; cursor: pointer; font-weight: 600; }
+#page-nyc-explorer h4 { margin: 24px 0 8px; color: var(--ink-strong); }
+#page-nyc-explorer p { margin-block: 6px; }
+#page-nyc-explorer a { color: var(--ember-text); text-decoration: underline; text-underline-offset: .15em; }
+#page-nyc-explorer .nyc-meta { font-size: 13px; line-height: 1.5; color: var(--ink-muted); }
+#page-nyc-explorer .nyc-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-block: 10px; }
+#page-nyc-explorer .nyc-results { list-style: none; padding: 0; margin: 0; }
+#page-nyc-explorer .nyc-results li { border-bottom: 1px solid var(--border); padding: 10px 0; overflow-wrap: anywhere; }
+#page-nyc-explorer iframe { width: 100%; height: 230px; border: 0; }
+#page-nyc-explorer [hidden] { display: none; }
+@container (max-width: 680px) { #page-nyc-explorer .nyc-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { #page-nyc-explorer .nyc-layout { grid-template-columns: minmax(0, 1fr); } }
+#page-nyc-explorer [aria-pressed="true"].action-btn { background: var(--ember-text); color: var(--on-ember); border-color: var(--ember-text); }
+#page-nyc-explorer .nyc-canvas { position: relative; height: 340px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel-deep); touch-action: none; cursor: grab; }
+#page-nyc-explorer .nyc-canvas:focus-visible { outline: 2px solid var(--ember-text); outline-offset: 2px; }
+#page-nyc-explorer .nyc-layer { position: absolute; inset: 0; }
+#page-nyc-explorer .nyc-tile { position: absolute; width: 256px; height: 256px; user-select: none; pointer-events: none; }
+#page-nyc-explorer .nyc-route { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#page-nyc-explorer .nyc-route polyline { fill: none; stroke: var(--line-color, #b82222); stroke-width: 4; stroke-linejoin: round; opacity: .8; }
+#page-nyc-explorer :is(.nyc-station-marker, .nyc-pin) { position: absolute; transform: translate(-50%, -50%); padding: 0; min-height: 0; border: 2px solid white; color: white; font: 700 12px/1 inherit; cursor: pointer; }
+/* Stations are squares, places are numbered circles: shape and label, not color alone. */
+#page-nyc-explorer .nyc-station-marker { width: 14px; height: 14px; border-radius: 2px; background: var(--line-color, #b82222); }
+#page-nyc-explorer .nyc-station-marker.is-other { width: 10px; height: 10px; background: #5c6b80; }
+#page-nyc-explorer .nyc-station-marker::after, #page-nyc-explorer .nyc-pin::after { content: ""; position: absolute; inset: -14px; }
+#page-nyc-explorer .nyc-station-marker.is-here { width: 20px; height: 20px; z-index: 2; }
+/* Touch: the global 44px control floor stretched these into bars. Markers keep their drawn size;
+   the ::after area above gives each one a 44px hit target instead. */
+@media (pointer: coarse) {
+  #page-nyc-explorer :is(.nyc-station-marker, .nyc-pin) { min-height: 0 !important; }
+  #page-nyc-explorer .nyc-station-marker::after { inset: -15px; }
+  /* The gray 10px through-station squares need a wider ring to reach 44px. */
+  #page-nyc-explorer .nyc-station-marker.is-other::after { inset: -17px; }
+}
+#page-nyc-explorer .nyc-station-marker span { position: absolute; left: 24px; top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 2px 6px; border-radius: 4px; background: #111; color: white; }
+#page-nyc-explorer .nyc-pin { width: 26px; height: 26px; border-radius: 50%; background: #1d3f8f; z-index: 3; }
+#page-nyc-explorer .nyc-pin[aria-pressed="true"] { width: 34px; height: 34px; background: #111; outline: 3px solid var(--ember-text); }
+#page-nyc-explorer .nyc-attrib { position: absolute; right: 0; bottom: 0; margin: 0; padding: 2px 6px; background: rgba(255,255,255,.85); font-size: 12px; z-index: 4; }
+#page-nyc-explorer .nyc-attrib a { color: #1a1a1a; }
+#page-nyc-explorer .nyc-pin-detail { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; margin-block: 10px; overflow-wrap: anywhere; }
+#page-nyc-explorer .nyc-place-name { all: unset; cursor: pointer; font-weight: 700; color: var(--ink-strong); text-decoration: underline; text-underline-offset: .15em; min-height: 44px; display: inline-flex; align-items: center; }
+#page-nyc-explorer .nyc-place-name:focus-visible { outline: 2px solid var(--ember-text); }
+#page-nyc-explorer .nyc-results li.is-selected { box-shadow: inset 3px 0 0 var(--ember-text); padding-left: 10px; }
+#page-nyc-explorer .nyc-when { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
+#page-nyc-explorer .nyc-when label { flex: 1 1 220px; margin-block: 0; }
+#page-nyc-explorer .nyc-hours { font-weight: 600; color: var(--ink-strong); }
+#page-nyc-explorer .nyc-hours[data-state="unknown"] { font-weight: 400; color: var(--ink-mid); }
+#page-nyc-explorer .nyc-day { grid-column: 1 / -1; }
+#page-nyc-explorer .nyc-day-fields { display: flex; flex-wrap: wrap; gap: 0 12px; }
+#page-nyc-explorer .nyc-day-fields label { flex: 1 1 140px; margin-block: 8px; }
+#page-nyc-explorer .nyc-hours[data-state="warn"] { color: var(--ember-text); }
+#page-nyc-explorer .nyc-add-day { margin-top: 8px; display: block; }
+#page-nyc-explorer .nyc-when[hidden] { display: none; }
+#page-nyc-explorer .nyc-work { margin-block: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+#page-nyc-explorer .nyc-work-facts { margin: 0; padding-left: 18px; font-size: 14px; }
+#page-nyc-explorer .nyc-work details { border-top: 0; }
+#page-nyc-explorer .nyc-service { border-top: 1px solid var(--border); margin-top: 8px; }
+#page-nyc-explorer .nyc-alert-text { white-space: pre-line; }
+#page-nyc-explorer label.nyc-check { display: flex; align-items: center; gap: 8px; margin-block: 0; min-height: 44px; }
+#page-nyc-explorer label.nyc-check input { width: 20px; min-height: 20px; }
+#page-nyc-explorer .nyc-cost { margin-block: 4px; }
+#page-nyc-explorer .nyc-cost[data-state="unknown"] { color: var(--ink-mid); }
+/* Phone on the 2: the map never fills a short screen (portrait or landscape), so the page
+   can always be scrolled past it; svh tracks the visible viewport behind Safari's toolbars. */
+#page-nyc-explorer .nyc-canvas { height: clamp(200px, 50svh, 340px); }
+/* Touch: the links that do the work (directions, Maps, entrances, alerts) reach 44px like the
+   controls do; links inside a sentence (sources) stay inline. */
+@media (pointer: coarse) {
+  #page-nyc-explorer :is(.nyc-results li > a, .nyc-day-list li > p > a, #nyc-pin-detail > a, #nyc-station-gmaps, .nyc-service .nyc-actions a, #nyc-fallback) {
+    display: inline-flex; align-items: center; min-height: 44px;
+  }
+}
+#page-nyc-explorer .nyc-backup { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 4px; }
+/* Next stop: one-handed, at the top of the page whenever a day has stops. */
+#page-nyc-explorer .nyc-next { grid-column: 1 / -1; }
+#page-nyc-explorer .nyc-next-name { font-size: 20px; font-weight: 700; color: var(--ink-strong); margin-block: 4px; }
+#page-nyc-explorer .nyc-next-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-block: 8px; text-decoration: none; color: var(--on-ember); }
+#page-nyc-explorer .nyc-next-actions { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); gap: 8px; margin-block: 12px 4px; }
+#page-nyc-explorer .nyc-next-actions .action-btn { min-height: 44px; min-width: 44px; }
+#page-nyc-explorer :is(input, select, textarea, summary, button, a):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+#page-nyc-explorer .nyc-results li:last-child { border-bottom: 0; }
+#page-nyc-explorer .nyc-view-controls { gap: 4px; }
+#page-nyc-explorer .nyc-view-controls .action-btn { min-width: 72px; }
+/* The + / − zoom buttons are 38px wide at their glyph; hold 44px like the rest. */
+#page-nyc-explorer #nyc-zoom-in, #page-nyc-explorer #nyc-zoom-out { min-width: 44px; }

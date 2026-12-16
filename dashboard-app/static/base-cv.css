@@ -9,11 +9,35 @@
 	white-space: nowrap;
 }
 
+/* One column in résumé order. Wide enough, Work history (the longest section and the
+   one edited most) takes the wide column across every row, and the shorter sections
+   stack beside it, so no section waits for another to end. */
 .bcv-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+	grid-template-columns: minmax(0, 1fr);
 	align-items: start;
 	gap: 16px;
+}
+
+.bcv-grid > .card {
+	margin: 0;
+}
+
+@container (min-width: 960px) {
+	.bcv-grid {
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		/* The last, flexible row absorbs Work history's extra height. */
+		grid-template-rows: repeat(4, auto) 1fr;
+	}
+
+	.bcv-grid > [data-bcv-section="experience"] {
+		grid-column: 2;
+		grid-row: 1 / -1;
+	}
+
+	.bcv-grid > :not([data-bcv-section="experience"]) {
+		grid-column: 1;
+	}
 }
 
 .bcv-banner {
@@ -35,11 +59,16 @@
 	border-top: 1px solid var(--border-light);
 }
 
+.bcv-role {
+	padding-block: 16px;
+}
+
 .bcv-row h4,
 .bcv-role h4 {
 	margin: 0 0 6px;
 	color: var(--ink-strong);
 	font-size: 14px;
+	overflow-wrap: anywhere;
 }
 
 .bcv-meta {
@@ -47,6 +76,21 @@
 	color: var(--text-muted);
 	font-size: 13px;
 	overflow-wrap: anywhere;
+}
+
+/* A résumé's apply result in the state hues the Run tab uses; the text says the same thing. */
+.bcv-meta[data-state="running"] { color: var(--yellow); }
+.bcv-meta[data-state="done"] { color: var(--green); }
+.bcv-meta[data-state="warn"] { color: var(--yellow); }
+.bcv-meta[data-state="failed"] { color: var(--red); }
+
+/* Diff labels take their block's hue: removed lines coral, added lines green. */
+.bcv-before .bcv-diff-label { color: var(--red); }
+.bcv-after .bcv-diff-label { color: var(--green); }
+
+/* Ticked = the active choice: the one signal colour, not the OS blue. */
+#page-base-cv input[type="checkbox"] {
+	accent-color: var(--ember);
 }
 
 .bcv-chips {
@@ -62,15 +106,22 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
-	padding: 2px 4px 2px 10px;
+	max-width: 100%;
+	padding-block: 2px;
+	padding-inline: 10px 4px;
 	border: 1px solid var(--border);
 	border-radius: 999px;
 	background: var(--surface-alt);
 	font-size: 13px;
 }
 
+.bcv-chip > span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
 .bcv-chip-note {
-	padding-right: 10px;
+	padding-inline-end: 10px;
 	color: var(--text-muted);
 }
 
@@ -80,9 +131,11 @@
 
 .bcv-chip small {
 	color: var(--ember-text);
+	font-size: 12px;
 }
 
 .bcv-chip-btn {
+	flex: none;
 	min-height: 32px;
 	padding: 0 8px;
 	border: 0;
@@ -92,15 +145,41 @@
 	font: inherit;
 	font-size: 12px;
 	cursor: pointer;
+	transition:
+		transform 140ms var(--ease-out),
+		background 140ms var(--ease),
+		color 140ms var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+	.bcv-chip-btn:hover {
+		background: var(--panel-hi);
+		color: var(--ink-strong);
+	}
+}
+.bcv-chip-btn:active {
+	transform: scale(0.95);
 }
 
-.bcv-chip-btn:hover {
-	background: var(--panel-hi);
-	color: var(--ink-strong);
+/* Remove is an icon (named by aria-label); the visible word repeated on every chip was noise. */
+.bcv-chip-x {
+	display: inline-grid;
+	place-items: center;
+	min-width: 32px;
+	padding: 0;
+}
+
+.bcv-chip-x svg {
+	width: 12px;
+	height: 12px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.75;
+	stroke-linecap: round;
 }
 
 .bcv-chip-btn:focus-visible,
-.bcv-more summary:focus-visible {
+.bcv-more summary:focus-visible,
+.bcv-updates .card-title:focus-visible {
 	outline: 2px solid var(--gold);
 	outline-offset: 2px;
 }
@@ -114,14 +193,31 @@
 
 .bcv-inline input[name="item"] {
 	min-width: 0;
-	min-height: 44px;
+	min-height: 36px;
 }
 
+.bcv-inline > label:first-child {
+	flex: 1 1 12ch;
+	min-width: 0;
+}
+
+/* 4px label-to-field, 12px field-to-field: each label reads as its own field's. */
 .bcv-form,
 .bcv-facts {
 	display: grid;
-	gap: 8px;
+	gap: 12px;
 	margin-top: 8px;
+}
+
+/* Grid would stretch buttons across the form; they keep their own width. */
+.bcv-form > button,
+.bcv-facts > button {
+	justify-self: start;
+}
+
+.bcv-form > *,
+.bcv-facts > * {
+	min-width: 0;
 }
 
 .bcv-form label,
@@ -131,12 +227,30 @@
 	font-size: 13px;
 }
 
+.bcv-form .run-input,
+.bcv-facts .run-input,
+.bcv-form .run-select,
+.bcv-preview .run-select {
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+}
+
+.bcv-form textarea.run-input {
+	resize: vertical;
+}
+
 .bcv-form .bcv-check,
 .bcv-check {
 	display: flex;
 	align-items: center;
 	gap: 6px;
 	font-size: 13px;
+}
+
+.bcv-check input[type="checkbox"] {
+	flex: none;
 }
 
 .bcv-facts {
@@ -155,19 +269,32 @@
 	min-height: 32px;
 	display: inline-flex;
 	align-items: center;
-	color: var(--ember-text);
+	color: var(--ink-mid);
 	font-size: 13px;
 	cursor: pointer;
 }
 
 .bcv-bullets {
 	margin: 6px 0;
-	padding-left: 18px;
+	padding-inline-start: 18px;
+	font-size: 14px;
+	line-height: 1.6;
 }
 
+/* A bullet and its Edit sit together; the next bullet starts after a clear gap. */
 .bcv-bullets li {
-	margin-bottom: 6px;
+	margin-bottom: 10px;
 	overflow-wrap: anywhere;
+}
+
+.bcv-bullets li > .bcv-more summary {
+	min-height: 28px;
+}
+
+/* "Add bullet" and "Edit role" share one line until one opens. */
+.bcv-role > .bcv-more:not([open]) {
+	display: inline-block;
+	margin-inline-end: 20px;
 }
 
 .bcv-bold {
@@ -176,6 +303,12 @@
 
 .bcv-updates {
 	margin-bottom: 16px;
+}
+
+/* A save, preview or apply is in flight: the script ignores input, and the page shows it. */
+[data-bcv-body][aria-busy="true"] {
+	opacity: 0.6;
+	pointer-events: none;
 }
 
 .bcv-preview {
@@ -227,5 +360,84 @@
 
 	.bcv-inline > label:first-child {
 		flex: 1 1 100%;
+	}
+}
+
+/* ── Motion craft: press feedback + smooth disclosures ─────────────── */
+.bcv-more summary {
+	transition: transform 140ms var(--ease-out), color 140ms var(--ease);
+}
+.bcv-more summary:active {
+	transform: scale(0.98);
+}
+#page-base-cv details {
+	interpolate-size: allow-keywords;
+}
+#page-base-cv details::details-content {
+	height: 0;
+	opacity: 0;
+	overflow: clip;
+	transition:
+		height 200ms var(--ease-out),
+		opacity 200ms var(--ease),
+		content-visibility 200ms allow-discrete;
+}
+#page-base-cv details[open]::details-content {
+	height: auto;
+	opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+	#page-base-cv details::details-content {
+		transition: none;
+	}
+	.bcv-more summary:active,
+	.bcv-chip-btn:active {
+		transform: none;
+	}
+}
+
+/* One Signal: disclosures rest in ink; ember returns on hover/open. */
+@media (hover: hover) and (pointer: fine) {
+	.bcv-more summary:hover {
+		color: var(--ember-text);
+	}
+}
+.bcv-more[open] > summary {
+	color: var(--ember-text);
+}
+
+/* Bullet editor: prose type, grows with the text, and says the length limit out loud. */
+.bcv-form textarea.run-input {
+	font-family: var(--sans);
+	font-size: 14px;
+	line-height: 1.5;
+	field-sizing: content;
+	min-height: 72px;
+}
+.bcv-count {
+	font-family: var(--mono);
+	font-variant-numeric: tabular-nums;
+	font-size: 12px;
+	color: var(--text-muted);
+}
+.bcv-count[data-state="warn"] {
+	color: var(--yellow);
+}
+
+/* Touch: every pressable reaches the 44px floor in both axes. */
+@media (pointer: coarse) {
+	.bcv-form textarea.run-input {
+		font-size: 16px;
+	}
+	.bcv-chip-x {
+		min-width: 44px;
+	}
+	.bcv-more summary {
+		min-width: 44px;
+		justify-content: center;
+	}
+	.bcv-inline input[name="item"],
+	.bcv-form .run-input {
+		min-width: 44px;
 	}
 }

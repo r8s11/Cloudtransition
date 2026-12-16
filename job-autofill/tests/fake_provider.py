@@ -4,9 +4,11 @@
     python3 tests/fake_provider.py <port>
 
 Provider endpoints (every request below is recorded):
-    GET  /v1/models              Anthropic shape when the request has `x-api-key`, else OpenAI shape
+    GET  /v1/models              Anthropic shape when the request has `x-api-key`, OpenRouter
+                                 shape when it has `X-Title`, else OpenAI shape
     POST /v1/messages            Anthropic Messages
     POST /v1/chat/completions    OpenAI Chat Completions
+    GET  /api/ai/usage           the dashboard's usage reply (USAGE; any mode)
 Control endpoints (not recorded):
     GET  /__requests             JSON array of {method, path, headers, body}
     POST /__mode                 {"mode": <mode>, "reply": <optional text>}
@@ -24,9 +26,33 @@ MODELS = {
     'anthropic': ['fake-anthropic-a', 'fake-anthropic-b'],
     'openai': ['fake-openai-a', 'fake-openai-b'],
 }
+# One free text model by id suffix, one by zero price, one paid, one free with audio output.
+OPENROUTER_MODELS = [
+    {'id': 'fake/free-a:free', 'pricing': {'prompt': '0.0001', 'completion': '0.0001'},
+     'architecture': {'output_modalities': ['text']}},
+    {'id': 'fake/zero-b', 'pricing': {'prompt': '0', 'completion': '0'},
+     'architecture': {'output_modalities': ['text']}},
+    {'id': 'fake/paid-c', 'pricing': {'prompt': '0.000002', 'completion': '0.00001'},
+     'architecture': {'output_modalities': ['text']}},
+    {'id': 'fake/audio-d', 'pricing': {'prompt': '0', 'completion': '0'},
+     'architecture': {'output_modalities': ['text', 'audio']}},
+]
 OK_REPLY = 'I enjoy building reliable systems and would bring that experience to this team.'
 SLOW_SECONDS = 25
 MODES = ('ok', '401', '429', '500', 'slow', 'malformed', 'echo')
+# The dashboard's GET /api/ai/usage reply (contract shape): Claude has usage left, ChatGPT not.
+USAGE = {
+    'checked_at': '2026-01-05T10:00:00-05:00',
+    'accounts': [
+        {'id': 'claude', 'label': 'Claude', 'plan': 'pro', 'available': True, 'error': None,
+         'reason': None,
+         'windows': [{'label': '5h', 'used_percent': 75.0, 'resets_at': '2026-01-05T20:00:00+00:00'},
+                     {'label': '7d', 'used_percent': 10.0, 'resets_at': '2026-01-09T20:00:00+00:00'}]},
+        {'id': 'chatgpt', 'label': 'ChatGPT', 'plan': 'plus', 'available': False, 'error': None,
+         'reason': 'ChatGPT usage limit reached (7d window 100%, resets Jan 6 00:21)',
+         'windows': [{'label': '7d', 'used_percent': 100.0, 'resets_at': '2026-01-06T05:21:00+00:00'}]},
+    ],
+}
 
 
 class FakeState(object):
@@ -34,6 +60,7 @@ class FakeState(object):
         self.lock = threading.Lock()
         self.mode = 'ok'
         self.reply = None
+        self.usage = USAGE  # a dict is sent as JSON, a str as the raw (malformed) body
         self.requests = []
         self.stopping = threading.Event()
 
@@ -98,6 +125,10 @@ class Handler(BaseHTTPRequestHandler):
             })
             mode, reply = self.state.mode, self.state.reply
         route = (method, self.path.split('?', 1)[0])
+        if route == ('GET', '/api/ai/usage'):
+            usage = self.state.usage
+            return self._send(200, raw=usage.encode('utf-8')) if isinstance(usage, str) \
+                else self._send(200, usage)
         if route not in (('GET', '/v1/models'), ('POST', '/v1/messages'),
                          ('POST', '/v1/chat/completions')):
             return self._send(404, {'error': 'not found'})
@@ -109,7 +140,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, raw=b'{"not json')
         anthropic = 'x-api-key' in self.headers
         if route == ('GET', '/v1/models'):
-            return self._models(anthropic)
+            return self._models(anthropic, openrouter='x-title' in self.headers)
         text = self._text(mode, reply, body, anthropic=route[1] == '/v1/messages')
         if route[1] == '/v1/messages':
             return self._send(200, {
@@ -123,7 +154,9 @@ class Handler(BaseHTTPRequestHandler):
                          'message': {'role': 'assistant', 'content': text}}],
         })
 
-    def _models(self, anthropic):
+    def _models(self, anthropic, openrouter=False):
+        if openrouter:  # OpenRouter shape: pricing and output modalities per model
+            return self._send(200, {'data': OPENROUTER_MODELS})
         ids = MODELS['anthropic' if anthropic else 'openai']
         if anthropic:
             data = [{'type': 'model', 'id': i, 'display_name': i} for i in ids]

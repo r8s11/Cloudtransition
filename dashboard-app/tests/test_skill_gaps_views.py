@@ -22,7 +22,7 @@ def test_role_prep_deep_link_keeps_independent_demand_and_tailor(workspace, monk
   - company: Closed
     role: Admin
     status: rejected
-    interview_questions: 'How would you debug Intune? <script>unsafeMarker()</script>'
+    interview_notes: 'They asked: how would you debug Intune? <script>unsafeMarker()</script>'
   - {company: Unread, role: Admin, status: interviewing}
 """)
     monkeypatch.setattr(runs, "_warm_skill_catalog", lambda: None)
@@ -30,7 +30,7 @@ def test_role_prep_deep_link_keeps_independent_demand_and_tailor(workspace, monk
 
     html = client.get("/?skill_job=closed-admin").text
     assert 'value="closed-admin" selected' in html
-    assert "How would you debug Intune?" in html
+    assert "how would you debug Intune?" in html
     assert "&lt;script&gt;unsafeMarker()&lt;/script&gt;" in html
     assert 'href="javascript:alert(1)"' not in html
     assert 'href="/?skill_job=acme-admin#skills"' in html
@@ -43,7 +43,8 @@ def test_role_prep_deep_link_keeps_independent_demand_and_tailor(workspace, monk
     assert "2 distinct saved postings" in fragment.text and "Demand across postings" in fragment.text
     assert "PowerShell" in fragment.text
     assert "unsafeMarker" not in fragment.text
-    assert "https://example.com/closed" in fragment.text
+    # Session 38: a rejected application's posting is no longer a demand source.
+    assert "https://example.com/closed" not in fragment.text
     assert "Requested role not found" in client.get("/skills/gaps?skill_job=../../unsafe").text
 
 

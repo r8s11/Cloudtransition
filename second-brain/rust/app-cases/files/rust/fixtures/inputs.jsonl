@@ -1,0 +1,36 @@
+{"name": "index", "args": ["--root", "rust/fixtures/ws", "index"]}
+{"name": "index-empty-workspace", "args": ["--root", "rust/fixtures/ws-empty", "index"]}
+{"name": "index-refuses-foreign-memory-index", "args": ["--root", "rust/fixtures/ws-foreign-index", "index"]}
+{"name": "index-recovers-tmp", "args": ["--root", "rust/fixtures/ws-tmp", "index"]}
+{"name": "index-root-after-subcommand", "args": ["index", "--root", "rust/fixtures/ws"]}
+{"name": "index-unicode-root", "args": ["--root", "rust/fixtures/ws-üni👍 space", "index"]}
+{"name": "query-memory", "args": ["--root", "rust/fixtures/ws", "query", "what pressure does the nebulizer run at"]}
+{"name": "query-source", "args": ["--root", "rust/fixtures/ws", "query", "how long do salsa peppers ferment"]}
+{"name": "query-duration", "args": ["--root", "rust/fixtures/ws", "query", "how long does the debt avalanche take"]}
+{"name": "query-no-match", "args": ["--root", "rust/fixtures/ws", "query", "zebra quantum banana"]}
+{"name": "query-empty-question", "args": ["--root", "rust/fixtures/ws", "query", ""]}
+{"name": "query-non-ascii", "args": ["--root", "rust/fixtures/ws", "query", "İstanbul café 👍🏽 é"]}
+{"name": "query-dash-question", "args": ["--root", "rust/fixtures/ws", "query", "--", "-x"]}
+{"name": "query-no-reindex-stale", "args": ["--root", "rust/fixtures/ws-stale", "query", "--no-reindex", "nebulizer"]}
+{"name": "query-heals-stale", "args": ["--root", "rust/fixtures/ws-stale", "query", "nebulizer"]}
+{"name": "query-no-postings", "args": ["--root", "rust/fixtures/ws-no-postings", "query", "--no-reindex", "nebulizer"]}
+{"name": "query-not-indexed", "args": ["--root", "rust/fixtures/ws-empty", "query", "--no-reindex", "nebulizer"]}
+{"name": "query-not-indexed-heals", "args": ["--root", "rust/fixtures/ws-empty", "query", "nebulizer"]}
+{"name": "query-real-catalogue", "args": ["--root", "rust/fixtures/ws-real", "query", "--no-reindex", "interview preparation"]}
+{"name": "remember-empty-title", "args": ["--root", "rust/fixtures/ws", "remember", "--title", "", "--summary", "s", "--body", "b"]}
+{"name": "remember-bad-supersedes-id", "args": ["--root", "rust/fixtures/ws", "remember", "--title", "t", "--summary", "s", "--body", "b", "--supersedes", "not-a-valid-id"]}
+{"name": "remember-missing-supersedes", "args": ["--root", "rust/fixtures/ws", "remember", "--title", "t", "--summary", "s", "--body", "b", "--supersedes", "2026-01-01-nope"]}
+{"name": "remember-foreign-memory-index", "args": ["--root", "rust/fixtures/ws-foreign-index", "remember", "--title", "t", "--summary", "s", "--body", "b"]}
+{"name": "check-clean", "args": ["--root", "rust/fixtures/ws", "check"]}
+{"name": "check-stale", "args": ["--root", "rust/fixtures/ws-stale", "check"]}
+{"name": "check-no-postings", "args": ["--root", "rust/fixtures/ws-no-postings", "check"]}
+{"name": "check-foreign-memory-index", "args": ["--root", "rust/fixtures/ws-foreign-index", "check"]}
+{"name": "check-not-indexed", "args": ["--root", "rust/fixtures/ws-empty", "check"]}
+{"name": "benchmark", "args": ["--root", "rust/fixtures/ws", "benchmark", "--repeat", "1", "--baseline-files", "1"]}
+{"name": "benchmark-no-questions", "args": ["--root", "rust/fixtures/ws-empty", "benchmark"]}
+{"name": "benchmark-bad-questions", "args": ["--root", "rust/fixtures/ws", "benchmark", "--questions", "rust/fixtures/ws/TASKS.md"]}
+{"name": "benchmark-not-indexed", "args": ["--root", "rust/fixtures/ws-empty", "benchmark", "--questions", "rust/fixtures/ws/second-brain/benchmark-questions.json"]}
+{"name": "benchmark-bad-repeat", "args": ["--root", "rust/fixtures/ws", "benchmark", "--repeat", "0"]}
+{"name": "bad-root", "args": ["--root", "rust/fixtures/does-not-exist", "index"]}
+{"name": "unknown-command", "args": ["frobnicate"]}
+{"name": "query-missing-question", "args": ["--root", "rust/fixtures/ws", "query"]}

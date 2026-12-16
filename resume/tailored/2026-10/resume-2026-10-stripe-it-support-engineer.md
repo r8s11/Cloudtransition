@@ -1,8 +1,8 @@
 # Roosevelt Segura
 
-**IT Support Engineer · macOS & Windows Endpoints · Onboarding & Asset Management**
+**IT Systems & Endpoint Engineer · macOS & Windows Endpoints · Onboarding & Asset Management**
 
-Brooklyn, NY | 978-444-0922 | mail@roosevelt.info | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
+Brooklyn, NY 11210 | 978-397-2353 | Roosevelt.bseg@gmail.com | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
 
 Open to on-site (NYC), hybrid, or remote
 
@@ -10,7 +10,7 @@ Open to on-site (NYC), hybrid, or remote
 
 ## Professional Summary
 
-IT Support Technician with 10+ years providing in-person and remote support across biotech, healthcare, and scientific organizations. Set up Apple Business Manager integrated with Intune MDM for zero-touch provisioning of a macOS/iOS fleet, and refreshed, imaged, and inventoried 100+ Windows endpoints for the NY Ross Buying Office. Experienced with new-hire laptop setup and onboarding, asset records, conference-room A/V, and Jira Service Management, Zendesk, and Confluence. Maintained 95%+ SLA compliance while supporting a global team across North America, India, and Europe. Bilingual English/Spanish. U.S. Army Reserve veteran.
+IT systems and endpoint engineer focused on endpoint deployment and macOS/Windows support. Helped refresh approximately 100 Windows endpoints at the NY Ross Buying Office and integrated Apple Business Manager with Microsoft Intune for zero-touch Mac and iOS provisioning. Maintained 95%+ SLA compliance at Peak Scientific while providing Tier 1/2 support to 200+ employees across North America, India, and Europe. Bilingual English/Spanish. U.S. Army Reserve veteran.
 
 ---
 
@@ -72,7 +72,7 @@ IT Support Technician with 10+ years providing in-person and remote support acro
 
 **Ventus Therapeutics** — Waltham, MA | Jul 2022 – Jun 2023
 
-- **Built Jira Service Management from the ground up**, formalizing IT support where no system existed
+- **Built Jira Service Management from the ground up**, formalizing service management where no system existed
 - Managed IT asset inventory and lab equipment tracking; supported a mixed Windows/macOS fleet including imaging and lifecycle management
 - Co-managed the Microsoft 365 tenant for 100+ users — provisioning, licensing, security policies, and account administration
 

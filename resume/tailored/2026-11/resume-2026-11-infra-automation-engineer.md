@@ -2,7 +2,7 @@
 
 **Infrastructure Automation · Windows Server, Active Directory & Hybrid Identity · AWS**
 
-Brooklyn, NY | 978-444-0922 | mail@roosevelt.info | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
+Brooklyn, NY 11210 | 978-397-2353 | Roosevelt.bseg@gmail.com | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
 
 Open to on-site (NYC), hybrid, or remote
 
@@ -10,7 +10,7 @@ Open to on-site (NYC), hybrid, or remote
 
 ## Professional Summary
 
-Infrastructure and systems engineer with 10+ years supporting Windows Server, Active Directory, Group Policy, DNS, and hybrid identity across retail, healthcare, biotech, and scientific organizations. AWS Certified Cloud Practitioner and AZ-900 certified, with hands-on AWS EC2, S3, IAM, and VPC work, Entra ID provisioning, and Cisco Meraki and VPN administration. Replaced a manual PC refresh workflow with a tested JavaScript tracker while deploying 100+ endpoints through Autopilot and Intune, and introduced GitHub Enterprise and SQL Server infrastructure from scratch. Now building Python, GitHub Actions, and Terraform to move that operational work into code.
+Infrastructure professional with experience in Windows Server, Active Directory, Group Policy, DNS, and hybrid identity. Introduced GitHub Enterprise and centralized SQL Server infrastructure at Ventus Therapeutics. Built a tested JavaScript tracker for my refresh queue and helped refresh approximately 100 Windows endpoints using Autopilot and Intune. Building hands-on skills in Python, GitHub Actions, and Terraform.
 
 ---
 
@@ -41,15 +41,14 @@ Infrastructure and systems engineer with 10+ years supporting Windows Server, Ac
 
 **Asset Inventories — Client: NY Ross Buying Office** — New York, NY | Jun 2026 – Oct 2026
 
-- **Built a browser-based refresh tracker (JavaScript) to replace manual Excel workbooks** — barcode serial capture, user-to-device pairing, per-device status pipeline, CSV import/export, and a printable status report, covered by a Node test suite
-- **Deployed 100+ Windows endpoints via Windows Autopilot, imaging, and Intune enrollment** for the NY Ross Buying Office computer refresh project
-- Maintained accurate asset records for every device — serial, assigned user, location, and status — across the refresh lifecycle
+- **Built and tested a JavaScript tracker to replace Excel in the refresh queue I managed**, with barcode scans, user-to-device pairing, status tracking, and CSV import/export.
+- **Helped refresh approximately 100 Windows endpoints** at the NY Ross Buying Office using Autopilot or traditional imaging, Intune enrollment, and pre-handoff quality checks.
 
 ### IT Service Delivery Specialist
 
 **Peak Scientific** — Westford, MA (Remote) | Apr 2024 – Feb 2026
 
-- **Set up Apple Business Manager (ABM) integrated with Intune MDM**, enabling automated device enrollment (ADE) and zero-touch provisioning for the macOS and iOS fleet — eliminating manual setup steps and enabling remote-first hiring
+- **Integrated Apple Business Manager with Microsoft Intune** for zero-touch Mac and iOS provisioning. The iPhone enrollment rollout targeted approximately 45–50 devices.
 - Provisioned new-hire identities and devices — Entra ID accounts, M365 licensing, Intune-enrolled Windows and macOS endpoints, group memberships, and conditional access policies
 - Analyzed recurring ticket patterns and recommended infrastructure improvements, reducing repeat issues
 
@@ -67,6 +66,7 @@ Infrastructure and systems engineer with 10+ years supporting Windows Server, Ac
 
 - **Introduced GitHub Enterprise** for the development team — evaluated, procured, and deployed it, establishing branching standards and access controls
 - **Established centralized SQL Server infrastructure** for lab data management — access, permissions, and backup procedures — improving data accessibility for researchers
+- Built Jira Service Management from scratch, giving the three-person IT team a shared ticket queue for coverage across the U.S. and Canada.
 - Co-managed the Microsoft 365 tenant for 100+ users — provisioning, licensing, security policies, and compliance configuration
 - Led IT infrastructure setup during an office relocation — zero unplanned downtime
 

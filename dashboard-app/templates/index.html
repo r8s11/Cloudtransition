@@ -6,32 +6,73 @@
     <title>Command Center &mdash; CloudTransition</title>
     <!-- Home-screen install: opens straight to the Today page -->
     <link rel="manifest" href="/static/manifest.webmanifest" />
-    <meta name="theme-color" content="#b3212e" />
+    <meta name="theme-color" content="#050b16" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Command" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="apple-touch-icon" href="/static/icon-180.png" />
     <link rel="icon" type="image/png" href="/static/icon-180.png" />
-    <link rel="stylesheet" href="/static/tokens.css?v=command-20261118-colour" />
-    <link rel="stylesheet" href="/static/style.css?v=split-20261118" />
-    <link rel="stylesheet" href="/static/skills.css?v=skill-gaps-2" />
+    <link rel="stylesheet" href="/static/tokens.css?v=findings-1" />
+    <link rel="stylesheet" href="/static/style.css?v=shell-320-1" />
+    <link rel="stylesheet" href="/static/skills.css?v=critique-1" />
     <link rel="stylesheet" href="/static/books.css?v=split-20261118" />
-    <link rel="stylesheet" href="/static/education.css?v=split-20261118" />
-    <link rel="stylesheet" href="/static/run.css?v=job-reader-paste-20261204" />
-    <link rel="stylesheet" href="/static/today.css?v=split-20261118" />
-    <link rel="stylesheet" href="/static/metrics.css?v=split-20261118" />
-    <link rel="stylesheet" href="/static/interviews.css?v=split-20261118" />
-    <link rel="stylesheet" href="/static/base-cv.css?v=base-cv-1" />
+    <link rel="stylesheet" href="/static/education.css?v=course-20261119" />
+    <link rel="stylesheet" href="/static/run.css?v=stop-all-1" />
+    <link rel="stylesheet" href="/static/today.css?v=touch-floor-1" />
+    <link rel="stylesheet" href="/static/metrics.css?v=glass-20261119" />
+    <link rel="stylesheet" href="/static/interviews.css?v=findings-1" />
+    <link rel="stylesheet" href="/static/base-cv.css?v=critique-1" />
     <link rel="stylesheet" href="/static/agents.css?v=split-20261118" />
-    <link rel="stylesheet" href="/static/career.css?v=split-20261118" />
-    <link rel="stylesheet" href="/static/deck.css?v=deck-20261119-polish" />
-    <link rel="stylesheet" href="/static/deck-interviews.css?v=deck-20261119-polish" />
-    <link rel="stylesheet" href="/static/deck-run.css?v=deck-20261118-unified" />
+    <link rel="stylesheet" href="/static/career.css?v=outreach-1" />
+    <link rel="stylesheet" href="/static/deck.css?v=hover-gate-1" />
+    <link rel="stylesheet" href="/static/deck-interviews.css?v=touch-floor-1" />
+    <link rel="stylesheet" href="/static/deck-run.css?v=run-review-2" />
     <link rel="stylesheet" href="/static/deck-agents.css?v=deck-20261118-hud" />
-    <link rel="stylesheet" href="/static/spatial.css?v=spatial-20261118-unified" />
+    <link rel="stylesheet" href="/static/neon-today.css?v=shell-320-1" />
+    <link rel="stylesheet" href="/static/money.css?v=money-ui-sdk-1" />
+    <link rel="stylesheet" href="/static/nyc-explorer.css?v=touch-floor-1" />
+    <link rel="stylesheet" href="/static/boot.css?v=findings-1" />
+    <link rel="stylesheet" href="/static/palette.css?v=palette-1" />
   </head>
   <body>
+    <!-- First-open boot screen (static/boot.css, static/boot.js). Decorative:
+         the page behind it is live and reachable; any click or key skips it. -->
+    <div class="boot" id="boot" aria-hidden="true">
+      <div class="boot-stage">
+        <svg class="boot-rings" viewBox="-100 -100 200 200" focusable="false">
+          <defs>
+            <linearGradient id="boot-titanium" x2=".8" y2="1">
+              <stop stop-color="#e0f6ff"/><stop offset=".3" stop-color="#638ea4"/>
+              <stop offset=".55" stop-color="#1b3346"/><stop offset=".8" stop-color="#8ab5c3"/>
+              <stop offset="1" stop-color="#30485c"/>
+            </linearGradient>
+            <radialGradient id="boot-chamber">
+              <stop stop-color="#fff2c5"/>
+              <stop offset=".3" stop-color="#ffb65e" stop-opacity=".85"/>
+              <stop offset=".65" stop-color="#d86428" stop-opacity=".3"/>
+              <stop offset="1" stop-color="#381d20" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle class="boot-core" r="26"/>
+          <circle class="boot-ring-outer" r="92" pathLength="100"/>
+          <g transform="rotate(-26)">
+            <ellipse class="boot-ring-orbit" rx="70" ry="22" pathLength="100"/>
+            <ellipse class="boot-ring-orbit" rx="56" ry="56" pathLength="100" transform="rotate(52) scale(1 .42)"/>
+            <ellipse class="boot-ring-orbit" rx="48" ry="48" pathLength="100" transform="rotate(-48) scale(1 .5)"/>
+          </g>
+          <circle class="boot-ring-ticks" r="80" pathLength="100" stroke-dasharray=".35 1.65"/>
+        </svg>
+        <div class="boot-line"></div>
+        <div class="boot-type">
+          <span class="boot-word">Command Center</span>
+          <span class="boot-status" data-boot-status>Reading workspace</span>
+        </div>
+      </div>
+      <span class="boot-hint">Tap or press any key to skip</span>
+    </div>
+    <script src="/static/boot.js?v=findings-1"></script>
+
     <!-- Skip Navigation -->
     <a href="#main-content" class="skip-link">Skip to main content</a>
 
@@ -39,11 +80,26 @@
     <header class="masthead">
       <div class="masthead-bar">
         <div class="masthead-brand">
-          <h1 class="brand-name">Command Center</h1>
-          <span class="brand-issue">CloudTransition &middot; Week {{ current_week }}</span>
+          <h1 class="brand-name">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11"/><path d="M16 1v7m0 16v7M1 16h7m16 0h7m-15-4 4 4-4 4-4-4z"/></svg>
+            Command Center
+          </h1>
+          <span class="brand-issue">CloudTransition &middot; Week {{ current_week }}<time class="neon-clock" data-neon-clock></time></span>
         </div>
         <time class="masthead-date" datetime="{{ today }}">{{ today }}</time>
+        <button
+          type="button"
+          class="masthead-usage"
+          data-ai-usage
+          title="Claude and ChatGPT subscription usage — click to refresh"
+        >
+          <span class="usage-account" data-usage-account="claude">Claude &hellip;</span>
+          <span class="usage-account" data-usage-account="chatgpt">ChatGPT &hellip;</span>
+        </button>
         <div class="masthead-actions">
+          <button type="button" class="action-btn" data-stop-all-runs hidden title="Cancel every run that can be stopped">
+            Stop all runs
+          </button>
           <button
             type="button"
             class="action-btn"
@@ -62,10 +118,12 @@
           ></span>
         </div>
       </div>
-      <div class="section-nav" role="tablist" aria-label="Dashboard pages">
+      <div class="section-nav">
+        <div class="nav-tablist" role="tablist" aria-label="Dashboard pages">
         {# Add a tab: put (id, label) in its group. The landing page is Today.
            Group wrappers are presentational, so the tab list stays flat for
-           assistive technology and for the arrow keys in app.js. #}
+           assistive technology and for the arrow keys in app.js. Reader is a
+           separate page, so it sits outside the tablist. #}
         {% set landing = "today" %}
         {% set nav_groups = [
             ("Operate", [
@@ -92,6 +150,7 @@
                 ("workspace-map", "Workspace map"),
                 ("mission-control", "Mission Control"),
             ]),
+            ("Tool", [("nyc-explorer", "NYC Explorer")]),
         ] %}
         {% for group, pages in nav_groups %}
         <div class="nav-group" role="presentation">
@@ -110,27 +169,27 @@
               {{ plabel }}
             </button>
             {% endfor %}
-            {% if loop.last %}
-            <a class="nav-tab nav-tab-reader" href="/reader">Reader</a>
-            {% endif %}
           </div>
         </div>
         {% endfor %}
+        </div>
+        <a class="nav-tab nav-tab-reader" href="/reader">Reader</a>
       </div>
+      <!-- Recent runs and pending résumé updates, visible on every tab (static/activity.js). -->
+      <section class="activity-strip" aria-label="Recent activity" data-activity hidden>
+        <span class="activity-title">Activity</span>
+        <ol class="activity-list" data-activity-list></ol>
+      </section>
     </header>
 
     <div class="sheet-layout">
-      <!-- ── Fold column — the week as a numbered margin ────────── -->
-      <nav class="fold-column" aria-label="This week's folds">
+      <!-- The week rail shares the glass instrument surface. -->
+      <nav class="fold-column" aria-label="This week">
         <div class="fold-column-header">
-          <div class="fold-column-kicker">The Week</div>
           <div class="fold-column-title">
-            Week {{ current_week }}
-            <span class="fold-dot" aria-hidden="true"></span>
+            <span>Week {{ current_week }}</span>
+            <svg class="fold-rail-glyph" viewBox="0 0 32 12" aria-hidden="true"><path d="M1 6h30M6 2v8m10-8v8m10-8v8"/><circle cx="16" cy="6" r="3"/></svg>
           </div>
-          <span class="fold-column-note"
-            >Every fold is recoverable &mdash; every task can be unmade.</span
-          >
         </div>
         <ol class="fold-steps">
           {% for step in fold_steps %}
@@ -183,7 +242,15 @@
         {% include "pages/interviews.html" %}
         {% include "pages/base-cv.html" %}
         {% include "pages/career.html" %}
-        {% include "pages/money.html" %}
+        <div class="page money-page" id="page-money" role="tabpanel" aria-labelledby="tab-money">
+          <div class="page-header hud-header">
+            <div class="hud-title">
+              <h2>Money</h2>
+              <p class="run-status" data-money-load-status role="status">Loading Money…</p>
+              <button class="action-btn action-btn-ghost" type="button" data-money-retry hidden>Retry</button>
+            </div>
+          </div>
+        </div>
         {% include "pages/skills.html" %}
         {% include "pages/education.html" %}
         {% include "pages/books.html" %}
@@ -192,6 +259,7 @@
         {% include "pages/metrics.html" %}
         {% include "pages/workspace-map.html" %}
         {% include "pages/mission-control.html" %}
+        {% include "pages/nyc-explorer.html" %}
 
         <!-- ── Footer ──────────────────────────────────────────── -->
         <footer class="footer">
@@ -206,6 +274,16 @@
       </main>
     </div>
     <!-- .sheet-layout -->
+
+    <!-- Confirms the masthead Stop all runs button and names runs it cannot stop. -->
+    <dialog class="run-output-dialog stop-all-dialog" id="stopAllDialog" aria-labelledby="stopAllTitle" closedby="any">
+      <div class="run-output-head"><h2 id="stopAllTitle">Stop all runs?</h2></div>
+      <p class="run-output-note" id="stopAllNote"></p>
+      <form method="dialog" class="stop-all-actions">
+        <button type="submit" class="action-btn action-btn-ghost" value="" autofocus>Keep running</button>
+        <button type="submit" class="action-btn" value="stop">Stop runs</button>
+      </form>
+    </dialog>
 
     <!-- Full output of one run; opened from the Run tab or Today quick tools.
          Lives outside the tab panels: a dialog inside a hidden panel renders
@@ -224,6 +302,17 @@
       <details class="run-output-details" id="runOutputStderrDetails" hidden>
         <summary>Show standard error</summary>
         <pre class="run-output run-output-secondary" id="runOutputStderr"></pre>
+      </details>
+      <details class="run-output-details run-output-remember" id="runOutputRemember" hidden>
+        <summary>Remember this</summary>
+        <form class="brain-save-form" id="runOutputRememberForm">
+          <label class="run-field"><span class="run-field-label">Title</span><input class="run-input" name="title" required maxlength="200" /></label>
+          <label class="run-field"><span class="run-field-label">Summary</span><input class="run-input" name="summary" required maxlength="400" /></label>
+          <label class="run-field"><span class="run-field-label">Body</span><textarea class="run-input" name="body" rows="6" required></textarea></label>
+          <p>Remove credentials, private notes and employer details before saving.</p>
+          <button class="action-btn" type="submit">Save to second brain</button>
+          <span class="run-status" id="runOutputRememberStatus" role="status" aria-live="polite"></span>
+        </form>
       </details>
     </dialog>
 
@@ -260,9 +349,21 @@
             <p class="interview-dialog-hint">Resume and posting links come from the tracker; prep files from its <code>interview_prep</code> list.</p>
           </section>
 
+          <section class="interview-dialog-section" id="interviewModeCvSection" hidden>
+            <h3>Tailored CV <small>&middot; CV Adapter</small></h3>
+            <p class="interview-dialog-hint interview-dialog-cv-status" id="interviewModeCvStatus" role="status" hidden></p>
+            <div class="interview-dialog-cv" id="interviewModeCv"></div>
+            <p class="interview-dialog-hint">The résumé tailored to this role. Text opens it here; PDF and Word download.</p>
+          </section>
+
           <section class="interview-dialog-section" id="interviewModeReadingSection" hidden>
             <h3>From the posting <small>&middot; Job Reader</small></h3>
             <div id="interviewModeReading"></div>
+          </section>
+
+          <section class="interview-dialog-section" id="interviewModePitchSection" hidden>
+            <h3>Pitch</h3>
+            <p class="interview-dialog-fit" id="interviewModePitch"></p>
           </section>
 
           <section class="interview-dialog-section" id="interviewModeFitSection" hidden>
@@ -278,9 +379,9 @@
 
         <div class="interview-dialog-col">
           <section class="interview-dialog-section">
-            <h3>Questions to ask</h3>
-            <p class="interview-dialog-hint">One per line. Written to the tracker's <code>interview_questions</code>.</p>
-            <textarea class="run-input interview-dialog-text" id="interviewModeQuestions" rows="6" maxlength="4000" placeholder="What does success look like in the first 90 days?"></textarea>
+            <h3><label for="interviewModeQuestions">Questions to ask</label></h3>
+            <p class="interview-dialog-hint" id="interviewModeQuestionsHint">One per line. Written to the tracker's <code>interview_questions</code>.</p>
+            <textarea class="run-input interview-dialog-text" id="interviewModeQuestions" aria-describedby="interviewModeQuestionsHint" rows="6" maxlength="4000" placeholder="What does success look like in the first 90 days?"></textarea>
             <div class="interview-dialog-save">
               <button class="action-btn action-btn-ghost" type="button" data-interview-save="interview_questions">Save questions</button>
               <span class="run-status" data-interview-dialog-status role="status" aria-live="polite"></span>
@@ -288,9 +389,9 @@
           </section>
 
           <section class="interview-dialog-section">
-            <h3>Preparation</h3>
-            <p class="interview-dialog-hint">Stories to have ready, likely questions, what to look forward to. One per line.</p>
-            <textarea class="run-input interview-dialog-text" id="interviewModePreparation" rows="6" maxlength="4000" placeholder="Outage story: triage, comms, postmortem"></textarea>
+            <h3><label for="interviewModePreparation">Preparation</label></h3>
+            <p class="interview-dialog-hint" id="interviewModePreparationHint">Stories to have ready, likely questions, what to look forward to. One per line.</p>
+            <textarea class="run-input interview-dialog-text" id="interviewModePreparation" aria-describedby="interviewModePreparationHint" rows="6" maxlength="4000" placeholder="Outage story: triage, comms, postmortem"></textarea>
             <div class="interview-dialog-save">
               <button class="action-btn action-btn-ghost" type="button" data-interview-save="interview_preparation">Save preparation</button>
               <span class="run-status" data-interview-dialog-status role="status" aria-live="polite"></span>
@@ -298,33 +399,75 @@
           </section>
 
           <section class="interview-dialog-section">
-            <h3>Notes</h3>
-            <p class="interview-dialog-hint">What was asked, what to sharpen, follow-ups. Saved when you press the button.</p>
-            <textarea class="run-input interview-dialog-text" id="interviewModeNotes" rows="6" maxlength="4000" placeholder="Interviewer, questions, next round"></textarea>
+            <h3><label for="interviewModeNotes">Interview notes</label></h3>
+            <p class="interview-dialog-hint" id="interviewModeNotesHint">What was asked, what to sharpen, follow-ups. Saved when you press the button.</p>
+            <textarea class="run-input interview-dialog-text" id="interviewModeNotes" aria-describedby="interviewModeNotesHint" rows="6" maxlength="4000" placeholder="Interviewer, questions, next round"></textarea>
             <div class="interview-dialog-save">
               <button class="action-btn action-btn-ghost" type="button" data-interview-save="interview_notes">Save notes</button>
               <span class="run-status" data-interview-dialog-status role="status" aria-live="polite"></span>
             </div>
+          </section>
+
+          <section class="interview-dialog-section" id="interviewModeEvidenceSection">
+            <h3>Evidence by skill</h3>
+            <p class="interview-dialog-hint">Link a concrete example to a skill this posting asks for. Label it lab, project or work experience. Nothing is written to your résumé.</p>
+            <div class="interview-dialog-evidence" id="interviewModeEvidence"></div>
+            <form class="interview-dialog-evidence-form" id="interviewModeEvidenceForm">
+              <label class="run-field">
+                <span class="run-field-label">Skill</span>
+                <select class="run-select" name="skill" id="interviewModeEvidenceSkill"></select>
+              </label>
+              <label class="run-field">
+                <span class="run-field-label">Kind</span>
+                <select class="run-select" name="kind" id="interviewModeEvidenceKind">
+                  <option value="lab">Lab</option>
+                  <option value="project">Project</option>
+                  <option value="work">Work experience</option>
+                </select>
+              </label>
+              <label class="run-field">
+                <span class="run-field-label">Example</span>
+                <input class="run-input" name="example" id="interviewModeEvidenceExample" maxlength="400" required placeholder="Built a lab that…">
+              </label>
+              <button class="action-btn" type="submit">Link example</button>
+              <span class="run-status" data-interview-dialog-status role="status" aria-live="polite"></span>
+            </form>
           </section>
         </div>
       </div>
     </dialog>
 
     <script src="/static/metrics.js?v=command-20261110d"></script>
-    <script src="/static/app.js?v=split-20261118"></script>
-    <script src="/static/tasks.js?v=split-20261118"></script>
-    <script src="/static/run.js?v=skill-gaps-1"></script>
-    <script src="/static/base-cv.js?v=base-cv-1"></script>
-    <script src="/static/skill-gaps.js?v=skill-gaps-1"></script>
-    <script src="/static/today.js?v=split-20261118"></script>
-    <script src="/static/interviews.js?v=split-20261118"></script>
-    <script src="/static/deck-interviews.js?v=deck-20261118-layout"></script>
-    <script src="/static/deck-run.js?v=deck-20261118b"></script>
+    <script src="/static/app.js?v=mobile-nav-1"></script>
+    <script src="/static/nyc-hours.js?v=day-1"></script>
+    <script src="/static/nyc-day.js?v=line-picker-1"></script>
+    <script src="/static/nyc-work.js?v=work-1"></script>
+    <script src="/static/nyc-near.js?v=near-1"></script>
+    <script src="/static/nyc-entrances.js?v=ent-1"></script>
+    <script src="/static/nyc-cost.js?v=cost-1"></script>
+    <script src="/static/nyc-visits.js?v=complex-1"></script>
+    <script src="/static/nyc-explorer.js?v=map-filter-1"></script>
+    <script src="/static/refresh.js?v=approvals-refresh-1"></script>
+    <script src="/static/ai-usage.js?v=usage-20261119"></script>
+    <script src="/static/tasks.js?v=critique-20261120"></script>
+    <script src="/static/run.js?v=stop-all-1"></script>
+    <script src="/static/activity.js?v=activity-3"></script>
+    <script src="/static/base-cv.js?v=one-page-target-1"></script>
+    <script src="/static/skill-gaps.js?v=close-plan-1"></script>
+    <script src="/static/today.js?v=neon-20261119"></script>
+    <script src="/static/interviews.js?v=skill-evidence-2"></script>
+    <script src="/static/deck-interviews.js?v=weekly-review-1"></script>
+    <script src="/static/batch-runs.js?v=tracker-changed-1"></script>
+    <script src="/static/deck-run.js?v=activity-1"></script>
     <script src="/static/deck-agents.js?v=deck-20261118b"></script>
-    <script src="/static/calendar.js?v=deck-20261118b"></script>
-    <script src="/static/work-search.js?v=command-20261116-work-search"></script>
-    <script src="/static/spatial.js?v=spatial-20261118-live"></script>
-    <script src="/static/now.js?v=now-20261119"></script>
+    <script src="/static/calendar.js?v=review-1"></script>
+    <script src="/static/work-search.js?v=warn-offers-1"></script>
+    <script src="/static/now.js?v=practice-cap-1"></script>
+    <script src="/static/money.js?v=stale-guard-1"></script>
+    <script src="/static/palette.js?v=palette-1"></script>
+    <!-- ui-sdk 0.1.0-beta.17 web components, vendored from @ui-sdk/web's browser folder (Apache-2.0). -->
+    <script type="module" src="/static/vendor/ui-sdk/web.js"></script>
+    <script type="module" src="/static/neon-today.js?v=fluid-2"></script>
 
     <template id="update-sheet-prompt"
       >Update the CloudTransition workspace so every dated file reflects today:
@@ -342,9 +485,10 @@
       the IT Mgmt Playbook commit history. 4. TASKS.md - check off only items
       whose completion is shown in the files themselves (work log, playbook
       commits, DASHBOARD.md). Refresh the open items and the debt plan section
-      per current reality. 5. finance/tracker.yml - actualize it (same rules as
-      the money prompt: only figures citable from the files, never invented;
-      empty debt list until the TASKS.md debt inventory is done). 6. plans/,
+      per current reality. 5. finance/tracker.yml - actualize it (only figures
+      citable from the files, never invented; keep debt balances, APRs and
+      minimums null until the TASKS.md debt inventory is done; never change a
+      verified: date). 6. plans/,
       goals/, skills/, interviews/ - only update date stamps if a file has a
       stale _Last updated_; do not re-plan anything. Rules: 1. Today is {{ today
       }}, and the current ISO week is {{ current_week }}. Use these as the truth

@@ -54,13 +54,28 @@ def _token(name: str, source: str = TOKENS) -> str:
     return match.group(1)
 
 
+def _glass_composite(name: str) -> str:
+    """A glass face composites over the void ground; check that composite."""
+    m = re.search(rf"--{name}:\s*rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)", TOKENS)
+    assert m, f"--{name} rgba not found"
+    r, g, b, a = (float(x) for x in m.groups())
+    base = _token("void").lstrip("#")
+    out = []
+    for c, bc in zip((r, g, b), (int(base[i:i + 2], 16) for i in (0, 2, 4))):
+        out.append(round(a * c + (1 - a) * bc))
+    return "#{:02x}{:02x}{:02x}".format(*out)
+
+
 def _paper_surfaces() -> list[str]:
-    """Every panel face the muted ink renders on."""
+    """Every panel face the muted ink renders on, solid and glass."""
     return [
         _token("panel"),
         _token("panel-deep"),
         _token("panel-hi"),
         _token("void"),
+        _glass_composite("glass"),
+        _glass_composite("glass-deep"),
+        _glass_composite("glass-hi"),
     ]
 
 
@@ -68,6 +83,13 @@ def test_muted_ink_passes_wcag_aa_on_every_panel_face():
     fg = _token("ink-muted")
     worst = min(_hex_ratio(fg, bg) for bg in _paper_surfaces())
     assert worst >= 4.5, f"{fg} on panel faces is {worst:.2f}:1, needs 4.5:1"
+
+
+def test_ember_text_holds_its_documented_floor_on_every_panel_face():
+    """tokens.css and DESIGN.md promise 6.8:1+; panel-hi is the weakest face."""
+    fg = _token("ember-text")
+    worst = min(_hex_ratio(fg, bg) for bg in _paper_surfaces())
+    assert worst >= 6.8, f"{fg} on panel faces is {worst:.2f}:1, documented as 6.8:1+"
 
 
 def test_reader_loads_shared_tokens_instead_of_duplicating_them():
@@ -108,15 +130,21 @@ def test_no_blanket_reduced_motion_wildcard():
     # Targeted overrides survive so the sanctioned animation still has a path.
     # Formatter expands one-liners; normalize whitespace before matching.
     flat = re.sub(r"\s+", " ", STYLE)
-    assert ".page.active { animation: none; }" in flat
     assert ".progress-fill { transition: none; }" in flat
+    # The layer emergence replaced the unfold animation; it is gated in JS
+    # on the same media query instead of a CSS override.
+    app_js = (ROOT / "static" / "app.js").read_text()
+    assert "reduceMotion.matches || !pageEl" in app_js
 
 
 def test_no_layout_property_transitions():
     """width/height/margin/padding transitions thrash layout."""
+    # The sanctioned smooth disclosure animates ::details-content height through
+    # interpolate-size; it is contained to the disclosure, not page layout.
+    scoped = re.sub(r"[^{}]*::details-content[^{}]*\{[^}]*\}", "", ALL_STYLE)
     bad = re.findall(
         r"transition:\s*(?:[^;]*?\b(?:width|height|margin|padding|top|left|right|bottom)\b)",
-        ALL_STYLE,
+        scoped,
     )
     assert not bad, f"layout-property transitions: {bad}"
 
@@ -146,6 +174,25 @@ def test_run_history_status_is_visible_text_not_just_a_dot():
     assert ".run-log-status {" in RUN_CSS
 
 
+def test_run_history_rows_speak_once_with_their_real_values():
+    """A row is one list item: labelled cells must not repeat their own text."""
+    js = (ROOT / "static" / "run.js").read_text()
+    page = (ROOT / "templates" / "pages" / "run.html").read_text()
+    assert 'id="runHistory"' in page
+    # List semantics only while rows exist; the empty state is not an item.
+    assert 'history.setAttribute("role", "list")' in js
+    assert 'history.removeAttribute("role")' in js
+    assert 'row.setAttribute("role", "listitem")' in js
+    # The summary is rebuilt on every poll, so it cannot go stale.
+    assert js.count('row.setAttribute("aria-label", historyLabel(r))') == 2
+    assert "const state = RUN_STATUS_LABELS[r.status] || r.status;" in js
+    # Values live once in the visible cell; sr-only copies vanished on update.
+    assert "`Started: ${" not in js
+    assert "`Duration: ${" not in js
+    assert 'el("span", "sr-only", "Output: none")' not in js
+    assert 'el("span", "sr-only", "No runs yet.")' not in js
+
+
 def test_run_pickers_cannot_widen_the_card():
     """Long model option names must not force horizontal overflow."""
     field = re.search(r"\.run-settings-row \.run-field \{([^}]*)\}", RUN_CSS)
@@ -173,7 +220,7 @@ def test_run_model_picker_preselects_the_configured_model():
     """Bare Claude option values never matched the `claude:<model>` default."""
     js = (ROOT / "static" / "run.js").read_text()
     assert "option.value = `${provider}:${m.id}`;" in js
-    assert 'let defaultValue = `claude:${s.model || "sonnet"}`;' in js
+    assert 'let defaultValue = `claude:${s.model || "claude-sonnet-5-5"}`;' in js
     assert "option.selected = option.value === defaultValue;" in js
 
 

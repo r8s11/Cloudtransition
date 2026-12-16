@@ -1,0 +1,5 @@
+{
+  "status": "error",
+  "error": "invalid_input",
+  "message": "--supersedes takes a memory id such as 2026-11-09-nebulizer-settings"
+}

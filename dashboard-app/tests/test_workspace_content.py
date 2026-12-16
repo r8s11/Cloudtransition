@@ -52,6 +52,22 @@ def test_indexed_file_resolves_to_exact_path(ws):
     assert wc.resolve_file(root, index, "resume/café #1.md") == (root / "resume/café #1.md").resolve()
 
 
+def test_linked_project_file_resolves_only_inside_included_part(ws, tmp_path):
+    root, index = ws
+    touch(root, "linked-projects.json",
+          json.dumps({"Sib": {"path": "../Sib", "include": ["docs"]}}))
+    reel = touch(tmp_path, "Sib/docs/reel.md", "# Reel")
+    touch(tmp_path, "Sib/src/app.md", "# App")
+    touch(tmp_path, "outside/secret.md", "outside")
+    (tmp_path / "Sib/docs/escape").symlink_to(tmp_path / "outside")
+    files = ["Sib/docs/reel.md", "Sib/src/app.md", "Sib/docs/escape/secret.md"]
+    index.write_text(json.dumps({"schemaVersion": 2, "files": [{"relativePath": f} for f in files]}))
+    assert wc.resolve_file(root, index, "Sib/docs/reel.md") == reel.resolve()
+    assert status(lambda: wc.resolve_file(root, index, "Sib/src/app.md")) == 403
+    assert status(lambda: wc.resolve_file(root, index, "Sib/docs/escape/secret.md")) == 403
+    assert status(lambda: wc.resolve_file(root, index, "Sib")) == 403
+
+
 @pytest.mark.parametrize(
     "rel",
     ["../secret.md", "resume/../../secret.md", "/etc/passwd", "resume\\master.md", "", "resume/./master.md",
@@ -227,6 +243,26 @@ def test_reader_api_refuses_private_files_and_lists_none():
     listed = [f["path"] for f in file_routes.discover_md_files()]
     assert not any(p.startswith("College Planning/") or "Private" in p for p in listed)
     assert any(p == "TASKS.md" for p in listed)
+
+
+def test_discovery_skips_cache_folders_but_lists_dashboard_docs(tmp_path, monkeypatch):
+    from core import config
+    from routes import files as file_routes
+
+    root = tmp_path.resolve()
+    monkeypatch.setattr(config, "WORKSPACE", root)
+    touch(root, "TASKS.md", "# Tasks")
+    touch(root, ".trail/cache/node.md", "x")
+    touch(root, ".scratch/draft.md", "x")
+    touch(root, "dashboard-app/docs/plans/phases.md", "# Plan")
+    touch(root, "dashboard-app/runs/notes.md", "x")
+    touch(root, "dashboard-app/CLAUDE.md", "x")
+
+    listed = [f["path"] for f in file_routes.discover_md_files()]
+
+    assert "TASKS.md" in listed and "dashboard-app/docs/plans/phases.md" in listed
+    assert not any(p.startswith((".trail/", ".scratch/")) for p in listed)
+    assert not any(p.startswith("dashboard-app/") and not p.startswith("dashboard-app/docs/") for p in listed)
 
 
 def test_artifacts_api_reports_unreadable_folder(monkeypatch):

@@ -1,3 +1,5 @@
+> **Superseded (2026-11-27).** This is the Feb 2026 plan at 20 hrs/week, built around AZ-204 (retired 2026-07-31). Current dates and the cert path (AZ-104 → AZ-401) live in [../goals/career-goals.yml](../goals/career-goals.yml); weekly sessions live in [../TASKS.md](../TASKS.md). Kept as reference.
+
 # Weekly Goals Tracker
 
 > Your week-by-week roadmap to Full-Stack Cloud DevOps Engineer

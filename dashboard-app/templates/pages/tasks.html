@@ -34,7 +34,7 @@
 
   <div class="hud-stage">
   <!-- Focal: progress by realm -->
-  <section class="card span-12" aria-labelledby="realmProgressTitle">
+    <section class="card span-12" id="realmProgress" aria-labelledby="realmProgressTitle">
     <h3 class="card-title" id="realmProgressTitle">Progress by Realm</h3>
     {% for r in realm_tasks.realm_stats %}
     {% if r.total > 0 %}

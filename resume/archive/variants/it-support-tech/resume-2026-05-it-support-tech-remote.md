@@ -6,7 +6,7 @@ Bronx, NY | 978-444-0922 | mail@roosevelt.info | [LinkedIn](https://www.linkedin
 
 **PROFESSIONAL SUMMARY**
 
-IT Help Desk Specialist with 10+ years supporting distributed technical environments across finance, healthcare, and biotech. Most recently delivered Tier 1/2 PC and mobile-device support to a 24/7 globally distributed organization at Peak Scientific — collaborating daily with IT teammates in India and Europe across a ~9-hour spread of time zones and maintaining 95%+ SLA compliance. Comfortable with the remote-support stack (Zoom, Teams, Slack, ScreenConnect, Intune Remote Actions, FortiGate VPN, MDM zero-touch provisioning) and async written-handoff workflows. Skilled in end-user device management, account administration, SaaS troubleshooting, and remote-support tooling, owning ticket resolution through precise documentation and SOP adherence. Experienced in AV support for conference rooms and bilingual in English and Spanish. Seeking a fully remote IT support role.
+IT Systems & Endpoint Engineer with 10+ years supporting distributed technical environments across finance, healthcare, and biotech. Most recently delivered Tier 1/2 PC and mobile-device support to a 24/7 globally distributed organization at Peak Scientific — collaborating daily with IT teammates in India and Europe across a ~9-hour spread of time zones and maintaining 95%+ SLA compliance. Comfortable with the remote-support stack (Zoom, Teams, Slack, ScreenConnect, Intune Remote Actions, FortiGate VPN, MDM zero-touch provisioning) and async written-handoff workflows. Skilled in end-user device management, account administration, SaaS troubleshooting, and remote-support tooling, owning ticket resolution through precise documentation and SOP adherence. Experienced in AV support for conference rooms and bilingual in English and Spanish. Seeking a fully remote IT systems and endpoint role.
 
 **CERTIFICATIONS**
 
@@ -51,7 +51,7 @@ IT Help Desk Specialist with 10+ years supporting distributed technical environm
 **IT Specialist** — Ventus Therapeutics, Waltham, MA _Jul 2022 – Jun 2023_
 
 - Co-managed the Office 365 tenant for 100+ users — provisioning, licensing, security, compliance, and account administration
-- Built Jira Service Management from the ground up, formalizing IT support where no system existed
+- Built Jira Service Management from the ground up, formalizing service management where no system existed
 - Introduced GitHub Enterprise for the development team, enabling modern version control and **distributed code collaboration**
 - Established a centralized SQL Server infrastructure for lab data, improving researcher accessibility
 - Led IT infrastructure setup during office relocation — zero unplanned downtime
@@ -85,6 +85,6 @@ IT Help Desk Specialist with 10+ years supporting distributed technical environm
 
 **B.S. in Computer Science (in progress)** — Southern New Hampshire University (SNHU) _Apr 2026 – Present_
 
-_Resume version: IT Support Technician — Remote — May 2026_
+_Resume version: IT Systems & Endpoint Engineer — Remote — May 2026_
 
 <!-- ATS Keywords: remote, fully remote, 100% remote, work from home, WFH, telecommute, distributed team, globally distributed, asynchronous, async, cross-time zone, time zone flexible, IT support technician, help desk, help desk specialist, PC support, mobile device support, Tier 1, Tier 2, customer service, ticket resolution, SaaS troubleshooting, SOP, standard operating procedures, end-user device management, account administration, AV support, conference rooms, Zendesk, ServiceNow, ConnectWise, Jira Service Management, M365, Microsoft 365, Office 365, Entra ID, Azure AD, Intune, MDM, Apple Business Manager, ABM, ADE, Active Directory, Group Policy, DNS, DHCP, VMware, SQL Server, Cisco Meraki, FortiGate, VPN, GlobalProtect, CyberArk, Okta, Cortex XDR, Defender, HIPAA, Windows 10, Windows 11, macOS, AWS Cloud Practitioner, AZ-900, Zoom, Slack, Microsoft Teams, ScreenConnect, ConnectWise Control, Bomgar, Confluence, remote collaboration, bilingual, Spanish, veteran -->

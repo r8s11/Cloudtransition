@@ -159,13 +159,15 @@ def test_money_row_survives_bad_tracker(tmp_path, monkeypatch):
     assert any(d["label"] == "Money" for d in centre())
 
 
-def test_today_card_order_unchanged():
+def test_today_flow_puts_planning_before_reference_panels():
     html = today_html()
     marks = [
-        'id="dailyTitle"',
+        'id="nowTitle"',
         ">Next up<",
         'id="captureForm"',
         'id="inboxList"',
+        'id="calendarTitle"',
+        'id="dailyTitle"',
         'id="shortcutsTitle"',
         'id="routineTitle"',
         'id="artifactsTitle"',

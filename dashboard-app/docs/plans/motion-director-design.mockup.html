@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion Director · Card design reference</title>
+<style>
+:root{color-scheme:dark;--void:#050b16;--surface:#0e1d33;--surface-alt:#0a1628;--text:#dbe6f5;--muted:#9db1cc;--accent:#ff7a1a;--focus:#ffc247;--border:#223b60;font:1rem/1.5 system-ui;color:var(--text);background:var(--void)}
+*{box-sizing:border-box}body{margin:0}main{max-width:68rem;margin:auto;padding:1rem}h1,h2,h3,p{margin:0 0 .6rem}small,.muted{color:var(--muted)}.layout,.fields{display:grid;gap:1rem}.layout{grid-template-columns:repeat(auto-fit,minmax(min(100%,29rem),1fr));align-items:start}.fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))}section,article{padding:1rem;border:1px solid var(--border);border-radius:.75rem;background:var(--surface)}article{background:var(--surface-alt);margin-block:.8rem}form,fieldset{display:grid;gap:.8rem}fieldset{margin:0;min-width:0;padding:.7rem;border:1px solid var(--border)}label{display:block}input:not([type=checkbox]),select,textarea{display:block;width:100%;min-width:0;margin-top:.2rem}input,select,textarea,button{font:inherit;color:inherit;accent-color:var(--accent)}input:not([type=checkbox]),select,textarea,button{min-height:48px;border:1px solid #677e9f;background:var(--surface-alt);border-radius:.35rem;padding:.45rem}textarea{resize:vertical}button.primary{background:var(--accent);color:#1c0e02;border-color:transparent}summary{min-height:48px;padding-block:.6rem}:focus-visible{outline:2px solid var(--focus);outline-offset:2px}.player{aspect-ratio:16/9;border:1px solid var(--border);display:grid;place-items:center;background:var(--void)}
+</style>
+<main>
+<p class="muted">Agents / Motion Director · Design reference, no live data</p>
+<h1>Motion Director</h1>
+<div class="layout">
+<section aria-labelledby="create-title"><h2 id="create-title">Create production</h2>
+<form aria-labelledby="create-title">
+<div class="fields"><label>Model<select name="model"><option>OpenCode · Free model</option></select></label><label>Operating mode<select name="mode"><option>Storyboard and render</option><option>Storyboard only</option></select></label></div>
+<label>Creative brief<textarea required name="brief" rows="3">Show how a Boston dancer finds a social in the calendar. Use illustrative listings.</textarea></label>
+<div class="fields"><label>Campaign template<select name="template"><option>City introduction</option><option>Product demo</option></select></label><label>City<select name="city"><option>Boston</option><option>New York City</option></select></label></div>
+<fieldset><legend>Campaign dates</legend><div class="fields"><label>Start date<input name="start" type="date"></label><label>End date<input name="end" type="date"></label></div></fieldset>
+<label>Creative references<input name="references" type="file" multiple aria-describedby="upload-note"></label><small id="upload-note">References stay local unless you approve sharing them.</small>
+<fieldset><legend>Brand assets</legend><label><input type="checkbox" name="asset" value="mark" checked> Published Salsa Segura mark</label></fieldset>
+<div class="fields"><label>Duration in seconds<input name="duration" type="number" min="1" value="20"></label><label>Aspect ratio<select name="ratio"><option>9:16</option><option>16:9</option><option>1:1</option></select></label></div>
+<label>Render quality<select name="quality"><option>Preview</option><option>Final</option></select></label>
+<button class="primary" type="button">Start production</button>
+</form></section>
+<section aria-labelledby="review-title"><h2 id="review-title">Production history</h2>
+<article><h3>No productions yet</h3><p>Start a production to see its storyboard and outputs here.</p></article>
+<article><h3>Boston city introduction · Running</h3><p>Rendering preview. Video and QA appear after the render.</p><details><summary>Execution log</summary><p>Storyboard saved. Rendering preview.</p></details></article>
+<article><h3>Boston city introduction · Failed</h3><p>No video is available. The renderer stopped before export.</p><details><summary>Execution log</summary><p>Render timed out.</p></details></article>
+<article><h3>Boston city introduction · Ready for review</h3><p>Attempt 2 · Revision of attempt 1 · 20 s · 9:16 preview</p><div class="player">Video player area</div><details><summary>Storyboard</summary><ol><li>0:00 — Opening logo card</li><li>0:02 — Find Boston socials in the calendar</li><li>0:17 — Closing logo card</li></ol></details><details><summary>Execution log</summary><p>Storyboard saved. Preview rendered. Media checked.</p></details><details><summary>Quality assurance</summary><p>Measured: 20 s · 540 × 960 · 30 fps · H.264.</p><p>Human checks pending: readability, logo frames, and asset rights.</p></details><label>Review notes<textarea name="notes"></textarea></label><p><button type="button" class="primary">Approve</button> <button type="button">Reject</button> <button type="button">Request revision</button></p><small>Approval does not publish this video.</small></article>
+</section></div>
+</main>
+</html>

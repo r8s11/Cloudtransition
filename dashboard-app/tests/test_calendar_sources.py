@@ -193,7 +193,7 @@ def test_schedule_privacy_duplicates_stale_and_sanitization(sources):
         cs.schedule_item(root, realms, jobs, {"source": "tasks", "line": 1, "text": "Same", "schedule": {}})
     tasks.write_text('- [ ] Deploy password=super-secret-canary <!-- local: private-comment-canary -->\n'
                      '- [ ] ' + 'x' * 1025 + '\n'
-                     '- [ ] -----BEGIN PRIVATE KEY-----private-key-canary\n')
+                     '- [ ] -----BEGIN PRIVATE KEY-----private-key-canary\n')  # canary; secret-scan: ignore
     items = cs.collect(root, realms, jobs, ["tasks"])
     assert len(items) == 1
     payload = json.dumps(items)

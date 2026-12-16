@@ -3,9 +3,10 @@
 A file is served only when it is listed in the Visual Second Brain index or is a
 live artifact (artifacts/catalog.py rules), and it still passes the indexer's
 curated-scope and privacy rules at request time: approved root, no excluded
-name or folder, no symlink anywhere on the path, inside the workspace. The
-index's absolute paths are never trusted. Active documents (HTML, SVG, XML)
-are sandboxed with no scripts and no network.
+name or folder, no symlink anywhere on the path, inside the workspace (or inside
+the included part of a project linked in linked-projects.json). The index's
+absolute paths are never trusted. Active documents (HTML, SVG, XML) are
+sandboxed with no scripts and no network.
 """
 
 from __future__ import annotations
@@ -106,12 +107,12 @@ def privacy_violation(rel: str) -> str | None:
 
 
 
-def _rule_violation(parts: list[str]) -> str | None:
+def _rule_violation(parts: list[str], linked: dict | None = None) -> str | None:
     if len(parts) == 1:
         ext = Path(parts[0]).suffix.lstrip(".").lower()
         if _rules.classify_type(ext, parts[0]) not in _rules.ROOT_FILE_TYPES:
             return "root_type"
-    elif parts[0] not in _rules.INCLUDE_ROOTS:
+    elif parts[0] not in _rules.INCLUDE_ROOTS and _rules.linked_source(linked or {}, parts) is None:
         return "outside_scope"
     for i, part in enumerate(parts):
         reason = _rules.exclusion("/".join(parts[: i + 1]), part, i < len(parts) - 1)
@@ -128,19 +129,25 @@ def resolve_file(workspace: Path, index_path: Path, rel: str) -> Path:
     parts = rel.split("/")
     if any(p in ("", ".", "..") for p in parts):
         raise ContentError(403, "Invalid path")
-    if _rule_violation(parts):
+    try:
+        linked = _rules.load_linked(workspace)
+    except ValueError as exc:
+        raise ContentError(503, "Linked project configuration invalid") from exc
+    if _rule_violation(parts, linked):
         raise ContentError(403, "Not available")
     live_artifact = parts[0] == ARTIFACTS_DIR and _catalog.is_artifact("/".join(parts[1:]))
     if not live_artifact and rel not in indexed_paths(index_path):
         raise ContentError(403, "Not in the workspace index")
-    for i in range(1, len(parts) + 1):
-        if workspace.joinpath(*parts[:i]).is_symlink():
+    # A linked project's files live in its own root; the virtual top folder is not on disk.
+    base, parts = (linked[parts[0]][0], parts[1:]) if parts[0] in linked else (workspace, parts)
+    for i in range(0 if base is not workspace else 1, len(parts) + 1):
+        if base.joinpath(*parts[:i]).is_symlink():
             raise ContentError(403, "Not available")
-    target = workspace.joinpath(*parts)
+    target = base.joinpath(*parts)
     if not target.is_file():
         raise ContentError(404, "File not found")
     resolved = target.resolve()
-    if not resolved.is_relative_to(workspace.resolve()):
+    if not resolved.is_relative_to(base.resolve()):
         raise ContentError(403, "Not available")
     return resolved
 
@@ -156,6 +163,7 @@ PASSIVE_TYPES = {
     ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
     ".webp": "image/webp", ".avif": "image/avif", ".bmp": "image/bmp", ".ico": "image/x-icon",
     ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf",
+    ".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime",
 }
 # Everything the indexer can preview is shown as source, never executed.
 TEXT_EXT = {f".{e}" for e in _rules.PREVIEWABLE} - set(ACTIVE_TYPES) - set(PASSIVE_TYPES)

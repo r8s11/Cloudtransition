@@ -1,0 +1,61 @@
+{
+  "status": "problems",
+  "problems": [
+    {
+      "kind": "postings_drift",
+      "path": "second-brain/memories/2026-11-09-nebulizer-settings.md",
+      "detail": "postings index missing or out of date; run `brain.py index`"
+    },
+    {
+      "kind": "postings_drift",
+      "path": "second-brain/memories/2026-11-10-nebulizer-settings-update.md",
+      "detail": "postings index missing or out of date; run `brain.py index`"
+    },
+    {
+      "kind": "postings_drift",
+      "path": "second-brain/memories/2026-11-11-debt-avalanche.md",
+      "detail": "postings index missing or out of date; run `brain.py index`"
+    },
+    {
+      "kind": "postings_drift",
+      "path": "CODE.md",
+      "detail": "postings index missing or out of date; run `brain.py index`"
+    },
+    {
+      "kind": "postings_drift",
+      "path": "projects/salsa/README.md",
+      "detail": "postings index missing or out of date; run `brain.py index`"
+    },
+    {
+      "kind": "postings_drift",
+      "path": "second-brain/README.md",
+      "detail": "postings index missing or out of date; run `brain.py index`"
+    },
+    {
+      "kind": "postings_drift",
+      "path": "MONEY.md",
+      "detail": "postings index missing or out of date; run `brain.py index`"
+    },
+    {
+      "kind": "postings_drift",
+      "path": "finance/tracker.yml",
+      "detail": "postings index missing or out of date; run `brain.py index`"
+    },
+    {
+      "kind": "postings_drift",
+      "path": "OPERATIONS.md",
+      "detail": "postings index missing or out of date; run `brain.py index`"
+    },
+    {
+      "kind": "postings_drift",
+      "path": "TASKS.md",
+      "detail": "postings index missing or out of date; run `brain.py index`"
+    }
+  ],
+  "counts": {
+    "sources": 7,
+    "memories": 3,
+    "catalogue_bytes": 2295
+  },
+  [..]
+}

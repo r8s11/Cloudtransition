@@ -53,7 +53,7 @@
   .role { font-weight: 600; font-size: 11pt; margin-top: 1mm; }
   .meta { font-size: 9pt; color: var(--ink-mid); margin-top: 1mm; }
   .stamp { text-align: right; font-size: 8pt; color: var(--ink-muted); overflow-wrap: anywhere; }
-  .stamp strong { display: block; font-size: 9.5pt; color: var(--ink); font-family: var(--mono); }
+  .stamp strong { display: block; font-size: 9.5pt; color: var(--ink); font-family: var(--mono); white-space: nowrap; }
   .cols { display: grid; grid-template-columns: minmax(0, 62mm) minmax(0, 1fr); gap: 8mm; align-items: start; }
   .cols > div, .section, .check { min-width: 0; }
   .section { margin-bottom: 4mm; break-inside: avoid; }
@@ -80,22 +80,61 @@
   .files { font-size: 8.5pt; }
   .files li { padding: 0.7mm 0; overflow-wrap: anywhere; }
   .files .path { display: block; font-family: var(--mono); font-size: 8pt; color: var(--ink-muted); }
-  .history li { display: grid; grid-template-columns: 20mm 1fr; gap: 2mm; padding: 1mm 0; font-size: 8.5pt; border-bottom: 1px dotted var(--rule); }
+  .files .file-name { display: none; font-family: var(--mono); color: var(--ink-muted); }
+  .history li { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3mm; padding: 1mm 0; font-size: 8.5pt; border-bottom: 1px dotted var(--rule); }
+  /* Long URLs in a signal's notes wrap inside the column instead of spilling out. */
+  .history li > * { min-width: 0; overflow-wrap: anywhere; }
   .history .date { font-family: var(--mono); color: var(--ink-muted); }
   .history .stage { font-weight: 600; }
   .empty { font-size: 8.5pt; color: var(--ink-muted); font-style: italic; overflow-wrap: anywhere; }
+  .print-only { display: none; }
+  /* Write-in lines: a few on screen, a full block on paper. */
+  .lines div:nth-child(n+5) { display: none; }
   footer { margin-top: 4mm; padding-top: 2mm; border-top: 1px solid var(--rule); font-size: 7.5pt; color: var(--ink-muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4mm; }
   footer span { min-width: 0; overflow-wrap: anywhere; }
   .mono { font-family: var(--mono); }
+  /* The bar floats over the sheet, so it gets a paper material and a soft
+     edge instead of letting headings scroll under the button. */
   .print-bar {
-    position: sticky; top: 0; display: flex; justify-content: flex-end; gap: 6px;
-    padding: 0 0 5mm;
+    position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; gap: 6px;
+    padding: 8px 0; margin-bottom: 4mm;
+    background: color-mix(in srgb, var(--paper) 85%, transparent);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  }
+  .print-bar::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 3mm;
+    background: linear-gradient(color-mix(in srgb, var(--paper) 85%, transparent), transparent);
+    pointer-events: none;
   }
   .print-bar button {
     font: inherit; font-weight: 600; padding: 6px 14px; border-radius: 6px;
-    border: 1px solid var(--ink-mid); background: var(--fold); color: var(--ink); cursor: pointer;
+    border: 1px solid var(--ink-mid); background: var(--fold); color: var(--ink); cursor: pointer; white-space: nowrap;
+    transition: transform 100ms cubic-bezier(0.23, 1, 0.32, 1), background-color 120ms ease;
+  }
+  .print-bar button:active { transform: scale(0.97); }
+  .print-bar button:focus-visible { outline: 2px solid var(--vermilion); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) {
+    .print-bar button:hover { background: #e6d6b8; }
   }
   .print-bar span { align-self: center; font-size: 8pt; color: var(--ink-muted); }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .print-bar { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .print-bar::after { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .print-bar button:active { transform: none; }
+  }
+  @media (pointer: coarse) {
+    .print-bar button { min-height: 44px; }
+  }
+  @media screen {
+    /* On screen the sheet is read at arm's length: nothing under 12px. */
+    h2, .stamp, .contact .sub, .files .path, .print-bar span, footer { font-size: 12px; }
+    .meta, dl div, .files, .history li, .empty, .prose { font-size: 13px; }
+    .stamp strong { font-size: 13px; }
+    /* Squares are for a pen on paper; on screen they would look tappable. */
+    .check::before { width: 5px; height: 5px; margin: 0.55em 0 0 1px; border: 0; border-radius: 50%; background: var(--ink-mid); }
+  }
   @media screen and (max-width: 620px) {
     body { padding: 16px; }
     header { flex-direction: column; gap: 2mm; }
@@ -112,7 +151,12 @@
     .contact { padding: 1.1mm 0; }
     dl div { padding: 0.5mm 0; }
     .files, .history li, .empty { font-size: 9pt; }
-    .files .path, .workspace { display: none; }
+    .files .path, .workspace, .screen-only { display: none; }
+    .files .file-name { display: inline; }
+    .print-only { display: block; }
+    .lines div:nth-child(n+5) { display: block; }
+    /* Write-in lines must survive a light printer; the dividers stay faint. */
+    .lines div { border-bottom-color: #a99c84; }
     .print-bar { display: none; }
     a { border-bottom: 0; }
     .stamp { max-width: 62mm; }
@@ -137,8 +181,8 @@
     </p>
   </div>
   <div class="stamp">
-    {% if row.next_step and row.status not in ("rejected", "withdrawn") %}<strong>{{ row.next_step.date }}</strong>{{ row.next_step.task }}
-    {% elif row.status in ("rejected", "withdrawn") %}<strong>Closed{% if row.last_event %} &middot; {{ row.last_event.date }}{% endif %}</strong>
+    {% if row.next_step and not row.archived %}<strong>{{ row.next_step.date }}</strong>{{ row.next_step.task }}
+    {% elif row.archived %}<strong>Archived{% if row.last_event %} &middot; {{ row.last_event.date }}{% endif %}</strong>
     {% else %}<strong>{{ printed }}</strong>printed{% endif %}
   </div>
 </header>
@@ -173,14 +217,21 @@
       <h2>Files</h2>
       {% if row.resume or row.prep_files %}
       <ul class="files">
-        {% if row.resume %}<li>Resume<span class="path">resume/{{ row.resume }}</span></li>{% endif %}
-        {% for f in row.prep_files %}<li>{{ f.label }}{% if not f.href %} <em>(recorded, file missing)</em>{% endif %}<span class="path">{{ f.path }}</span></li>{% endfor %}
+        {% if row.resume %}<li>Resume <span class="file-name">{{ row.resume.split("/")[-1] }}</span><span class="path">resume/{{ row.resume }}</span></li>{% endif %}
+        {% for f in row.prep_files %}<li>{{ f.label }} <span class="file-name">{{ f.path.split("/")[-1] }}</span>{% if not f.href %} <em>(recorded, file missing)</em>{% endif %}<span class="path">{{ f.path }}</span></li>{% endfor %}
       </ul>
       {% else %}
       <p class="empty">No resume or prep files recorded.</p>
       {% endif %}
       <p class="empty workspace" style="margin-top:2mm">Workspace: {{ workspace }}</p>
     </section>
+
+    {% if pitch %}
+    <section class="section">
+      <h2>Pitch</h2>
+      <p class="prose">{{ pitch }}</p>
+    </section>
+    {% endif %}
 
     {% if row.fit_notes %}
     <section class="section">
@@ -200,7 +251,8 @@
         {% endfor %}
       </ul>
       {% else %}
-      <p class="empty">None written yet. Add them in Interview mode.</p>
+      <p class="empty screen-only">None written yet. Add them in Interview mode.</p>
+      <div class="lines print-only">{% for _ in range(4) %}<div></div>{% endfor %}</div>
       {% endif %}
     </section>
 
@@ -213,7 +265,8 @@
         {% endfor %}
       </ul>
       {% else %}
-      <p class="empty">None written yet. Add them in Interview mode.</p>
+      <p class="empty screen-only">None written yet. Add them in Interview mode.</p>
+      <div class="lines print-only">{% for _ in range(4) %}<div></div>{% endfor %}</div>
       {% endif %}
     </section>
 
@@ -235,7 +288,7 @@
       <h2>Notes</h2>
       {% if row.notes %}<p class="prose">{{ row.notes }}</p>{% endif %}
       <div class="lines">
-        {% for _ in range(4) %}<div></div>{% endfor %}
+        {% for _ in range(10) %}<div></div>{% endfor %}
       </div>
     </section>
   </div>

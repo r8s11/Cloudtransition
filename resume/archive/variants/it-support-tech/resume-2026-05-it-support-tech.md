@@ -4,7 +4,7 @@ Bronx, NY | 978-444-0922 | mail@roosevelt.info | [LinkedIn](https://www.linkedin
 
 **PROFESSIONAL SUMMARY**
 
-IT Help Desk Specialist with 10+ years supporting distributed technical environments across finance, healthcare, and biotech. Skilled in end-user device management, account administration, and SaaS troubleshooting, maintaining over 95% SLA compliance and owning ticket resolution through precise documentation and process adherence. Experienced in AV support for conference rooms and bilingual in English and Spanish.
+IT Systems & Endpoint Engineer with 10+ years supporting distributed technical environments across finance, healthcare, and biotech. Skilled in end-user device management, account administration, and SaaS troubleshooting, maintaining over 95% SLA compliance and owning ticket resolution through precise documentation and process adherence. Experienced in AV support for conference rooms and bilingual in English and Spanish.
 
 **CERTIFICATIONS**
 
@@ -47,7 +47,7 @@ IT Help Desk Specialist with 10+ years supporting distributed technical environm
 **IT Specialist** — Ventus Therapeutics, Waltham, MA _Jul 2022 – Jun 2023_
 
 - Co-managed the Office 365 tenant for 100+ users — provisioning, licensing, security, compliance, and account administration
-- Built Jira Service Management from the ground up, formalizing IT support where no system existed
+- Built Jira Service Management from the ground up, formalizing service management where no system existed
 - Introduced GitHub Enterprise for the development team, enabling modern version control and collaboration
 - Established a centralized SQL Server infrastructure for lab data, improving researcher accessibility
 - Led IT infrastructure setup during office relocation — zero unplanned downtime
@@ -81,6 +81,6 @@ IT Help Desk Specialist with 10+ years supporting distributed technical environm
 
 **B.S. in Computer Science (in progress)** — Southern New Hampshire University (SNHU) _Apr 2026 – Present_
 
-_Resume version: IT Support Technician — May 2026_
+_Resume version: IT Systems & Endpoint Engineer — May 2026_
 
 <!-- ATS Keywords: IT support technician, help desk, help desk specialist, PC support, mobile device support, Tier 1, Tier 2, customer service, ticket resolution, SaaS troubleshooting, SOP, standard operating procedures, end-user device management, account administration, AV support, conference rooms, Zendesk, ServiceNow, ConnectWise, Jira Service Management, M365, Microsoft 365, Office 365, Entra ID, Azure AD, Intune, MDM, Apple Business Manager, ABM, ADE, Active Directory, Group Policy, DNS, DHCP, VMware, SQL Server, Cisco Meraki, FortiGate, VPN, CyberArk, Okta, Cortex XDR, Defender, HIPAA, Windows 10, Windows 11, macOS, AWS Cloud Practitioner, AZ-900, bilingual, Spanish, veteran -->

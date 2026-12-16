@@ -1,0 +1,4 @@
+bin.name = "brain"
+args = ["--root", "rust/fixtures/ws-no-postings", "query", "--no-reindex", "nebulizer"]
+status.code = 0
+fs.sandbox = true

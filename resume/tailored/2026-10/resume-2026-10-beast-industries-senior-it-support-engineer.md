@@ -1,8 +1,8 @@
 # Roosevelt Segura
 
-**Senior IT Support Engineer · macOS & Windows · Intune MDM · Microsoft 365**
+**IT Systems & Endpoint Engineer · macOS & Windows · Intune MDM · Microsoft 365**
 
-Brooklyn, NY | 978-444-0922 | mail@roosevelt.info | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
+Brooklyn, NY 11210 | 978-397-2353 | Roosevelt.bseg@gmail.com | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
 
 Open to on-site (NYC), hybrid, or remote
 
@@ -10,7 +10,7 @@ Open to on-site (NYC), hybrid, or remote
 
 ## Professional Summary
 
-IT Support Engineer with 10+ years supporting macOS and Windows environments across biotech, healthcare, and scientific organizations, with hybrid on-site and remote support experience. Hands-on with Intune MDM and Apple Business Manager, Microsoft 365 administration, Active Directory, and networking fundamentals (DNS, DHCP, VPN). configured and deployed laptops, mobile devices, and Windows endpoints, supported conference-room A/V and peripherals, and maintained asset records through the device lifecycle — most recently across 100+ Windows endpoints for the NY Ross Buying Office. Maintained 95%+ SLA compliance. Bilingual English/Spanish. U.S. Army Reserve veteran.
+IT systems and endpoint engineer focused on macOS and Windows environments across biotech, healthcare, and scientific organizations. Hands-on with Intune MDM and Apple Business Manager, Microsoft 365 administration, Active Directory, and networking fundamentals (DNS, DHCP, VPN). Configured and deployed laptops, mobile devices, and Windows endpoints, supported conference-room A/V and peripherals, and maintained asset records through the device lifecycle — most recently across 100+ Windows endpoints for the NY Ross Buying Office. Maintained 95%+ SLA compliance. Bilingual English/Spanish. U.S. Army Reserve veteran.
 
 ---
 

@@ -1,0 +1,60 @@
+{# Connections — opened from the Agents tab. Shows only set/missing and the last 4
+   characters; Test runs one free check on the server and returns pass or fail. #}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Connections — CloudTransition</title>
+<link rel="stylesheet" href="/static/tokens.css?v=findings-1">
+<link rel="stylesheet" href="/static/deck.css?v=findings-1">
+<style>
+  body.deck { margin: 0; padding: 20px 16px 48px; background: var(--deck-ground); color-scheme: dark; }
+  main { max-width: 820px; margin: 0 auto; }
+  .deck h1 { margin: 12px 0 4px; font-size: 24px; color: var(--ink-strong); }
+  .deck table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 16px; }
+  .deck th, .deck td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--deck-line, currentColor); }
+  .deck td code { font-family: "JetBrains Mono", monospace; }
+  .deck button { min-height: 44px; }
+</style>
+</head>
+<body class="deck">
+<main>
+  <a class="deck-btn deck-btn-ghost" href="/#agents">&larr; Dashboard</a>
+  <h1>Connections</h1>
+  <p>Keys and logins this server process can see. Full keys never leave the server.</p>
+  <table>
+    <thead><tr><th>Service</th><th>Source</th><th>State</th><th>Last 4</th><th>Check</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td>{{ r.label }}</td>
+        <td>{{ r.source }}</td>
+        <td>{{ r.state }}</td>
+        <td>{% if r.last4 %}<code>…{{ r.last4 }}</code>{% else %}&mdash;{% endif %}</td>
+        <td>
+          {% if r.testable %}<button type="button" class="deck-btn" data-test="{{ r.id }}">Test</button>{% else %}No free check{% endif %}
+          <span role="status" aria-live="polite" data-result="{{ r.id }}"></span>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</main>
+<script>
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-test]");
+  if (!btn) return;
+  const out = document.querySelector(`[data-result="${btn.dataset.test}"]`);
+  btn.disabled = true;
+  out.textContent = "Checking…";
+  fetch(`/api/connections/${btn.dataset.test}/test`, { method: "POST", headers: { "X-Requested-With": "XMLHttpRequest" } })
+    .then((r) => r.json())
+    .then((d) => { out.textContent = d.result === "pass" ? ` pass (${d.detail})` : ` fail (${d.detail || d.error})`; })
+    .catch(() => { out.textContent = " fail (no reply)"; })
+    .finally(() => { btn.disabled = false; });
+});
+</script>
+</body>
+</html>

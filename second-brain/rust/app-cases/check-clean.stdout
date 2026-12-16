@@ -1,0 +1,10 @@
+{
+  "status": "ok",
+  "problems": [],
+  "counts": {
+    "sources": 7,
+    "memories": 3,
+    "catalogue_bytes": 2295
+  },
+  [..]
+}

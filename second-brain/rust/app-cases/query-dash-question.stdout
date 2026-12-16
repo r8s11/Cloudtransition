@@ -1,0 +1,15 @@
+{
+  "status": "empty_question",
+  "question": "-x",
+  "evidence": [],
+  "files_opened": 0,
+  [..],
+  "keywords": [],
+  "source": null,
+  "pointer": null,
+  "candidates": [],
+  "opened": [],
+  "bytes_opened": 0,
+  "redactions": 0,
+  "message": "no searchable keywords after stripping filler words"
+}

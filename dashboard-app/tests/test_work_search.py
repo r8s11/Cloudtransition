@@ -94,3 +94,68 @@ def test_endpoints_persist_edit_filter_and_reject_unsafe_writes(tmp_path, monkey
 def test_corrupt_ledger_is_not_overwritten():
     with pytest.raises(ValueError):
         ws.save("work_search_activities: not-a-list\n", ACTIVITY, today=date(2026, 11, 16))
+
+
+def test_csv_week_escapes_commas_and_downloads(tmp_path, monkeypatch):
+    import csv, io
+    target = tmp_path / "job-applications.yml"
+    rows = [dict(ACTIVITY, address="12 Example Street, Suite 4, New York, NY"),
+            dict(ACTIVITY, id="2", date="2026-11-17", position="", address="", result='Said "maybe"')]
+    target.write_text(yaml.safe_dump({"work_search_activities": rows}))
+    monkeypatch.setattr(config, "JOBS_FILE", target)
+    monkeypatch.setattr(run_routes, "_warm_skill_catalog", lambda: None)
+    with TestClient(module.app) as client:
+        response = client.get("/api/career/work-search.csv?start=2026-11-16")
+    assert response.status_code == 200
+    assert response.headers["content-disposition"] == 'attachment; filename="work-search-activities-2026-11-16.csv"'
+    parsed = list(csv.reader(io.StringIO(response.text)))
+    assert parsed[0] == ["Date of Activity", "Type of Activity", "Activity Description", "Position applied for",
+                         "Business / Employer name and address", "Result of contact"]
+    assert parsed[1][0] == "11/16/2026"
+    assert parsed[1][4] == "Example Employer\n12 Example Street, Suite 4, New York, NY"
+    assert parsed[2][3] == "Not recorded"
+    assert parsed[2][4] == "Example Employer\nEmployer address: Not recorded"
+    assert parsed[2][5] == 'Said "maybe"'
+
+
+def test_one_bad_row_is_skipped_with_a_named_warning(tmp_path, monkeypatch):
+    """Session 36: a `date: nope` row no longer hides every week or the CSV."""
+    bad = dict(ACTIVITY, id="bad", date="nope", employer="Broken Row Inc")
+    good = dict(ACTIVITY, date="2026-11-17")
+    tracker = tmp_path / "job-applications.yml"
+    tracker.write_text(yaml.safe_dump({ws.SECTION: [bad, good, "stray text"]}))
+    monkeypatch.setattr(config, "JOBS_FILE", tracker)
+    with TestClient(module.app) as client:
+        week = client.get("/api/career/work-search?start=2026-11-16").json()
+        csv = client.get("/api/career/work-search.csv?start=2026-11-16")
+        # A save made without a known week start gets the Monday–Sunday week around its date.
+        around = client.get("/api/career/work-search?around=2026-11-19").json()
+    assert [a["date"] for a in week["activities"]] == ["2026-11-17"]
+    assert any("Broken Row Inc" in w and "'nope'" in w for w in week["warnings"])
+    assert any("entry 3" in w for w in week["warnings"])
+    assert csv.status_code == 200 and "Example Employer" in csv.text
+    assert (around["start"], around["end"]) == ("2026-11-16", "2026-11-22")
+
+
+def test_week_offers_one_prefill_for_each_unlogged_application(tmp_path, monkeypatch):
+    """Session 37: two applications, one logged activity -> one prefilled offer; nothing is written."""
+    data = {
+        "active_applications": [
+            {"company": "Example Employer", "role": "Support Engineer", "status": "applied",
+             "timeline": [{"date": "2026-11-17", "stage": "applied"}]},
+            {"company": "Second Co", "role": "Help Desk", "status": "waiting",
+             "timeline": [{"date": "2026-11-18", "stage": "applied"}]},
+            {"company": "Last Week", "role": "Admin", "status": "applied",
+             "timeline": [{"date": "2026-11-10", "stage": "applied"}]},
+        ],
+        ws.SECTION: [dict(ACTIVITY, date="2026-11-17")],
+    }
+    tracker = tmp_path / "job-applications.yml"
+    tracker.write_text(yaml.safe_dump(data))
+    before = tracker.read_bytes()
+    monkeypatch.setattr(config, "JOBS_FILE", tracker)
+    with TestClient(module.app) as client:
+        week = client.get("/api/career/work-search?start=2026-11-16").json()
+    assert (week["applied_count"], week["logged_count"]) == (2, 1)
+    assert week["offers"] == [{"date": "2026-11-18", "employer": "Second Co", "position": "Help Desk"}]
+    assert tracker.read_bytes() == before

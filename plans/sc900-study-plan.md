@@ -14,10 +14,10 @@
 ## Why SC-900
 
 - **Fills a gap.** Rebuilds the security credential your Security+ CE used to provide (expired 2019).
-- **Natural stepping stone.** Feeds directly into AZ-500 (your 2027-Q1 roadmap target) without redundant study.
-- **NYC market fit.** Cloud + security is the highest-paying combo in the NYC tech market — this cert lets you start that conversation today instead of waiting until AZ-500.
+- **Natural stepping stone.** Feeds directly into SC-500 (Cloud and AI Security Engineer, which replaced AZ-500; roadmap target 2028) without redundant study.
+- **NYC market fit.** Cloud + security is the highest-paying combo in the NYC tech market — this cert lets you start that conversation today instead of waiting until SC-500.
 - **Leverages AZ-900.** The Azure conceptual overlap with your existing Fundamentals knowledge cuts ~30% of the study load.
-- **Low friction.** No hands-on Azure labs required to pass (unlike AZ-204). Mostly concepts and service awareness.
+- **Low friction.** No hands-on Azure labs required to pass (unlike AZ-104). Mostly concepts and service awareness.
 
 ---
 
@@ -196,7 +196,7 @@ The exam is scored across four skill areas. Official breakdown:
 
 Update these as you progress:
 
-- [ ] Day 1: Check Microsoft Virtual Training Days for free voucher opportunity
+- [x] Day 1: Check Microsoft Virtual Training Days for free voucher opportunity
 - [ ] Week 1 quiz: ___% (target 70%+)
 - [ ] Week 2 quiz: ___% (target 75%+)
 - [ ] Week 3 practice exam #1: ___% (target 70%+)
@@ -214,4 +214,4 @@ Update these as you progress:
 - **If you hit 80%+ on practice exam #2 early:** book the exam sooner and free up time for ST-02 (FastAPI) work.
 - **If you're below 70% on practice exam #1 in Week 3:** slip the exam by one week rather than failing — a retake costs another $99 (unless you have a voucher).
 - **Pairing with current studies:** SC-900 studying is mostly conceptual reading/videos, so it slots well around your Python Crash Course and SQLBolt work without conflict.
-- **After SC-900:** the logical next low-cost cert is either AI-900 (same voucher pattern, complements AI-102 goal) or you skip fundamentals and go straight to AZ-204 prep per your existing ST-03 plan.
+- **After SC-900:** AZ-104 is next on the cert path (Feb–Jul 2027, [az104-study-plan.md](az104-study-plan.md)), then AZ-401. AI-901 (replaced AI-900) comes later as the stepping stone to AI-103.

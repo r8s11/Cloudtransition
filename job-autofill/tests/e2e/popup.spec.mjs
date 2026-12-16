@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { HELPER, freePort, launch, openPopup, runAutofill, stubContent } from './harness.mjs';
 
@@ -87,7 +88,7 @@ test('U3: edit manual profile fields in the popup', async () => {
     await expect(popup.getByLabel('First name')).toHaveJSProperty('readOnly', true);
     await expect(popup.getByLabel('Email')).toHaveValue('jordan.avery@example.test');
     await expect(popup.getByLabel('Email')).toHaveJSProperty('readOnly', true);
-    await expect(popup.locator('#profile-src')).toContainText('From resume/master.md · read-only');
+    await expect(popup.locator('#profile-src')).toContainText('master.fixture.md · read-only');
 
     await popup.getByLabel('Country').fill('United States');
     await popup.getByLabel('Authorized to work in the US').selectOption('Yes');
@@ -176,7 +177,7 @@ test('U13: pick provider and model from the provider\'s list', async () => {
     expect(cfg.models.openai).toBe('fake-openai-b');
 
     // Claude: the list reloads from its own provider and has no saved pick yet.
-    await popup.getByLabel('Claude').check();
+    await popup.getByLabel('Claude', { exact: true }).check();
     await expect(popup.locator('#model option').nth(1)).toHaveText('fake-anthropic-a');
     expect(await options()).toEqual(['— pick a model —', 'fake-anthropic-a', 'fake-anthropic-b']);
     await expect(popup.locator('#model')).toHaveValue('');
@@ -201,14 +202,33 @@ test('U13: pick provider and model from the provider\'s list', async () => {
 
     // No key: the exact command is shown and the list is not loaded.
     writeFileSync(path.join(h.helper.home, 'keychain.json'), JSON.stringify({ 'job-autofill-anthropic': 'test-key-a' }));
-    await popup.getByLabel('Claude').check();
+    await popup.getByLabel('Claude', { exact: true }).check();
     await expect(popup.locator('#model option').nth(1)).toHaveText('fake-anthropic-a');
     await popup.getByLabel('OpenAI').check();
     await expect(popup.locator('#ai-error')).toContainText('No OpenAI key — run: python3 job-autofill/helper/server.py set-key openai');
     await expect(popup.locator('#model')).toBeDisabled();
     writeFileSync(path.join(h.helper.home, 'keychain.json'), '{}');
-    await popup.getByLabel('Claude').check();
+    await popup.getByLabel('Claude', { exact: true }).check();
     await expect(popup.locator('#ai-error')).toContainText('No Anthropic key — run: python3 job-autofill/helper/server.py set-key anthropic');
+    await popup.close();
+  });
+});
+
+test('OpenRouter: the default provider uses the dashboard key and lists free models only', async () => {
+  await withHelper(async (h) => {
+    writeFileSync(path.join(h.helper.home, 'dashboard.env'), 'OPENROUTER_API_KEY=fixture-dashboard-key\n');
+    await h.pair();
+    await h.page.goto(h.fixtureUrl('index.html'));
+    const { popup } = await openPopup(h.page);
+    await popup.getByRole('tab', { name: 'AI' }).click();
+    await expect(popup.getByRole('radio', { name: 'OpenRouter' })).toBeChecked();
+    await expect(popup.locator('#model option')).toHaveText(['— pick a model —', 'fake/free-a:free', 'fake/zero-b']);
+    await expect(popup.locator('#key-line')).toHaveText('Key: shared with the dashboard and agents (OPENROUTER_API_KEY in dashboard-app/.env)');
+    await popup.locator('#model').selectOption('fake/zero-b');
+    await popup.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(popup.locator('#ai-msg')).toHaveText('Saved');
+    expect(readJson(h, 'config.json').models.openrouter).toBe('fake/zero-b');
+    expect(JSON.stringify(await popup.evaluate(() => chrome.storage.local.get(null)))).not.toContain('fixture-dashboard-key');
     await popup.close();
   });
 });
@@ -221,6 +241,7 @@ test('U13: provider switch cannot save previous provider\'s model', async () => 
     await h.page.goto(h.fixtureUrl('index.html'));
     const { popup } = await openPopup(h.page);
     await popup.getByRole('tab', { name: 'AI' }).click();
+    await popup.getByLabel('Claude', { exact: true }).check(); // the default provider is OpenRouter
     await expect(popup.locator('#model option').nth(1)).toHaveText('fake-anthropic-a');
     await popup.locator('#model').selectOption('fake-anthropic-a');
     await popup.getByRole('button', { name: 'Save', exact: true }).click();
@@ -407,6 +428,21 @@ test('background: DEBUGGER_FILL types trusted text and detaches', async () => {
       type: 'DEBUGGER_FILL', tabId, frameId: 0, selector: '#nope', kind: 'text', value: 'x',
     }), tabId);
     expect(missing).toEqual({ error: 'element not found' });
+    await popup.close();
+  });
+});
+
+test('popup: picking a resume file stores it under uploads and clears the resume error', async () => {
+  await withHelper(async (h) => {
+    await h.pair();
+    const { popup } = await openPopup(h.page);
+    await popup.getByRole('tab', { name: 'Profile' }).click();
+    await popup.locator('#resume-change').click();
+    await popup.locator('#resume-file').setInputFiles(fileURLToPath(new URL('../fixtures/resume.fixture.pdf', import.meta.url)));
+    await expect(popup.locator('#profile-msg')).toHaveText('Resume file saved');
+    await expect(popup.locator('#resume-text')).toContainText('resume.fixture.pdf');
+    await expect(popup.locator('#resume-error')).toBeHidden();
+    expect(readJson(h, 'config.json').resume_pdf).toContain('uploads');
     await popup.close();
   });
 });

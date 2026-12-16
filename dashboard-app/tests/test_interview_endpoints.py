@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -31,7 +32,27 @@ def apps(target: Path) -> list[dict]:
     return yaml.safe_load(target.read_text())["active_applications"]
 
 
+def test_create_returns_an_escaped_row_for_inline_insertion(tracker):
+    tracker.write_text("active_applications:\n")
+    response = TestClient(module.app).post("/api/interviews/create", headers=CSRF, json={
+        "company": "A & B", "role": "Support <Lead>", "track": "gig",
+    })
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["counts"]["gigs"] == 1
+    assert "data-iv-row" in body["html"] and "data-interview " in body["html"]
+    assert "A &amp; B" in body["html"] and "Support &lt;Lead&gt;" in body["html"]
+    assert "<html" not in body["html"]
+
+
 def test_field_update_persists_and_returns_the_rebuilt_row(tracker):
+    tracker.write_text(
+        "active_applications:\n"
+        "  - company: Active Co\n    role: Help Desk\n    status: new_lead\n    priority: medium\n"
+        "  - company: Closed Co\n    role: Support\n    status: rejected\n"
+        "  - company: Old Co\n    role: Support\n    status: archived\n"
+        "  - company: Gig Co\n    role: Evening shift\n    status: new_lead\n    track: gig\n"
+    )
     first = apps(tracker)[0]
     with TestClient(module.app) as client:
         r = client.post(
@@ -48,11 +69,9 @@ def test_field_update_persists_and_returns_the_rebuilt_row(tracker):
     body = r.json()
     assert body["ok"] is True
     assert body["row"]["priority"] == "low"
-    # Tracked counts live threads only; rejected/withdrawn have their own count.
-    live = [a for a in apps(tracker) if a.get("status") not in ("rejected", "withdrawn")]
-    closed = [a for a in apps(tracker) if a.get("status") in ("rejected", "withdrawn")]
-    assert body["counts"]["tracked"] == len(live)
-    assert body["counts"]["closed"] == len(closed)
+    assert body["counts"]["tracked"] == 1
+    assert body["counts"]["closed"] == 2
+    assert body["counts"]["gigs"] == 1
     assert apps(tracker)[0]["priority"] == "low"
 
 
@@ -87,6 +106,29 @@ def test_invalid_status_is_rejected_without_writing(tracker):
         )
     assert r.status_code == 400
     assert tracker.read_text() == before
+
+
+def test_reviewed_status_rejects_a_stale_proposal(tracker):
+    tracker.write_text(
+        "active_applications:\n  - company: Example Co\n    role: IT Support\n"
+        "    status: screening\n    notes: Keep this\n"
+    )
+    first = apps(tracker)[0]
+    before = tracker.read_text()
+    body = {
+        "company": first["company"], "role": first["role"], "field": "status",
+        "value": "waiting", "expected_status": "withdrawn",
+    }
+    with TestClient(module.app) as client:
+        stale = client.post("/api/interviews/field", headers=CSRF, json=body)
+        assert stale.status_code == 409
+        assert tracker.read_text() == before
+        changed = client.post(
+            "/api/interviews/field", headers=CSRF,
+            json={**body, "expected_status": first["status"]},
+        )
+    assert changed.status_code == 200, changed.text
+    assert apps(tracker)[0] == {**first, "status": "waiting"}
 
 
 def test_next_step_signal_and_notes_all_persist(tracker):
@@ -137,6 +179,31 @@ def test_create_application_appends_to_the_tracker(tracker):
     assert r.json()["row"]["company"] == "NewCo"
     assert len(apps(tracker)) == before + 1
     assert apps(tracker)[-1]["next_steps"][0]["task"] == "Follow up"
+
+
+def test_adding_a_link_reading_as_a_lead_moves_it_to_the_row_job_id(tracker, tmp_path, monkeypatch):
+    from core import agents
+
+    outputs = tmp_path / "state" / "job-reader" / "outputs"
+    outputs.mkdir(parents=True)
+    monkeypatch.setattr(agents, "AGENT_STATE", tmp_path / "state")
+    reading = {"job_id": "link-abc123", "title": "Desk Lead", "company": "NewCo",
+               "source_url": "https://jobs.example/1", "required_skills": ["Intune"]}
+    (outputs / "link-abc123.json").write_text(json.dumps(reading))
+    with TestClient(module.app) as client:
+        r = client.post("/api/interviews/create", headers=CSRF, json={
+            "company": "NewCo", "role": "Desk Lead", "job_url": "https://jobs.example/1",
+            "reading_job_id": "link-abc123",
+        })
+        traversal = client.post("/api/interviews/create", headers=CSRF, json={
+            "company": "OtherCo", "role": "Desk Lead", "reading_job_id": "../../tracker",
+        })
+    assert r.status_code == 200, r.text
+    assert not (outputs / "link-abc123.json").exists()
+    moved = json.loads((outputs / "newco-desk-lead.json").read_text())
+    assert moved == {**reading, "job_id": "newco-desk-lead"}
+    assert r.json()["row"]["agent"]["reading"]["sections"]
+    assert traversal.status_code == 200 and sorted(p.name for p in outputs.iterdir()) == ["newco-desk-lead.json"]
 
 
 def test_unknown_application_returns_a_readable_error(tracker):
@@ -276,3 +343,19 @@ def test_sheet_does_not_escape_html_into_markup(tracker):
         )
     assert "<script>alert(1)</script>" not in r.text
     assert "&lt;script&gt;" in r.text
+
+
+def test_pitch_shows_in_detail_and_sheet_only_for_its_own_application(tracker, monkeypatch):
+    from core import agents, prep_kit
+
+    first, second = apps(tracker)[0], apps(tracker)[1]
+    jid = agents.job_id(first["company"], first["role"])
+    monkeypatch.setattr(prep_kit, "load", lambda j: {"pitch": "I fix <b>fleets</b> fast.", "questions": []} if j == jid else None)
+    with TestClient(module.app) as client:
+        own = {"company": first["company"], "role": first["role"]}
+        other = {"company": second["company"], "role": second["role"]}
+        assert client.get("/api/interviews/detail", params=own).json()["row"]["pitch"] == "I fix <b>fleets</b> fast."
+        assert client.get("/api/interviews/detail", params=other).json()["row"]["pitch"] is None
+        sheet = client.get("/interviews/sheet", params=own).text
+        assert "I fix &lt;b&gt;fleets&lt;/b&gt; fast." in sheet
+        assert "I fix" not in client.get("/interviews/sheet", params=other).text

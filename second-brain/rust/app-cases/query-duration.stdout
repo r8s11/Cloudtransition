@@ -1,0 +1,47 @@
+{
+  "status": "ok",
+  "question": "how long does the debt avalanche take",
+  "evidence": [
+    {
+      "path": "second-brain/memories/2026-11-11-debt-avalanche.md",
+      "start_line": 1,
+      "end_line": 8,
+      "text": "# Debt avalanche\n\n> Highest APR first.\n\n_Saved: 2026-11-11T10:00:00Z_\n_Supersedes: 2026-11-09-nebulizer-settings, not-a-valid-id_\n\nPay the card before the loan because its APR is higher."
+    }
+  ],
+  "files_opened": 1,
+  [..],
+  "keywords": [
+    "debt",
+    "avalanch",
+    "take"
+  ],
+  "source": {
+    "path": "second-brain/memories/2026-11-11-debt-avalanche.md",
+    "title": "Debt avalanche",
+    "kind": "memory",
+    "area": "memory",
+    "score": 4.96
+  },
+  "pointer": null,
+  "candidates": [
+    {
+      "path": "second-brain/memories/2026-11-11-debt-avalanche.md",
+      "score": 4.96
+    },
+    {
+      "path": "TASKS.md",
+      "score": 3.055
+    },
+    {
+      "path": "finance/tracker.yml",
+      "score": 0.779
+    }
+  ],
+  "opened": [
+    "second-brain/memories/2026-11-11-debt-avalanche.md"
+  ],
+  "bytes_opened": 187,
+  "redactions": 0,
+  "intent": "duration"
+}

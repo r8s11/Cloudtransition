@@ -1,4 +1,4 @@
-{% from "_macros.html" import metric_table, readout %}
+{% from "_macros.html" import metric_table %}
 <!-- ════════════════════════════════════════════════════════════ -->
 <!-- CAREER PAGE                                                 -->
 <!-- ════════════════════════════════════════════════════════════ -->
@@ -8,24 +8,42 @@
       <h2>Career Hub</h2>
       <p>Goals, networking, and job search &mdash; from your YAML files</p>
     </div>
-    {# Job Applications — 2026: the page's numbers lead the header. #}
-    {{ readout([
-      ("Applied", job_stats["applied"], "color-blue"),
-      ("Screening", job_stats["screening"], "color-yellow"),
-      ("Interviews", job_stats["interviews"], "color-purple"),
-      ("Onsites", job_stats["onsites"], "color-accent"),
-      ("Offers", job_stats["offers"], "color-green"),
-      ("Pending", job_stats["pending"], "color-muted"),
-    ], "Job Applications — 2026") }}
+    <dl class="hud-readout" aria-label="Current application pipeline">
+      {% for label, key, tone in [
+        ("Tracked", "tracked", "color-blue"),
+        ("In conversation", "active", "color-purple"),
+        ("New leads", "leads", "color-yellow"),
+        ("Waiting", "waiting", ""),
+        ("High priority", "high", "color-accent"),
+      ] %}
+      <div><dt>{{ label }}</dt><dd class="{{ tone }}" data-interview-count="{{ key }}">{{ interview_counts[key] if career_pipeline_available else "Unknown" }}</dd></div>
+      {% endfor %}
+    </dl>
   </div>
 
   <div class="hud-stage">
   <!-- Focal column: the weekly report, then the year's success metrics -->
   <div class="span-8 hud-wing">
+  {% if outreach is defined %}
+  <section class="card outreach" aria-labelledby="outreachTitle">
+    <h3 class="card-title" id="outreachTitle">Outreach streak</h3>
+    <p class="outreach-summary">
+      <strong class="mono">{{ outreach.streak }}</strong> workday{{ '' if outreach.streak == 1 else 's' }} at {{ outreach.target }}+/day
+      &middot; today <span class="mono">{{ outreach.today }}/{{ outreach.target }}</span>
+      &middot; <span class="mono">{{ outreach.total }}</span> in 100 days
+    </p>
+    <div class="outreach-grid" role="img" aria-label="Applications and outreach per day for the last 100 days; {{ outreach.total }} total.">
+      {% for _ in range(outreach.lead_blanks) %}<span class="outreach-cell" data-level="blank"></span>{% endfor %}
+      {% for c in outreach.cells %}<span class="outreach-cell" data-level="{{ c.level }}" title="{{ c.date }}: {{ c.count }}"></span>{% endfor %}
+    </div>
+    <p class="outreach-key"><span class="outreach-cell" data-level="none"></span> none <span class="outreach-cell" data-level="some"></span> below target <span class="outreach-cell" data-level="met"></span> target met <span class="outreach-cell" data-level="rest"></span> weekend</p>
+  </section>
+  {% endif %}
   <section class="card work-search" id="workSearch" aria-labelledby="workSearchTitle">
     <div class="work-search-heading">
       <h3 id="workSearchTitle">Weekly work-search report</h3>
       <button class="action-btn" type="button" id="workSearchCopy" disabled>Copy week report</button>
+      <a class="action-btn action-btn-ghost" id="workSearchCsv" hidden>Download CSV</a>
     </div>
     <p class="interview-note">Choose the first date of your claim week. Copy recorded details into your form; this report does not submit a claim or determine eligibility.</p>
     <form class="work-search-period" id="workSearchPeriod">
@@ -115,11 +133,9 @@
       <h3 class="card-title" id="netGoalsTitle">Networking Goals</h3>
       {% for g in net_goals %}
       <div class="net-goal">
-        <div class="net-goal-text">
-          <h4>{{ g.goal }}</h4>
-          <p>Progress for 2026</p>
-        </div>
-        <div class="net-goal-progress">{{ g.progress }}</div>
+        <h4 class="net-goal-text">{{ g.goal }}</h4>
+        {# Nothing logged yet is not progress: the count stays muted until it moves. #}
+        <div class="net-goal-progress{% if (g.progress|string).split('/')[0].strip() in ('0', '') %} is-zero{% endif %}">{{ g.progress }}</div>
       </div>
       {% endfor %}
 
@@ -131,32 +147,21 @@
       {% endif %}
     </section>
 
-    {# Once applications exist the header readout carries the numbers; this
-       panel only explains the empty state. #}
-    {% if job_stats.applied == 0 %}
-    <section class="card" aria-labelledby="jobAppsTitle">
-      <h3 class="card-title" id="jobAppsTitle">Job Applications &mdash; 2026</h3>
-      <div class="empty-state empty-state-pad">
-        <p>Job search begins Week 49 (December). Update interviews/job-applications.yml when ready.</p>
-      </div>
-    </section>
-    {% endif %}
 
     <section class="card" aria-labelledby="appChecklistTitle">
       <h3 class="card-title" id="appChecklistTitle">Application Checklist</h3>
-      {% for item in app_checklist %}
-      <div class="task-item">
-        <div class="task-check" role="checkbox" aria-checked="false" aria-label="{{ item }}"></div>
-        <span class="task-text">{{ item }}</span>
-      </div>
-      {% endfor %}
+      <ul class="feature-list">
+        {% for item in app_checklist %}
+        <li>{{ item }}</li>
+        {% endfor %}
+      </ul>
     </section>
 
     <section class="card" aria-labelledby="careerGoalsTitle">
       <h3 class="card-title" id="careerGoalsTitle">Career Goals</h3>
       {% if has_goals %}
       <h4 class="card-subtitle">{{ vision.title }}</h4>
-      <p>{{ vision.description }}</p>
+      <p class="career-vision">{{ vision.description }}</p>
       {% else %}
       <div class="empty-state">
         <div class="empty-icon">&#x1F3AF;</div>

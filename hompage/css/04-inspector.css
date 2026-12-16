@@ -1,0 +1,66 @@
+/* =========================================================================
+   MODULE 04 // FLOATING 3D GRAPH NODE INSPECTOR CARD (z: 14)
+   ========================================================================= */
+#graph-inspector {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 222px;
+  background: rgba(5, 15, 27, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--fui-cyan);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.78), inset 0 0 16px rgba(92, 225, 230, 0.14);
+  padding: 9px 11px;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 14;
+  transition: opacity 0.18s ease, border-color 0.25s ease;
+  will-change: transform, opacity;
+}
+
+#graph-inspector.visible {
+  opacity: 1;
+}
+
+body[data-state="alert"] #graph-inspector {
+  border-color: var(--fui-amber);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.78), inset 0 0 16px rgba(255, 170, 43, 0.18);
+}
+
+.gi-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(92, 225, 230, 0.22);
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+}
+
+.gi-id {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.08em;
+}
+
+.gi-role {
+  font-size: 9px;
+  color: var(--fui-cyan);
+  letter-spacing: 0.08em;
+}
+
+body[data-state="alert"] .gi-role {
+  color: var(--fui-amber);
+}
+
+.gi-grid {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 3px 10px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gi-k { color: var(--fui-text-muted); }
+.gi-v { color: var(--fui-cyan-bright); text-align: right; }

@@ -132,7 +132,7 @@
 | Book                         | Chapters             | Time      | Priority     |
 | ---------------------------- | -------------------- | --------- | ------------ |
 | **Learning React**           | Complete (300 pages) | 7 hours   | High         |
-| **Exam Ref AZ-204**          | Reference only       | As needed | ⭐ Essential |
+| **Exam Ref AZ-104**          | Reference only       | As needed | ⭐ Essential |
 | **The Pragmatic Programmer** | Start (Ch 1-4)       | 4 hours   | High         |
 
 **Companion Video Courses (O'Reilly):**
@@ -143,12 +143,12 @@
 **Daily Schedule:**
 
 - Morning: Learning React (code along — building frontend for your FastAPI backend)
-- Evening: AZ-204 exam prep + Pragmatic Programmer
+- Evening: AZ-104 exam prep + Pragmatic Programmer
 
 **Key Takeaways to Note:**
 
 - React component patterns, hooks, state management
-- Azure service specifics for AZ-204
+- Azure service specifics for AZ-104
 - DRY, YAGNI principles
 
 ---
@@ -420,11 +420,10 @@ Ch 13-17: Algorithms
 
 ---
 
-#### 12. "Exam Ref AZ-204" - Microsoft Press
+#### 12. "Exam Ref AZ-104 Microsoft Azure Administrator" - Harshul Patel, Microsoft Press
 
 **Type:** Certification guide
-**Pages:** 350
-**Best For:** AZ-204 exam prep
+**Best For:** AZ-104 exam prep (prerequisite for AZ-401; replaces Exam Ref AZ-204 — AZ-204 retired 2026-07-31)
 
 ---
 
@@ -481,7 +480,7 @@ Ch 13-17: Algorithms
 | 11-12 | 100        | Continue both                                |
 | 13-14 | 100        | SQL in 10 Minutes, Terraform                 |
 | 15-16 | 100        | Continue both                                |
-| 17-18 | 80         | Learning React, AZ-204, Pragmatic Programmer |
+| 17-18 | 80         | Learning React, AZ-104, Pragmatic Programmer |
 | 19-20 | 80         | Continue all three                           |
 | 21-28 | 60/week    | Cracking Interview, Accelerate               |
 
@@ -619,7 +618,7 @@ def example():
 ### Weeks 17-20
 
 - [ ] Learning React (complete)
-- [ ] AZ-204 reference used
+- [ ] AZ-104 reference used
 - [ ] Pragmatic Programmer started
 - [ ] 900+ total pages
 

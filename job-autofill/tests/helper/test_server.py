@@ -1,3 +1,4 @@
+import base64
 import http.client
 import io
 import json
@@ -483,6 +484,56 @@ class CliTest(unittest.TestCase):
             proc.terminate()
             proc.wait(10)
             proc.stdout.close()
+
+
+class UploadAndQuestionsTest(ServerCase):
+    def test_resume_upload_stores_file_and_points_config_at_it(self):
+        data = b'%PDF-1.4 fixture resume'
+        status, payload = self.json('POST', '/resume', {'name': 'my resume.pdf', 'b64': base64.b64encode(data).decode()})
+        self.assertEqual(status, 200)
+        self.assertTrue(payload['ok'])
+        stored = os.path.join(self.home, 'uploads', 'my resume.pdf')
+        with open(stored, 'rb') as f:
+            self.assertEqual(f.read(), data)
+        self.assertEqual(mode(stored), 0o600)
+        self.assertEqual(self.store.config()['resume_pdf'], stored)
+        status, headers, body = self.request('GET', '/resume.pdf')
+        self.assertEqual(status, 200)
+        self.assertEqual(body, data)
+
+    def test_resume_upload_refuses_bad_extension_and_traversal_stays_inside_uploads(self):
+        status, payload = self.json('POST', '/resume', {'name': 'evil.exe', 'b64': base64.b64encode(b'x').decode()})
+        self.assertEqual(status, 400)
+        status, payload = self.json('POST', '/resume', {'name': '../../evil.pdf', 'b64': base64.b64encode(b'x').decode()})
+        self.assertEqual(status, 200)
+        self.assertTrue(os.path.isfile(os.path.join(self.home, 'uploads', 'evil.pdf')))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, 'evil.pdf')))
+
+    def test_resume_upload_refuses_oversize(self):
+        big = base64.b64encode(b'x' * (11 * 1024 * 1024)).decode()
+        status, payload = self.json('POST', '/resume', {'name': 'big.pdf', 'b64': big})
+        self.assertEqual(status, 400)
+
+    def test_questions_note_list_and_clear_when_learned(self):
+        entry = {'question': 'Why do you want to work at Northwind?', 'label': 'Why do you want to work at Northwind?', 'kind': 'textarea'}
+        status, _ = self.json('POST', '/questions', {'entries': [entry]})
+        self.assertEqual(status, 200)
+        status, payload = self.json('GET', '/questions')
+        self.assertEqual([q['question'] for q in payload['questions']], ['why do you want to work at northwind?'])
+        self.json('POST', '/learn', {'key': '', 'question': entry['question'], 'value': 'Because Northwind fixes root causes.'})
+        status, payload = self.json('GET', '/questions')
+        self.assertEqual(payload['questions'], [])
+
+    def test_sensitive_questions_are_not_noted(self):
+        self.json('POST', '/questions', {'entries': [{'question': 'Social Security Number', 'label': 'Social Security Number', 'kind': 'text'}]})
+        status, payload = self.json('GET', '/questions')
+        self.assertEqual(payload['questions'], [])
+
+    def test_learn_accepts_paragraph_with_newlines(self):
+        value = 'First line.\nSecond line.' + ' more' * 60
+        status, payload = self.json('POST', '/learn', {'key': '', 'question': 'Why do you want to work at Northwind?', 'value': value})
+        self.assertEqual(status, 200)
+        self.assertEqual(self.store.learned()['questions']['why do you want to work at northwind?'], value)
 
 
 def free_port():

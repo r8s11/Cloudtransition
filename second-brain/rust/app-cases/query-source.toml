@@ -1,0 +1,4 @@
+bin.name = "brain"
+args = ["--root", "rust/fixtures/ws", "query", "how long do salsa peppers ferment"]
+status.code = 0
+fs.sandbox = true

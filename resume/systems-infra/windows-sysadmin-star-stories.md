@@ -8,15 +8,15 @@
 ## STORY 1 — "Tell me about a project you led from scratch"
 ### Jira Service Management Build (Ventus Therapeutics)
 
-**Situation:** When I joined Ventus as IT Specialist, the company had no formal IT ticketing system. Requests came through email, Slack, and hallway asks. Around 100+ users, no SLA tracking, no audit trail.
+**Situation:** When I joined Ventus as IT Specialist, there was no formal ticketing system. Support was split across the U.S. and Canada, requests came in ad hoc, and there was little visibility into what each technician was working on — roughly 100 employees, no SLA tracking, no audit trail.
 
-**Task:** Build IT support infrastructure from the ground up — a real ticketing system with workflows, SLAs, and a paper trail.
+**Task:** Stand up centralized service management so the three-person IT team could see one queue, cover each other across borders, and leave an auditable record.
 
-**Action:** I evaluated tooling and chose Jira Service Management. Designed the request types — hardware, software access, account changes, security exceptions. Built workflows with approval chains for sensitive requests. Set SLA targets aligned with how the business actually operated. Migrated existing ad-hoc requests, trained the team, and documented runbooks so the system could outlast me.
+**Action:** I researched Jira Service Management and evaluated its free agent tier as a cost-effective fit, then initiated the rollout. I configured the standard workflows, SLAs, escalation paths, and request catalogs — no custom automation. I worked with a coworker to connect a shared support mailbox so emails became tickets automatically, and I showed employees how to submit requests through that email and track them in the portal.
 
-**Result:** It became the system of record for IT at Ventus. Users got a clear front door, IT got a tracked queue, leadership got reporting for the first time. It's the project I point to most when people ask what I've built.
+**Result:** It became the system of record for IT at Ventus — one tracked queue across the U.S. and Canada, a clear front door for users, and auditable support activity instead of scattered asks. It's the project I point to most when people ask what I've built.
 
-**Why this story works for Windows Sysadmin role:** Demonstrates ownership, system-building, documentation, stakeholder management — all called out in the JD.
+**Why this story works for Windows Sysadmin role:** Demonstrates initiative, cost-aware tool selection, configuration and implementation, employee training, and cross-border coordination — ownership without overclaiming custom engineering.
 
 ---
 
@@ -132,6 +132,23 @@
 **Result:** Platform deployed cleanly, dev team adopted it, and we had a working version control + collaboration story for the first time.
 
 **Why this story works:** Shows you can ramp on a new tool fast, work with technical users, and deliver — direct match for JD's "willingness to learn" criterion.
+
+---
+
+## STORY 9 — "Tell me about a time you spotted a security risk others missed"
+### Credential-Handling Concern in the Provisioning Workflow (Ross refresh)
+
+**Situation:** On the NY Ross Buying Office endpoint refresh, I was executing the existing Windows provisioning process as a contractor. Working through it hands-on, I noticed credential-handling concerns in how devices were provisioned — the kind of thing that's easy to miss when you're just running the checklist.
+
+**Task:** Flag the risk responsibly and propose a safer direction, without overstepping a contractor's scope or disrupting an in-flight project.
+
+**Action:** I documented what I observed and escalated it to management rather than quietly working around it. I proposed a modern provisioning path: Windows Autopilot for device-driven enrollment, employee-driven authentication so users sign in themselves instead of a technician handling their credentials, and centralized application deployment so apps arrive through Intune rather than manual, credential-bearing installs.
+
+**Result:** The concern was formally raised with a concrete recommended direction. I'll be straight about the limit: it wasn't mine to implement — management was cautious about changing workflows given my contractor status and the existing project scope, so adoption sat outside my remit. The win I own is spotting the risk, escalating it cleanly, and articulating a better path.
+
+**Why this story works:** Shows security awareness, judgment about boundaries, and clean escalation — plus fluency in modern endpoint provisioning (Autopilot, user-driven auth, centralized app deployment). Good for "a risk you spotted," "how you handle security concerns," or "a time you disagreed with management."
+
+> **Coach's note:** Keep this as interview prep, not a résumé bullet — it's an identification-and-escalation story, not a completed security engineering project. Don't claim you remediated the workflow or that the fix was adopted; the honesty about scope is what makes it credible.
 
 ---
 

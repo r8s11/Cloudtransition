@@ -2,100 +2,42 @@ document.addEventListener("DOMContentLoaded", () => {
 	var tabs = Array.from(document.querySelectorAll('.section-nav [role="tab"]'));
 	var panels = document.querySelectorAll('[role="tabpanel"]');
 
-	var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-	var pageTransition = null;
-	var pendingApply = null;
+	const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+	const nav = document.querySelector(".section-nav");
+	let projection;
+	function emerge(pageEl) {
+		if (reduceMotion.matches || !pageEl) return;
+		projection = pageEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
+	}
 
-	// Smooth page-to-page change (washi ↔ deck/spatial): the incoming face
-	// expands in a circular wipe from the tab that triggered it, so dark→light
-	// and light→dark read as one world opening over the other. Reduced motion,
-	// no View Transitions, or a transition already in flight: instant, as before.
-	// A request that arrives mid-flight applies immediately and cancels the
-	// queued apply, so rapid clicks never snap back to a stale tab.
-	function withPageTransition(origin, mutate) {
-		if (!origin || !document.startViewTransition || reduceMotion.matches || pageTransition) {
-			pendingApply = null;
-			mutate();
-			return;
-		}
-		pendingApply = mutate;
-		pageTransition = document.startViewTransition(() => {
-			const apply = pendingApply;
-			pendingApply = null;
-			if (apply) apply();
+	function activateTab(tab, updateHash = true, animate = true) {
+		const prev = tabs.findIndex((t) => t.classList.contains("active"));
+		const idx = tabs.indexOf(tab);
+		if (prev === idx) return;
+		projection?.cancel();
+		tabs.forEach((t) => {
+			const selected = t === tab;
+			t.classList.toggle("active", selected);
+			t.setAttribute("aria-selected", String(selected));
+			t.tabIndex = selected ? 0 : -1;
 		});
-		const clear = () => {
-			pageTransition = null;
-		};
-		pageTransition.finished.then(clear, clear);
-		pageTransition.ready
-			.then(() => {
-				const radius = Math.hypot(
-					Math.max(origin.x, innerWidth - origin.x),
-					Math.max(origin.y, innerHeight - origin.y),
-				);
-				document.documentElement.animate(
-					{
-						clipPath: [
-							`circle(0px at ${origin.x}px ${origin.y}px)`,
-							`circle(${radius}px at ${origin.x}px ${origin.y}px)`,
-						],
-					},
-					{
-						duration: 460,
-						easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-						pseudoElement: "::view-transition-new(root)",
-					},
-				);
-			})
-			.catch(() => {});
-	}
-
-	function tabOrigin(tab, event) {
-		if (event && (event.clientX || event.clientY)) {
-			return { x: event.clientX, y: event.clientY };
+		if (nav.scrollWidth > nav.clientWidth) {
+			const slot = tab.getBoundingClientRect();
+			const track = nav.getBoundingClientRect();
+			nav.scrollBy({ left: slot.left - track.left - (track.width - slot.width) / 2 });
 		}
-		const rect = tab.getBoundingClientRect();
-		return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-	}
-
-	function activateTab(tab, updateHash, origin) {
-		const mutate = () => {
-			// Deactivate all tabs
-			tabs.forEach((t) => {
-				t.classList.remove("active");
-				t.setAttribute("aria-selected", "false");
-				t.setAttribute("tabindex", "-1");
-			});
-
-			// Activate selected tab
-			tab.classList.add("active");
-			tab.setAttribute("aria-selected", "true");
-			tab.setAttribute("tabindex", "0");
-
-			// Show correct panel
-			panels.forEach((p) => {
-				p.classList.remove("active");
-			});
-			var target = document.getElementById("page-" + tab.dataset.page);
-			if (target) {
-				target.classList.add("active");
-				animateBars(target);
-			}
-
-			// Update URL hash
-			if (updateHash !== false) {
-				history.replaceState(null, "", "#" + tab.dataset.page);
-			}
-		};
-		if (origin) withPageTransition(origin, mutate);
-		else mutate();
+		const target = document.getElementById("page-" + tab.dataset.page);
+		panels.forEach((p) => p.classList.toggle("active", p === target));
+		if (target) animateBars(target);
+		if (updateHash) history.replaceState(null, "", "#" + tab.dataset.page);
+		if (!animate) return;
+		emerge(target);
 	}
 
 	// Click handler
 	tabs.forEach((tab) => {
-		tab.addEventListener("click", (e) => {
-			activateTab(tab, undefined, tabOrigin(tab, e));
+		tab.addEventListener("click", () => {
+			activateTab(tab);
 			tab.focus();
 		});
 	});
@@ -106,12 +48,12 @@ document.addEventListener("DOMContentLoaded", () => {
 			var idx = tabs.indexOf(tab);
 			var next;
 
-			if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+			if (e.key === "ArrowRight") {
 				e.preventDefault();
-				next = tabs[(idx + 1) % tabs.length];
-			} else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+				next = tabs[idx + 1];
+			} else if (e.key === "ArrowLeft") {
 				e.preventDefault();
-				next = tabs[(idx - 1 + tabs.length) % tabs.length];
+				next = tabs[idx - 1];
 			} else if (e.key === "Home") {
 				e.preventDefault();
 				next = tabs[0];
@@ -121,7 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
 			}
 
 			if (next) {
-				activateTab(next, undefined, tabOrigin(next));
+				activateTab(next);
 				next.focus();
 			}
 		});
@@ -132,7 +74,7 @@ document.addEventListener("DOMContentLoaded", () => {
 	if (hash) {
 		var matchingTab = tabs.find((t) => t.dataset.page === hash);
 		if (matchingTab) {
-			activateTab(matchingTab, false);
+			activateTab(matchingTab, false, false);
 		}
 	}
 
@@ -140,7 +82,101 @@ document.addEventListener("DOMContentLoaded", () => {
 	window.addEventListener("hashchange", () => {
 		var h = window.location.hash.replace("#", "");
 		var t = tabs.find((tab) => tab.dataset.page === h);
-		if (t) activateTab(t, false, tabOrigin(t));
+		if (t) activateTab(t, false);
+	});
+
+	// ── Horizontal layer navigation ────────────────────────────────
+	// Horizontal scrollers own the whole gesture, even at an edge.
+	// A trackpad delivers many small wheel events per swipe; count them together.
+	let lastWheel = -Infinity;
+	let wheelTravel = 0;
+	let wheelHandled = false;
+	function stepTab(dir) {
+		const idx = tabs.findIndex((t) => t.classList.contains("active"));
+		const next = tabs[idx + dir];
+		if (!next) return false;
+		const focused = document.activeElement === tabs[idx];
+		activateTab(next);
+		if (focused) next.focus({ preventScroll: true });
+		return true;
+	}
+	window.dashboardLayers = { stepTab };
+	const sidewaysFree = (target) => {
+		if (document.querySelector("dialog[open]")) return false;
+		if (target.closest?.("input, textarea, select, [contenteditable], [data-gesture-owner]")) return false;
+		for (let n = target; n instanceof Element && n !== document.body; n = n.parentElement) {
+			if (n.scrollWidth > n.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowX)) return false;
+		}
+		return true;
+	};
+	window.addEventListener(
+		"wheel",
+		(e) => {
+			const x = e.deltaX || (e.shiftKey ? e.deltaY : 0);
+			const y = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
+			if (e.ctrlKey || Math.abs(x) <= Math.abs(y) || !sidewaysFree(e.target)) return;
+			e.preventDefault();
+			const now = performance.now();
+			if (now - lastWheel > 180) {
+				wheelTravel = 0;
+				wheelHandled = false;
+			}
+			lastWheel = now;
+			if (wheelHandled) return;
+			wheelTravel += x * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerWidth : 1);
+			if (Math.abs(wheelTravel) < 32) return;
+			wheelHandled = true;
+			stepTab(Math.sign(wheelTravel));
+		},
+		{ passive: false },
+	);
+	// A tab swipe commits on distance (60px) or on a quick flick (0.4 px/ms over
+	// at least 24px). Touches that start within 20px of a screen edge belong to
+	// the browser's own back/forward gesture, and a drag that leaves a text
+	// selection was selecting text, not swiping.
+	const EDGE = 20;
+	let touchStart = null;
+	window.addEventListener(
+		"touchstart",
+		(e) => {
+			const t = e.touches[0];
+			const fromEdge = t && (t.clientX < EDGE || t.clientX > innerWidth - EDGE);
+			touchStart = e.touches.length === 1 && !fromEdge ? { x: t.clientX, y: t.clientY, t: e.target, at: e.timeStamp } : null;
+		},
+		{ passive: true },
+	);
+	window.addEventListener(
+		"touchend",
+		(e) => {
+			const s = touchStart;
+			touchStart = null;
+			if (!s) return;
+			const end = e.changedTouches[0];
+			if (!end) return;
+			const dx = s.x - end.clientX;
+			const dy = s.y - end.clientY;
+			const ax = Math.abs(dx);
+			if (ax < 1.5 * Math.abs(dy)) return;
+			const flick = ax >= 24 && ax / Math.max(1, e.timeStamp - s.at) > 0.4;
+			if (ax < 60 && !flick) return;
+			if (String(getSelection?.() ?? "")) return;
+			if (sidewaysFree(s.t)) stepTab(Math.sign(dx));
+		},
+		{ passive: true },
+	);
+	window.addEventListener("touchcancel", () => { touchStart = null; }, { passive: true });
+	document.addEventListener("keydown", (e) => {
+		if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+		if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+		if (document.querySelector("dialog[open]")) return;
+		const t = e.target;
+		if (
+			t.closest &&
+			t.closest("input, textarea, select, [contenteditable], a, button, summary, [tabindex], [role='tab'], .fold-column, [data-iv-list], [data-ag-list]")
+		)
+			return;
+		if (t !== document.body && !(t.closest && t.closest(".page"))) return;
+		stepTab(e.key === "ArrowRight" ? 1 : -1);
 	});
 
 	// Animate progress bars on load
@@ -599,4 +635,16 @@ document.addEventListener("click", (e) => {
 	if (!target) return;
 	e.preventDefault();
 	target.focus();
+});
+
+// Today's Approvals card: go to Interviews and open its Email updates panel.
+document.addEventListener("click", (e) => {
+	if (!e.target.closest("[data-open-email-updates]")) return;
+	const panel = document.querySelector("#page-interviews [data-email-updates]");
+	if (!panel) return;
+	setTimeout(() => {
+		panel.open = true;
+		panel.scrollIntoView({ block: "start" });
+		panel.querySelector("summary")?.focus({ preventScroll: true });
+	}, 0); // after the hash change has shown the tab
 });

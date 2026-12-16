@@ -31,6 +31,79 @@ MAX_PAGES = 10
 MAX_ITEMS = 1000
 
 
+class CalendarEditError(CalendarError):
+    def __init__(self, message, status_code=400):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def opaque(value):
+    return isinstance(value, str) and 0 < len(value) <= 1024 and not any(ord(char) < 32 or ord(char) == 127 for char in value)
+
+
+def edit_fields(payload, config):
+    try:
+        return _edit_fields(payload, config)
+    except CalendarEditError:
+        raise
+    except (TypeError, ValueError):
+        raise CalendarEditError("Choose valid edit fields, dates and unambiguous local times.") from None
+
+
+def _edit_fields(payload, config):
+    """Validate caller fields before reading Google; never accept arbitrary PATCH data."""
+    base = {"kind", "id", "calendar", "etag"}
+    if not isinstance(payload, dict) or payload.get("kind") not in ("event", "task"):
+        raise CalendarEditError("Choose a Google task or event.")
+    allowed = base | {"title"} | ({"date", "status"} if payload["kind"] == "task" else {"start", "end"})
+    if not base < set(payload) or not set(payload) <= allowed or not all(opaque(payload.get(key)) for key in ("id", "calendar", "etag")):
+        raise CalendarEditError("Invalid Google edit fields.")
+    body = {}
+    if "title" in payload:
+        if not opaque(payload["title"]):
+            raise CalendarEditError("Title must contain 1–1024 characters on one line.")
+        body["title" if payload["kind"] == "task" else "summary"] = _body(payload["title"], "2000-01-01", "0" * 64)["title"]
+    sys.path.insert(0, str(ROOT / "dashboard-app"))
+    from core.calendar_sources import validate_schedule
+    if payload["kind"] == "task":
+        if payload["calendar"] != config.get("tasklist"):
+            raise CalendarEditError("Choose the configured Google Tasks list.", 403)
+        if "date" in payload:
+            day = payload["date"]
+            if day != "":
+                validate_schedule({"date": day})
+            body["due"] = day + "T00:00:00Z" if day else None
+        if "status" in payload:
+            if payload["status"] not in ("needsAction", "completed"):
+                raise CalendarEditError("Choose an open or completed task.")
+            body["status"] = payload["status"]
+    else:
+        if payload["calendar"] not in config.get("calendars", []):
+            raise CalendarEditError("Choose a selected owned calendar.", 403)
+        if ("start" in payload) != ("end" in payload):
+            raise CalendarEditError("Choose both start and end.")
+        if "start" in payload:
+            first, last = payload["start"], payload["end"]
+            if isinstance(first, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", first):
+                validate_schedule({"date": first})
+                validate_schedule({"date": last})
+                if last <= first:
+                    raise CalendarEditError("All-day end must follow start and is exclusive.")
+                body.update(start={"date": first}, end={"date": last})
+            else:
+                schedule = validate_schedule({"start": first, "end": last, "timezone": config.get("timezone")})
+                zone = ZoneInfo(schedule["timezone"])
+                body.update({field: {"dateTime": datetime.fromisoformat(schedule[field]).replace(tzinfo=zone).isoformat(), "timeZone": schedule["timezone"]} for field in ("start", "end")})
+    return body
+
+
+def event_editable(event, owned):
+    return bool(owned and isinstance(event, dict) and opaque(event.get("etag")) and
+                event.get("status") in {None, "confirmed", "tentative"} and
+                event.get("eventType", "default") == "default" and
+                isinstance(event.get("organizer"), dict) and event["organizer"].get("self") is True and
+                not any(event.get(key) for key in ("attendees", "attendeesOmitted", "recurrence", "recurringEventId", "originalStartTime", "locked")))
+
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
 
@@ -187,28 +260,35 @@ class GoogleProvider:
         end = datetime.combine(start.date() + timedelta(days=7), time.min, zone)
         result = {"items": [], "state": "ready", "updated": now.isoformat(), "timezone": config["timezone"], "errors": {}, "truncated": False}
         names = {item["id"]: item["name"] for item in config.get("calendar_names", [])}
+        owned = {item["id"] for item in config.get("calendar_names", []) if item.get("writable") is True}
+        if config["calendars"] and not config.get("calendar_names"):
+            owned = {item["id"] for item in self.choices()["calendars"] if item["writable"]}
         for calendar_id in config["calendars"]:
             try:
                 events, truncated = pages(self.calendar().events(), calendarId=calendar_id, singleEvents=True, showDeleted=False, timeMin=start.isoformat(), timeMax=end.isoformat(), timeZone=config["timezone"], orderBy="startTime", maxResults=100)
                 result["truncated"] |= truncated
                 for event in events:
-                    item = self._event(event, calendar_id, names.get(calendar_id, calendar_id), zone, start, end)
+                    item = self._event(event, calendar_id, names.get(calendar_id, calendar_id), zone, start, end, calendar_id in owned)
                     if item:
                         result["items"].append(item)
             except Exception as exc:
                 result["errors"][calendar_id] = failure(exc)
-        try:
-            tracked = [entry for entry in self._state()["entries"].values() if entry.get("kind") == "task" and entry.get("status") == "published" and entry.get("destination") == config["tasklist"]]
-            if tracked:
-                tasks, truncated = pages(self.tasks().tasks(), tasklist=config["tasklist"], maxResults=100, showCompleted=False, showHidden=False, showDeleted=False)
+        task_view = {"items": [], "state": "disconnected", "updated": None}
+        if config.get("tasklist"):
+            try:
+                tasks, truncated = pages(self.tasks().tasks(), tasklist=config["tasklist"], maxResults=100, showCompleted=True, showHidden=True, showDeleted=False, showAssigned=True)
                 result["truncated"] |= truncated
-                identities = {entry["remote_id"] for entry in tracked}
                 for task in tasks:
-                    due = task.get("due", "")[:10]
-                    if task.get("id") in identities and not task.get("deleted") and task.get("status") != "completed" and due and start.date().isoformat() <= due < end.date().isoformat():
-                        result["items"].append({"id": task["id"], "kind": "task", "title": redact(str(task.get("title") or "Untitled task"))[:1024], "date": due, "start": due, "end": "", "all_day": True, "source": config.get("tasklist_name", "Google Tasks"), "calendar": "tasks", "url": safe_link(task.get("webViewLink", ""))})
-        except Exception as exc:
-            result["errors"]["tasks"] = failure(exc)
+                    item = self._task(task, config["tasklist"], config.get("tasklist_name", "Google Tasks"))
+                    if item:
+                        task_view["items"].append(item)
+                        if item["status"] == "needsAction" and item["date"] and start.date().isoformat() <= item["date"] < end.date().isoformat():
+                            result["items"].append(deepcopy(item))
+                task_view.update(state="ready" if task_view["items"] else "empty", updated=now.isoformat())
+            except Exception as exc:
+                result["errors"]["tasks"] = failure(exc)
+                task_view["state"] = "unavailable"
+        result["google_tasks"] = task_view
         result["items"].sort(key=lambda item: (item["date"], not item["all_day"], item["start"], item["id"]))
         if len(result["items"]) > MAX_ITEMS:
             result["items"] = result["items"][:MAX_ITEMS]
@@ -220,26 +300,90 @@ class GoogleProvider:
         return result
 
     @staticmethod
-    def _event(event, calendar_id, name, zone, start, end):
-        if not isinstance(event, dict) or event.get("status") == "cancelled" or not isinstance(event.get("id"), str):
+    def _event(event, calendar_id, name, zone, start, end, owned=False):
+        if not isinstance(event, dict) or event.get("status") == "cancelled" or not opaque(event.get("id")):
             return None
         first, last = event.get("start", {}), event.get("end", {})
+        if not isinstance(first, dict) or not isinstance(last, dict):
+            return None
         if first.get("date") and last.get("date"):
-            begin, finish = date.fromisoformat(first["date"]), date.fromisoformat(last["date"])
-            if finish <= start.date() or begin >= end.date():
+            try:
+                begin, finish = date.fromisoformat(first["date"]), date.fromisoformat(last["date"])
+            except (TypeError, ValueError):
+                return None
+            if finish <= begin or finish <= start.date() or begin >= end.date():
                 return None
             stamp, ending, day, all_day = begin.isoformat(), finish.isoformat(), max(begin, start.date()).isoformat(), True
         else:
             try:
                 begin = datetime.fromisoformat(first["dateTime"].replace("Z", "+00:00"))
                 finish = datetime.fromisoformat(last["dateTime"].replace("Z", "+00:00"))
-                if begin.tzinfo is None or finish.tzinfo is None or finish <= start or begin >= end:
+                if begin.tzinfo is None or finish.tzinfo is None or finish <= begin or finish <= start or begin >= end:
                     return None
                 stamp, ending = begin.astimezone(zone).isoformat(), finish.astimezone(zone).isoformat()
                 day, all_day = max(begin.astimezone(zone).date(), start.date()).isoformat(), False
             except (KeyError, TypeError, ValueError):
                 return None
-        return {"id": event["id"], "kind": "event", "title": redact(str(event.get("summary") or "Untitled event"))[:1024], "date": day, "start": stamp, "end": ending, "all_day": all_day, "source": name, "calendar": calendar_id, "url": safe_link(event.get("htmlLink", ""))}
+        return {"id": event["id"], "kind": "event", "title": redact(str(event.get("summary") or "Untitled event"))[:1024], "date": day, "start": stamp, "end": ending, "all_day": all_day, "source": name, "calendar": calendar_id, "url": safe_link(event.get("htmlLink", "")), "etag": event.get("etag") if opaque(event.get("etag")) else "", "editable": event_editable(event, owned)}
+
+    @staticmethod
+    def _task(task, tasklist, name):
+        if not isinstance(task, dict) or task.get("deleted") or not opaque(task.get("id")):
+            return None
+        due = task.get("due") or ""
+        if not isinstance(due, str):
+            return None
+        if due:
+            try:
+                due = date.fromisoformat(due[:10]).isoformat()
+            except ValueError:
+                return None
+        status = task.get("status", "needsAction")
+        if status not in {"needsAction", "completed"}:
+            return None
+        etag = task.get("etag") if opaque(task.get("etag")) else ""
+        return {"id": task["id"], "kind": "task", "title": redact(str(task.get("title") or "Untitled task"))[:1024],
+                "date": due, "start": due, "end": "", "all_day": True, "source": name, "calendar": tasklist,
+                "url": safe_link(task.get("webViewLink", "")), "status": status, "etag": etag, "editable": bool(etag) and not task.get("assignmentInfo")}
+
+    def edit(self, payload, config):
+        body = edit_fields(payload, config)
+        kind, destination = payload["kind"], payload["calendar"]
+        try:
+            choices = self.choices()
+            allowed = {item["id"] for item in choices["tasklists"]} if kind == "task" else {item["id"] for item in choices["calendars"] if item["writable"]}
+            if destination not in allowed:
+                raise CalendarEditError("Google destination is unavailable or read-only; reconnect or refresh.", 403)
+            resource = self.tasks().tasks() if kind == "task" else self.calendar().events()
+            identity = {"tasklist": destination, "task": payload["id"]} if kind == "task" else {"calendarId": destination, "eventId": payload["id"]}
+            remote = resource.get(**identity).execute(num_retries=0)
+            if not isinstance(remote, dict) or remote.get("id") != payload["id"]:
+                raise CalendarEditError("Google item is unavailable; refresh before editing.", 409)
+            if remote.get("etag") != payload["etag"]:
+                raise CalendarEditError("Google item changed. Refresh before editing.", 409)
+            if kind == "task":
+                if not self._task(remote, destination, "") or remote.get("assignmentInfo"):
+                    raise CalendarEditError("This Google task is read-only.", 403)
+            else:
+                if not event_editable(remote, True):
+                    raise CalendarEditError("Only personal, attendee-free, nonrecurring events can be edited.", 403)
+                if "start" in body:
+                    current_start, current_end = remote.get("start", {}), remote.get("end", {})
+                    if not isinstance(current_start, dict) or not isinstance(current_end, dict) or ("date" in body["start"]) != ("date" in current_start) or ("date" in body["end"]) != ("date" in current_end):
+                        raise CalendarEditError("Keep the existing all-day or timed event type.")
+            request = resource.patch(**identity, body=body, **({"sendUpdates": "none"} if kind == "event" else {}))
+            request.headers["If-Match"] = payload["etag"]
+            request.execute(num_retries=0)
+            return {"ok": True}
+        except CalendarEditError:
+            raise
+        except Exception as exc:
+            code = getattr(getattr(exc, "resp", None), "status", None)
+            if code in {404, 409, 410, 412}:
+                raise CalendarEditError("Google item changed or is unavailable. Refresh before editing.", 409) from None
+            if code in {401, 403} or failure(exc) == "reconnect":
+                raise CalendarEditError("Google authorization is unavailable; reconnect explicitly.", 403) from None
+            raise CalendarEditError("Google edit could not be confirmed. Refresh before trying again.", 503) from None
 
     def publish(self, item, config):
         # Recheck ownership/list membership at the provider boundary, not just in the UI.
@@ -336,7 +480,7 @@ class GoogleProvider:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("calendar-login", "choices", "agenda", "publish"))
+    parser.add_argument("command", choices=("calendar-login", "choices", "agenda", "publish", "edit"))
     parser.add_argument("--credentials", type=Path)
     args = parser.parse_args(argv)
     try:
@@ -352,9 +496,14 @@ def main(argv=None):
                 result = provider.choices()
             elif args.command == "agenda":
                 result = provider.agenda(payload["config"], payload["now"])
+            elif args.command == "edit":
+                result = provider.edit(payload["item"], payload["config"])
             else:
                 result = provider.publish(payload["item"], payload["config"])
         print(json.dumps(result, ensure_ascii=False, allow_nan=False))
+        return 0
+    except CalendarEditError as exc:
+        print(json.dumps({"error": str(exc), "status_code": exc.status_code}))
         return 0
     except CalendarError as exc:
         # Login and JSON-service errors both raise CalendarError — report the

@@ -1,0 +1,40 @@
+/* Command palette (static/palette.js): one modal dialog, top-centred. */
+.palette {
+  width: min(640px, calc(100vw - 24px));
+  max-height: min(70vh, 560px);
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  display: none;
+  flex-direction: column;
+}
+.palette[open] { display: flex; }
+.palette::backdrop { background: rgb(0 0 0 / 0.55); }
+.palette-input {
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-strong);
+  font: inherit;
+  font-size: 16px; /* 16px keeps iOS from zooming on focus */
+}
+.palette-input:focus { outline: none; }
+.palette-list { list-style: none; margin: 0; padding: 4px; overflow-y: auto; }
+.palette-item {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.palette-item[aria-selected="true"] { background: var(--surface-alt); box-shadow: inset 2px 0 0 var(--accent); }
+.palette-kind { flex: none; width: 4.5em; font-size: 12px; color: var(--ink-muted); }
+.palette-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-hint { margin: 0; padding: 8px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--ink-muted); }

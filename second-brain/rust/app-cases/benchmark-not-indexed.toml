@@ -1,0 +1,4 @@
+bin.name = "brain"
+args = ["--root", "rust/fixtures/ws-empty", "benchmark", "--questions", "rust/fixtures/ws/second-brain/benchmark-questions.json"]
+status.code = 3
+fs.sandbox = true

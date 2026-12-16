@@ -8,7 +8,9 @@
 	const dialog = document.getElementById("runOutputDialog");
 	let pollTimer = null;
 	let pollFailCount = 0;
-	let prevStatus = {}; // skill -> last announced run and status
+	let latestRuns = []; // last polled runs; the Stop all dialog counts which ones can stop
+	let prevStatus = {}; // skill -> last announced status, for start/finish announcements
+	let prevRunId = {};
 	let historyRows = new Map(); // run id -> history row element, for in-place diff updates
 
 	// Page-level live region that announces only run start/finish transitions,
@@ -36,7 +38,12 @@
 	let providerModels = {};   // {claude: [...], codex: [...], opencode: [...], openrouter: [...]}
 	let providerAvailable = {}; // {claude: true, codex: true, ...}
 	let providerUnavailableReason = {};
-	let inputHelpIndex = 0;
+	const modelKey = (skill) => `pipeline.model.${skill}`;
+
+	function savedModel(skill) {
+		try { return localStorage.getItem(modelKey(skill)); }
+		catch { return null; }
+	}
 
 	/** Make an element with optional class and text. Text is always set via
 	 *  textContent, so no value can ever be parsed as markup. */
@@ -57,7 +64,7 @@
 		return at < 0 ? [text] : [text.slice(0, at), text.slice(at + 1)];
 	}
 
-	/** Human-readable label for a model value ("claude:sonnet" or "sonnet"). */
+	/** Human-readable label for a model value ("claude:claude-sonnet-5-5" or a bare model id). */
 	function modelLabel(value) {
 		const [p, id] = splitModel(value);
 		const provider = p === "claude" && !id ? "claude" : p;
@@ -84,6 +91,7 @@
 
 	function inputPlaceholder(label, type) {
 		if (/youtube/i.test(label)) return "https://www.youtube.com/watch?v=\u2026";
+		if (/posting url/i.test(label)) return "https://\u2026";
 		if (/month/i.test(label)) return "2026-11";
 		return type === "url" ? "https://" : "";
 	}
@@ -91,6 +99,7 @@
 	function renderItem(s) {
 		const item = el("div", "run-item");
 		item.dataset.skill = s.id;
+		if (s.remember_model) item.dataset.rememberModel = "";
 
 		const head = el("div", "run-item-head");
 		const icon = el("span", "run-item-icon", s.icon);
@@ -111,18 +120,12 @@
 		if (s.input_label) {
 			const field = el("label", "run-field");
 			field.appendChild(el("span", "run-field-label", s.input_label));
-			const input = el(s.input_type === "textarea" ? "textarea" : "input", "run-input");
-			if (input.tagName === "INPUT") input.type = s.input_type || "url";
-			if (input.tagName === "TEXTAREA") input.rows = 8;
-			input.placeholder = s.input_help || inputPlaceholder(s.input_label, input.type);
+			const input = el("input", "run-input");
+			input.type = s.input_type || "url";
+			// An example value, never a copy of the visible label.
+			input.placeholder = inputPlaceholder(s.input_label, input.type);
 			input.dataset.runInput = "";
 			field.appendChild(input);
-			if (s.input_help) {
-				const help = el("p", "run-hint", s.input_help);
-				help.id = `run-help-${s.id}-${++inputHelpIndex}`;
-				input.setAttribute("aria-describedby", help.id);
-				field.appendChild(help);
-			}
 			item.appendChild(field);
 		}
 		if (s.options) {
@@ -136,8 +139,14 @@
 			const providerName = (p) =>
 				p === "claude" ? "Claude" : p === "opencode" ? "OpenCode" : p.charAt(0).toUpperCase() + p.slice(1);
 			const providerLabel = (p) =>
-				p === "opencode" ? "OpenCode \u2014 free models" : `${providerName(p)} \u2014 local catalogue`;
-			let defaultValue = `claude:${s.model || "sonnet"}`;
+				p === "opencode"
+					? "OpenCode \u2014 free models"
+					: p === "claude"
+						? "Claude \u2014 Claude account"
+						: p === "codex"
+							? "OpenAI / ChatGPT subscription \u2014 Codex"
+							: `${providerName(p)} \u2014 local catalogue`;
+			let defaultValue = `claude:${s.model || "claude-sonnet-5-5"}`;
 			if (allowedProviders) {
 				const provider = allowedProviders.find((p) => providerModels[p]?.length);
 				defaultValue = provider
@@ -149,18 +158,40 @@
 				if (!models || !models.length) continue;
 				const optgroup = document.createElement("optgroup");
 				optgroup.label = providerLabel(provider);
+				const openaiGroup = document.createElement("optgroup");
+				openaiGroup.label = "OpenAI / ChatGPT subscription \u2014 OpenCode";
 				for (const m of models) {
+					const onOpenAI = provider === "opencode" && m.id.startsWith("openai/");
 					const option = el(
 						"option",
 						null,
-						provider === "claude" ? m.label : `${provider} \u00b7 ${m.label}`
+						onOpenAI ? m.id.slice(7) : provider === "claude" ? m.label : `${provider} \u00b7 ${m.label}`
 					);
 					// Always provider-prefixed so the card's configured model matches.
 					option.value = `${provider}:${m.id}`;
 					option.selected = option.value === defaultValue;
-					optgroup.appendChild(option);
+					(onOpenAI ? openaiGroup : optgroup).appendChild(option);
 				}
-				modelPicker.appendChild(optgroup);
+				if (optgroup.children.length) modelPicker.appendChild(optgroup);
+				if (openaiGroup.children.length) modelPicker.appendChild(openaiGroup);
+			}
+			if (modelPicker.options.length) {
+				// Auto: the server picks by card type and account usage; never the default.
+				const auto = el("option", null, "Auto \u2014 pick by usage left");
+				auto.value = "auto";
+				const before = modelPicker.value;
+				modelPicker.prepend(auto);
+				modelPicker.value = before; // Auto is opt-in, never what a card opens on
+			}
+			const saved = s.remember_model && savedModel(s.id);
+			if (saved && [...modelPicker.options].some((option) => option.value === saved)) {
+				modelPicker.value = saved;
+			} else if (saved && modelPicker.options.length) {
+				const unavailable = el("option", null, "Saved model unavailable · choose another");
+				unavailable.value = "";
+				unavailable.disabled = true;
+				modelPicker.prepend(unavailable);
+				modelPicker.value = "";
 			}
 			if (!modelPicker.options.length) {
 				const option = el("option", null, "No available models");
@@ -195,12 +226,38 @@
 				}
 				return selected;
 			}
-			setEffortOptions(defaultValue);
+			setEffortOptions(modelPicker.value);
+			let needsModel = !modelPicker.value;
 			modelPicker.addEventListener("change", () => {
 				setEffortOptions(modelPicker.value);
+				if (needsModel && modelPicker.value) {
+					needsModel = false;
+					if (prevStatus[s.id] !== "running") {
+						const run = item.querySelector("[data-run]");
+						run.removeAttribute("aria-disabled");
+						run.classList.remove("is-disabled");
+						const status = item.querySelector("[data-status-for]");
+						if (status.textContent === "No model available") status.textContent = "Ready";
+					}
+				}
 			});
 			effortField.appendChild(effortPicker);
 			options.appendChild(effortField);
+			const autoNote = el("p", "run-status run-auto-reason");
+			autoNote.setAttribute("role", "status");
+			autoNote.hidden = true;
+			const showAuto = () => {
+				autoNote.hidden = modelPicker.value !== "auto";
+				if (autoNote.hidden) return;
+				autoNote.textContent = "Auto: checking usage\u2026";
+				fetch(`/api/skills/auto?skill=${encodeURIComponent(s.id)}`)
+					.then((r) => r.json())
+					.then((d) => { if (modelPicker.value === "auto") autoNote.textContent = `Auto: ${d.reason || d.error}`; })
+					.catch(() => { autoNote.textContent = "Auto: usage check failed"; });
+			};
+			modelPicker.addEventListener("change", showAuto);
+			showAuto();
+			options.appendChild(autoNote);
 
 			item.appendChild(options);
 			const unavailable = (allowedProviders || Object.keys(providerAvailable))
@@ -210,7 +267,7 @@
 		}
 
 		const foot = el("div", "run-item-foot");
-		const btn = el("button", "action-btn", s.id === "skill-gaps" ? "Run Skill Gaps" : "Run");
+		const btn = el("button", "action-btn", "Run");
 		btn.type = "button";
 		btn.setAttribute("aria-label", `Run ${s.label}`);
 		btn.dataset.run = s.id;
@@ -223,11 +280,9 @@
 			"run-status",
 			s.kind === "shell" || s.options
 				? (s.options && !item.querySelector("[data-run-model]")?.value ? "No model available" : "Ready")
-				: `Ready \u00b7 ${modelLabel(`claude:${s.model || "sonnet"}`)}`,
+				: `Ready \u00b7 ${modelLabel(`claude:${s.model || "claude-sonnet-5-5"}`)}`,
 		);
 		status.dataset.statusFor = s.id;
-		status.setAttribute("role", "status");
-		status.setAttribute("aria-live", "polite");
 		const view = outputButton(null, s.label);
 		view.dataset.viewFor = s.id;
 		foot.append(btn, view, status);
@@ -330,6 +385,21 @@
 		if (effort && p.effort !== null && [...effort.options].some((option) => option.value === p.effort)) effort.value = p.effort;
 	}
 
+	document.addEventListener("change", (e) => {
+		const picker = e.target.closest("[data-run-model]");
+		const item = picker?.closest("[data-remember-model]");
+		if (!item || !picker.value) return;
+		try { localStorage.setItem(modelKey(item.dataset.skill), picker.value); }
+		catch { /* Selection still works for this page. */ }
+		for (const other of document.querySelectorAll(
+			`.run-item[data-skill="${CSS.escape(item.dataset.skill)}"] [data-run-model]`,
+		)) {
+			if (other === picker || ![...other.options].some((option) => option.value === picker.value)) continue;
+			other.value = picker.value;
+			other.dispatchEvent(new Event("change"));
+		}
+	});
+
 	loadCatalog();
 	poll(); // history should not wait for the slower model catalogues
 
@@ -381,6 +451,18 @@
 		// A disabled button loses keyboard focus; stay focusable instead and
 		// guard the click so a second tap cannot re-fire while a run is going.
 		if (btn.getAttribute("aria-disabled") === "true") return;
+		const picker = item.querySelector("[data-run-model]");
+		const model = picker?.value || null;
+		if (picker && !model) return;
+		const emailConsent = skill === "email-check";
+		const forgeConsent = skill === "forge-review";
+		if (emailConsent && !window.confirm(
+			`Check your read-only Gmail archive and send matching application thread excerpts to ${model} for review? ` +
+			"No mail will be changed. You will approve tracker updates separately.",
+		)) return;
+		if (forgeConsent && !window.confirm(
+			`Share your application tracker with ${model} for Forge's read-only review? No applications or mail will change.`,
+		)) return;
 		btn.setAttribute("aria-disabled", "true");
 		btn.classList.add("is-disabled");
 		setAll("Starting\u2026", "is-running");
@@ -393,9 +475,11 @@
 			},
 			body: JSON.stringify({
 				skill,
-				model: item.querySelector("[data-run-model]")?.value || null,
+				model,
 				effort: item.querySelector("[data-run-effort]")?.value || null,
 				input: inputEl ? inputEl.value : null,
+				...(emailConsent ? { email_evidence_consent: true } : {}),
+				...(forgeConsent ? { forge_tracker_consent: true } : {}),
 			}),
 		})
 			.then((r) => r.json().then((j) => ({ ok: r.ok, body: j })))
@@ -406,7 +490,8 @@
 					btn.classList.remove("is-disabled");
 					return;
 				}
-				setAll("Running\u2026", "is-running");
+				setAll(body.run?.auto_reason ? `Running\u2026 ${body.run.auto_reason}` : "Running\u2026", "is-running");
+				document.dispatchEvent(new CustomEvent("runner:started", { detail: { skill } })); // the activity strip learns of runs started anywhere
 				poll();
 			})
 			.catch(() => {
@@ -417,10 +502,11 @@
 	});
 
 	// ── Poll while anything is running ──────────────────────────
-	function poll() {
+	document.addEventListener("runner:started", poll);function poll() {
 		fetch("/api/skills/runs")
 			.then((r) => r.json())
 			.then((data) => {
+				latestRuns = data.runs;
 				renderHistory(data.runs);
 
 				// Poll succeeded: reset the failure counter.
@@ -442,9 +528,10 @@
 						// Only touch the live region when the text actually changes,
 						// so screen readers are not re-announced on every 2s tick.
 						const identity = run.model ? ` · ${run.provider} · ${run.model}` : "";
+						const failure = skill === "job-reader" && run.output_check ? run.output_check : "Open Output, then retry";
 						const nextText = running
 							? `Running…${identity}`
-							: `${RUN_STATUS_LABELS[run.status] || run.status}${identity} · ${run.duration}${run.status === "failed" ? " · Open Output, then retry" : ""}`;
+							: `${RUN_STATUS_LABELS[run.status] || run.status}${identity} · ${run.duration}${run.status === "failed" ? ` · ${failure}` : ""}`;
 						const nextCls = `run-status is-${run.status}`;
 						if (s.textContent !== nextText || s.className !== nextCls) {
 							s.textContent = nextText;
@@ -464,9 +551,10 @@
 					});
 
 					// Announce start/finish transitions once from the page-level region.
-					const current = `${run.id}:${run.status}`;
-					if (prevStatus[skill] !== current) {
-						prevStatus[skill] = current;
+					const before = prevStatus[skill];
+					if (before !== run.status || prevRunId[skill] !== run.id) {
+						prevRunId[skill] = run.id;
+						prevStatus[skill] = run.status;
 						const label = document.querySelector(`[data-run="${sel}"]`)?.closest(".run-item")?.querySelector("h4")?.textContent || skill;
 						if (running) {
 							announce(`Starting ${label}`);
@@ -475,9 +563,13 @@
 						} else if (run.status === "failed") {
 							announce(`${label} failed`);
 						}
-						document.dispatchEvent(new CustomEvent(running ? "runner:started" : "runner:finished", { detail: run }));
+						if (!running) document.dispatchEvent(new CustomEvent("runner:finished", { detail: run }));
+						else if (skill === "skill-gaps") document.dispatchEvent(new CustomEvent("runner:started", { detail: run }));
 					}
 				}
+
+				const stopAll = document.querySelector("[data-stop-all-runs]");
+				if (stopAll) stopAll.hidden = !data.runs.some((r) => r.status === "running");
 
 				if (anyRunning && !pollTimer) {
 					pollTimer = setInterval(poll, 2000);
@@ -491,16 +583,55 @@
 				pollFailCount += 1;
 				if (pollFailCount >= 3) {
 					announce("Lost contact with the server, retrying…");
-					// Re-enable every Run button so the user can try again.
-					document.querySelectorAll("[data-run]").forEach((b) => {
-						b.setAttribute("aria-disabled", "false");
-						b.classList.remove("is-disabled");
-					});
 				}
-				// Keep polling so recovery happens automatically when the server returns.
+				// Reset card statuses to "Connection lost — retrying" while run state is unknown.
+				statusElsForAllSkills().forEach((s) => {
+					s.textContent = "Connection lost — retrying";
+					s.className = "run-status";
+				});
+				// Do not re-enable buttons while run state is unknown; a click would
+				// announce a new run without knowing whether the prior one still runs.
+				// Retry with a short delay so a server restart / phone wake can recover.
+				if (pollTimer) {
+					clearInterval(pollTimer);
+					pollTimer = null;
+				}
+				pollTimer = setTimeout(poll, 2000);
 			});
-	}
+		}
 
+	const stopAllBtn = document.querySelector("[data-stop-all-runs]");
+	const stopAllDialog = document.getElementById("stopAllDialog");
+	const stopAllNote = document.getElementById("stopAllNote");
+	const stopAllConfirm = stopAllDialog?.querySelector('button[value="stop"]');
+	const runCount = (n) => `${n} run${n === 1 ? "" : "s"}`;
+	stopAllBtn?.addEventListener("click", () => {
+		const running = latestRuns.filter((r) => r.status === "running");
+		const stoppable = running.filter((r) => r.cancellable).length;
+		const stuck = running.length - stoppable;
+		// Only promise what the server can kill; HTTP-only runs finish on their own.
+		stopAllNote.textContent = stuck
+			? `${runCount(stoppable)} will stop. ${runCount(stuck)} cannot be stopped and will finish on ${stuck === 1 ? "its" : "their"} own.`
+			: `${runCount(stoppable)} will stop.`;
+		stopAllConfirm.disabled = !stoppable;
+		stopAllDialog.returnValue = "";
+		stopAllDialog.showModal();
+	});
+	stopAllDialog?.addEventListener("close", () => {
+		const choice = stopAllDialog.returnValue;
+		stopAllDialog.returnValue = "";
+		if (choice !== "stop") return;
+		stopAllBtn.disabled = true;
+		fetch("/api/skills/runs/cancel-all", { method: "POST", headers: { "X-Requested-With": "XMLHttpRequest" } })
+			.then((r) => r.json())
+			.then((d) => announce(d.not_cancellable?.length
+				? `Stopping ${runCount(d.cancelled.length)}. ${runCount(d.not_cancellable.length)} cannot be stopped.`
+				: `Stopping ${runCount(d.cancelled.length)}.`))
+			.finally(() => { stopAllBtn.disabled = false; poll(); });
+	});
+
+	// Collect every on-card status element across all rendered runners, so the
+	// failed-poll path can reset them without re-deriving the active skill list.
 	function renderHistory(runs) {
 		if (!history) return;
 
@@ -515,18 +646,27 @@
 			}
 		}
 
-		// Update existing rows in place (preserving any focus/selection inside
-		// them) and append only genuinely new rows.
+		// Build a fresh ordered fragment in API order (newest first) and replace
+		// the live rows. This keeps the activity list newest-first after every run
+		// instead of drifting because new rows were appended below older ones.
+		const fragment = document.createDocumentFragment();
 		for (const r of runs) {
-			const existing = historyRows.get(r.id);
-			if (existing) {
-				updateHistoryRow(existing, r);
+			if (historyRows.has(r.id)) {
+				updateHistoryRow(historyRows.get(r.id), r);
+				fragment.appendChild(historyRows.get(r.id));
 			} else {
 				const row = buildHistoryRow(r);
-				history.appendChild(row);
 				historyRows.set(r.id, row);
+				fragment.appendChild(row);
 			}
 		}
+		clear(history);
+		history.appendChild(fragment);
+		// Rows are list items with one spoken summary each. The container only
+		// carries list semantics while run rows exist, because an empty state is
+		// not a list item.
+		if (runs.length) history.setAttribute("role", "list");
+		else history.removeAttribute("role");
 
 		// Keep the empty state in sync: show it when there are no runs, hide it
 		// once there is at least one run row.
@@ -535,46 +675,60 @@
 			history.removeChild(empty);
 		} else if (!runs.length && historyRows.size === 0 && !empty) {
 			const empty = el("div", "empty-state empty-state-pad");
-			empty.appendChild(el("div", "empty-icon", "\u25CB"));
 			empty.appendChild(el("p", null, "No runs yet. Start one above."));
 			history.appendChild(empty);
 		}
 	}
 
+	// One spoken summary per row. The cells stay visible plain text, so a screen
+	// reader announces the row once instead of reading each value twice.
+	function historyLabel(r) {
+		const state = RUN_STATUS_LABELS[r.status] || r.status;
+		const duration = r.duration || (r.status === "running" ? "running" : "no duration yet");
+		return `${state}, ${r.label}${r.model ? `, ${r.provider} ${r.model}` : ""}, started ${r.started}, duration ${duration}${r.output ? ", output available" : ""}`;
+	}
+
 	function buildHistoryRow(r) {
 		const row = el("div", "run-log-row");
 		row.dataset.runId = r.id;
+		row.setAttribute("role", "listitem");
+		row.setAttribute("aria-label", historyLabel(r));
 		const dot = el("span", `run-log-dot is-${r.status}`);
 		dot.setAttribute("aria-hidden", "true");
-		// Status is text, not colour alone; the dot is reinforcement only.
+		// Status is text, not colour alone; the dot is reinforcement only. The
+		// text span stays classless (lastElementChild) so updateHistoryRow can
+		// retarget it without a styling hook.
 		const status = el("span", `run-log-status is-${r.status}`);
 		status.append(
 			dot,
 			el("span", null, RUN_STATUS_LABELS[r.status] || r.status),
 		);
-		const label = el("span", "run-log-label", `${r.label}${r.model ? ` · ${r.provider} · ${r.model}` : ""}`);
+		const label = el("span", "run-log-label", `${r.label}${r.model ? ` \u00b7 ${r.provider} \u00b7 ${r.model}` : ""}`);
 		label.title = label.textContent;
+		const time = el("span", "run-log-time", r.started);
+		const dur = el("span", "run-log-dur", r.duration || (r.status === "running" ? "running\u2026" : "\u2014"));
 		const out = el("span", "run-log-out");
 		if (r.output) out.appendChild(outputButton(r.output, `${r.label} \u00b7 ${r.started}`));
-		else out.textContent = "\u2014";
 		row.append(
 			status,
 			label,
-			el("span", "run-log-time", r.started),
-			el("span", "run-log-dur", r.duration || (r.status === "running" ? "running\u2026" : "\u2014")),
+			time,
+			dur,
 			out,
 		);
 		return row;
 	}
 
 	function updateHistoryRow(row, r) {
+		row.setAttribute("aria-label", historyLabel(r));
 		const status = row.querySelector(".run-log-status");
 		const dot = row.querySelector(".run-log-dot");
 		const time = row.querySelector(".run-log-time");
 		const dur = row.querySelector(".run-log-dur");
 		const out = row.querySelector(".run-log-out");
 		if (status) {
-			const textSpan = status.children[1];
+			// The visible text span is the last child (the dot is aria-hidden).
+			const textSpan = status.lastElementChild;
 			if (textSpan) textSpan.textContent = RUN_STATUS_LABELS[r.status] || r.status;
 			status.className = `run-log-status is-${r.status}`;
 		}
@@ -587,8 +741,8 @@
 					out.textContent = "";
 					out.appendChild(outputButton(r.output, `${r.label} \u00b7 ${r.started}`));
 				}
-			} else {
-				out.textContent = "\u2014";
+			} else if (out.firstElementChild) {
+				out.textContent = "";
 			}
 		}
 	}
@@ -705,7 +859,42 @@
 			originalDetails.hidden = !parsed.transformed;
 			stderrBody.textContent = parsed.stderr;
 			stderrDetails.hidden = !parsed.stderr;
+			return parsed;
 		}
+
+		// "Remember this": prefilled from the loaded output, saved only when the user submits.
+		const remember = document.getElementById("runOutputRemember");
+		const rememberForm = document.getElementById("runOutputRememberForm");
+		const rememberStatus = document.getElementById("runOutputRememberStatus");
+		function prefillRemember(label, path, text) {
+			const f = rememberForm.elements;
+			f.title.value = label;
+			f.summary.value = (text.split("\n").find((line) => /[\p{L}\p{N}]/u.test(line)) || label).trim().slice(0, 400);
+			f.body.value = `${text}\n\nSource: ${path}`;
+			rememberStatus.textContent = "";
+			remember.open = false;
+			remember.hidden = false;
+		}
+		rememberForm.addEventListener("submit", (e) => {
+			e.preventDefault();
+			const f = rememberForm.elements;
+			rememberStatus.textContent = "saving\u2026";
+			rememberStatus.className = "run-status is-running";
+			fetch("/api/brain/remember", {
+				method: "POST",
+				headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+				body: JSON.stringify({ title: f.title.value, summary: f.summary.value, body: f.body.value }),
+			})
+				.then((r) => r.json().then((j) => ({ ok: r.ok, j })))
+				.then(({ ok, j }) => {
+					rememberStatus.textContent = ok ? `saved ${j.path}` : (typeof j.error === "string" ? j.error : "save failed");
+					rememberStatus.className = `run-status ${ok ? "is-done" : "is-failed"}`;
+				})
+				.catch(() => {
+					rememberStatus.textContent = "network error";
+					rememberStatus.className = "run-status is-failed";
+				});
+		});
 
 		document.addEventListener("click", (e) => {
 			const btn = e.target.closest("[data-output]");
@@ -713,6 +902,7 @@
 			const request = ++outputRequest;
 			title.textContent = `${btn.dataset.outputLabel || "Run output"} — ${btn.dataset.output}`;
 			renderRunOutput("Loading\u2026");
+			remember.hidden = true;
 			dialog.showModal();
 			fetch(`/api/file?path=${encodeURIComponent(btn.dataset.output)}`)
 				.then((r) => {
@@ -724,7 +914,8 @@
 					if (typeof j.content !== "string") {
 						throw new Error(j.error || "Output file has no readable content.");
 					}
-					renderRunOutput(j.content);
+					const parsed = renderRunOutput(j.content);
+					prefillRemember(btn.dataset.outputLabel || "Run output", btn.dataset.output, parsed.text);
 					announce("Output loaded");
 				})
 				.catch((error) => {

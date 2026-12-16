@@ -6,7 +6,10 @@
 	if (!list) return;
 
 	const detail = page.querySelector("[data-iv-detail]");
+	const back = detail.querySelector("[data-iv-back]");
+	const masthead = document.querySelector(".masthead");
 	const filter = page.querySelector("[data-iv-filter]");
+	if (!filter) return;
 	const empty = page.querySelector("[data-iv-empty]");
 	const segments = [...page.querySelectorAll("[data-iv-segment]")];
 	const KEY = "interviews.selected";
@@ -21,35 +24,50 @@
 		screening: "info", assessment: "info", applied: "info",
 		waiting: "warn",
 	};
-	const groupOf = (status) =>
-		closed.has(status) ? "closed" : waiting.has(status) ? "waiting" : active.has(status) ? "active" : "leads";
+	// A gig row (data-track="gig") stays in its own group until it closes.
+	const groupOf = (status, track) =>
+		closed.has(status) ? "closed" : track === "gig" ? "gigs" : waiting.has(status) ? "waiting" : active.has(status) ? "active" : "leads";
 
 	const rows = () => [...list.querySelectorAll("[data-iv-row]")];
-	const entryFor = (key) =>
-		[...page.querySelectorAll("[data-interview]")].find((e) => e.dataset.key === key) || null;
+	// Materializes the inert editor for this key on first use (interviews.js).
+	const entryFor = (key) => window.interviewEntries.get(key);
 	const rowFor = (key) => rows().find((r) => r.dataset.key === key) || null;
 	const narrow = () => window.matchMedia("(max-width: 960px)").matches;
 	let segment = "all";
 	let current = null;
 
-	// Deck shows the editor open: the update controls are always in reach.
-	for (const tools of page.querySelectorAll(".interview-tools")) tools.open = true;
-	// Status, priority and next action sit right under the title, above the
-	// pipeline; the signal and notes forms stay below. Same elements, so the
-	// app.js handlers keep working.
-	for (const entry of page.querySelectorAll("[data-interview]")) {
+	// Keep the editor controls in the same layout for initial and newly added rows.
+	function prepareEntry(entry) {
+		entry.querySelector(".interview-tools").open = true;
 		const main = entry.querySelector(".interview-main");
 		const status = entry.querySelector(".interview-group-status");
 		const next = entry.querySelector("form[data-interview-next-form]");
-		if (!main || !status) continue;
+		if (!main || !status) return;
 		const quick = document.createElement("div");
 		quick.className = "iv-quick";
 		quick.append(status);
 		if (next) quick.append(next);
 		main.after(quick);
 	}
+	for (const entry of page.querySelectorAll("[data-interview]")) prepareEntry(entry);
+	page.addEventListener("interview:hydrated", ({ detail: { entry } }) => prepareEntry(entry));
 	const closedDetails = page.querySelector("details.interview-closed");
 	if (closedDetails) closedDetails.open = true;
+
+	page.addEventListener("interview:added", ({ detail: { row, entry } }) => {
+		if (rowFor(row.dataset.key)) return;
+		const first = !rows().length;
+		row.dataset.group = groupOf(row.dataset.status, row.dataset.track);
+		detail.querySelector('[data-interview-section="active"] [data-interview-list]').append(entry);
+		prepareEntry(entry);
+		regroup(row);
+		paintRow(row);
+		page.querySelector("[data-interview-empty-tracker]").hidden = true;
+		for (const control of page.querySelectorAll("[data-interview-populated]")) control.hidden = false;
+		if (first && row.dataset.group === "gigs") segment = "gigs";
+		counts();
+		apply(false);
+	});
 
 	function paintRow(row) {
 		const status = row.dataset.status;
@@ -60,19 +78,31 @@
 		if (flag) flag.hidden = !overdue || closed.has(status);
 	}
 
-	const needsAction = (row) =>
-		row.dataset.group === "active" || (row.dataset.overdue === "true" && row.dataset.group !== "closed");
+	// Needs action: a live IT thread whose next step is dated today or earlier.
+	const needsAction = (row) => row.dataset.due === "true" && row.dataset.group !== "closed" && row.dataset.track !== "gig";
+
+	// Weekly review: an open conversation (in conversation or waiting) with no
+	// dated next step. Undated is valid; nothing here reminds. The row's <time>
+	// is kept current by the interview:next handler, so saving a date removes it.
+	const weeklyReview = (row) =>
+		(row.dataset.group === "active" || row.dataset.group === "waiting") &&
+		!row.querySelector(".iv-row-meta time");
+
+	const openIT = (row) => row.dataset.group !== "gigs" && row.dataset.group !== "closed";
+	const inTodayScan = (row) => row.dataset.group !== "closed" && Boolean(row.dataset.pulled);
 
 	function inSegment(row) {
-		if (segment === "all") return true;
+		if (segment === "all") return openIT(row);
 		if (segment === "needs") return needsAction(row);
+		if (segment === "review") return weeklyReview(row);
+		if (segment === "today") return inTodayScan(row);
 		return row.dataset.group === segment;
 	}
 
 	function counts() {
 		const all = rows();
-		const c = { all: all.length, needs: all.filter(needsAction).length };
-		for (const g of ["active", "leads", "waiting", "closed"]) c[g] = all.filter((r) => r.dataset.group === g).length;
+		const c = { all: all.filter(openIT).length, needs: all.filter(needsAction).length, today: all.filter(inTodayScan).length, review: all.filter(weeklyReview).length };
+		for (const g of ["active", "leads", "waiting", "gigs", "closed"]) c[g] = all.filter((r) => r.dataset.group === g).length;
 		for (const el of page.querySelectorAll("[data-iv-count]")) el.textContent = String(c[el.dataset.ivCount] ?? "");
 		return c;
 	}
@@ -90,70 +120,22 @@
 		if (anchor.nextElementSibling !== row) anchor.after(row);
 	}
 
+	// Rows whose status changed since the list was last laid out. They stay put
+	// (moving or hiding a row mid-edit shifts the screen) until the view changes.
+	const stale = new Set();
+	function refresh(scroll = true) {
+		for (const row of stale) regroup(row);
+		stale.clear();
+		apply(scroll);
+	}
+
 	// ── Overdrive: stage flow ──────────────────────────────────────────
-	// A status change slides the row into its new group (FLIP), rolls the
-	// stage counts like an odometer and cross-fades the detail badge.
-	// Reduced motion / no WAAPI: everything stays instant.
+	// A status change cross-fades the detail badge (the stat boxes roll their
+	// own digits through NumberFlow, wired in interviews.js); a next-action
+	// change slides list rows (FLIP). Reduced motion / no WAAPI: instant.
 	const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 	const canAnimate = () => !reduceMotion.matches && typeof Element.prototype.animate === "function";
 	const FLOW_EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
-	// Segment counts also change on ordinary filtering; mark them during a
-	// stage flow so only those rolls animate. Marks survive until the async
-	// MutationObserver callback consumes them.
-	function markFlow() {
-		for (const el of page.querySelectorAll("[data-iv-count]")) el.dataset.flow = "1";
-	}
-
-	function rollCount(el, oldText, newText) {
-		if (!canAnimate() || el.querySelector(".iv-odo")) return;
-		const oldN = Number(oldText);
-		const newN = Number(newText);
-		if (!Number.isFinite(oldN) || !Number.isFinite(newN) || oldN === newN) return;
-		const up = newN > oldN;
-		const digits = Math.max(String(oldN).length, String(newN).length);
-		const track = document.createElement("span");
-		track.className = "iv-odo";
-		track.style.minWidth = digits + "ch";
-		const col = document.createElement("span");
-		col.className = "iv-odo-col";
-		const first = document.createElement("span");
-		const second = document.createElement("span");
-		first.textContent = String(up ? oldN : newN);
-		second.textContent = String(up ? newN : oldN);
-		col.append(first, second);
-		track.append(col);
-		el.textContent = "";
-		el.append(track);
-		const frames = up
-			? [{ transform: "translateY(0)" }, { transform: "translateY(-50%)" }]
-			: [{ transform: "translateY(-50%)" }, { transform: "translateY(0)" }];
-		const anim = col.animate(frames, { duration: 420, easing: FLOW_EASE });
-		const done = () => { el.textContent = String(newN); };
-		anim.onfinish = done;
-		anim.oncancel = done;
-	}
-
-	// Stat values change in app.js before the event; segment counts change in
-	// counts(). Watch both, but only roll segment counts during a stage flow so
-	// ordinary filtering stays instant.
-	for (const el of page.querySelectorAll("[data-interview-count], [data-iv-count]")) {
-		new MutationObserver((muts) => {
-			for (const m of muts) {
-				const host = m.target.nodeType === 3 ? m.target.parentElement : m.target;
-				if (!host || host.querySelector(".iv-odo")) continue;
-				const isStat = host.hasAttribute("data-interview-count");
-				const marked = host.dataset.flow === "1";
-				if (marked) delete host.dataset.flow;
-				if (!isStat && !marked) continue;
-				// Only real value edits replace a text node; our own odometer
-				// cleanup removes an element, which must not start another roll.
-				const removed = m.removedNodes[0];
-				if (removed && removed.nodeType !== 3) continue;
-				const oldText = m.oldValue ?? (removed ? removed.textContent : "");
-				rollCount(host, oldText, host.textContent);
-			}
-		}).observe(el, { characterData: true, characterDataOldValue: true, childList: true, subtree: true });
-	}
 
 	function snapshotRects() {
 		const map = new Map();
@@ -173,19 +155,19 @@
 				if (dx || dy) {
 					r.animate(
 						[{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }],
-						{ duration: 380, easing: FLOW_EASE },
+						{ duration: 240, easing: FLOW_EASE },
 					);
 				}
 			} else if (r === focusRow) {
 				r.animate(
 					[{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "translateY(0)" }],
-					{ duration: 320, easing: FLOW_EASE },
+					{ duration: 240, easing: FLOW_EASE },
 				);
 			}
 		}
 	}
 
-	function apply() {
+	function apply(scroll = true) {
 		const q = (filter.value || "").trim().toLowerCase();
 		let shown = 0;
 		for (const row of rows()) {
@@ -202,23 +184,34 @@
 			}
 			header.hidden = !any;
 		}
-		empty.hidden = shown > 0;
 		list.hidden = shown === 0;
+		empty.hidden = shown > 0 || !rows().length;
 		for (const b of segments) b.setAttribute("aria-pressed", String(b.dataset.ivSegment === segment));
 		const visibleRows = rows().filter((r) => !r.hidden);
 		if (!current || !visibleRows.some((r) => r.dataset.key === current)) {
-			select(visibleRows[0] ? visibleRows[0].dataset.key : null, { focus: false });
+			select(visibleRows[0]?.dataset.key || null, { scroll });
 		}
 		detail.hidden = shown === 0;
 	}
 
-	function select(key, { focus = false, reveal = false } = {}) {
+	function revealDetail(behavior = "auto") {
+		back.style.scrollMarginTop = `${masthead.offsetHeight + 8}px`;
+		back.scrollIntoView({ block: "start", behavior });
+	}
+
+	function returnToRow(row) {
+		if (narrow()) row.scrollIntoView({ block: "center" });
+		row.focus({ preventScroll: narrow() });
+	}
+
+	function select(key, { focus = false, reveal = false, scroll = true } = {}) {
 		current = key;
 		for (const row of rows()) {
 			const on = row.dataset.key === key;
 			row.setAttribute("aria-selected", String(on));
 			row.tabIndex = on ? 0 : -1;
 		}
+		if (key) entryFor(key);
 		for (const entry of page.querySelectorAll("[data-interview]")) {
 			entry.classList.toggle("is-current", entry.dataset.key === key);
 		}
@@ -229,14 +222,11 @@
 			// Selection memory is optional.
 		}
 		const row = rowFor(key);
-		if (row) row.scrollIntoView({ block: "nearest" });
+		if (scroll && row) row.scrollIntoView({ block: "nearest" });
 		if (focus && row) row.focus({ preventScroll: true });
 		if (reveal && narrow()) {
-			const entry = entryFor(key);
-			if (entry) {
-				entry.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-				entry.focus({ preventScroll: true });
-			}
+			revealDetail(matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+			back.focus({ preventScroll: true });
 		}
 	}
 
@@ -254,11 +244,11 @@
 	function openDetail() {
 		const entry = current && entryFor(current);
 		if (!entry) return;
-		if (narrow()) entry.scrollIntoView({ block: "start" });
+		if (narrow()) revealDetail();
 		const first =
 			entry.querySelector('[data-interview-select="status"]') ||
 			entry.querySelector("select, input, textarea, button");
-		(first || entry).focus();
+		(first || entry).focus({ preventScroll: narrow() });
 	}
 
 	list.addEventListener("click", (e) => {
@@ -275,15 +265,15 @@
 			} catch {
 				// Optional.
 			}
-			apply();
+			refresh();
 		});
 	}
 
-	filter.addEventListener("input", apply);
+	filter.addEventListener("input", () => refresh());
 	filter.addEventListener("keydown", (e) => {
 		if (e.key === "Escape") {
 			filter.value = "";
-			apply();
+			refresh();
 			const row = current && rowFor(current);
 			if (row) row.focus();
 		} else if (e.key === "ArrowDown") {
@@ -292,10 +282,9 @@
 		}
 	});
 
-	page.querySelector("[data-iv-back]")?.addEventListener("click", () => {
+	back.addEventListener("click", () => {
 		const row = current && rowFor(current);
-		list.scrollIntoView({ block: "start" });
-		if (row) row.focus({ preventScroll: true });
+		if (row) returnToRow(row);
 	});
 
 	const typing = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
@@ -304,6 +293,7 @@
 		if (!page.classList.contains("active") || e.metaKey || e.ctrlKey || e.altKey) return;
 		if (document.querySelector("dialog[open]")) return;
 		const t = e.target;
+		if (filter.closest("[hidden]")) return;
 		if (e.key === "/" && !typing(t)) {
 			e.preventDefault();
 			filter.focus();
@@ -316,8 +306,7 @@
 			const row = current && rowFor(current);
 			if (row) {
 				e.preventDefault();
-				row.focus();
-				if (narrow()) row.scrollIntoView({ block: "center" });
+				returnToRow(row);
 			}
 			return;
 		}
@@ -356,25 +345,23 @@
 		const key = e.detail.row.dataset.key;
 		const row = rowFor(key);
 		if (!row) return;
-		const before = snapshotRects();
-		markFlow();
+		const wasArchived = row.dataset.group === "closed";
 		row.dataset.status = e.detail.data.status;
-		row.dataset.group = groupOf(e.detail.data.status);
-		regroup(row);
+		row.dataset.group = groupOf(e.detail.data.status, row.dataset.track);
+		stale.add(row);
 		paintRow(row);
 		counts();
-		// Keep the edited application on screen even if it left the segment.
-		const keep = current;
-		apply();
-		if (keep === key && row.hidden) {
-			segment = "all";
-			apply();
-			select(key);
+		if (wasArchived !== (row.dataset.group === "closed")) {
+			if (current === key && !inSegment(row)) {
+				segment = row.dataset.group;
+				try { sessionStorage.setItem(SEG_KEY, segment); } catch {}
+			}
+			refresh(false);
 		}
-		flipFrom(before, row);
 		if (canAnimate() && current === key) {
 			const badge = entryFor(key)?.querySelector("[data-interview-status]");
-			badge?.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
+			// Lead of the status change: lands first; the stat digits follow 40ms later.
+			badge?.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: FLOW_EASE });
 		}
 	});
 
@@ -382,9 +369,9 @@
 		const row = rowFor(e.detail.row.dataset.key);
 		if (!row) return;
 		const before = snapshotRects();
-		markFlow();
 		const data = e.detail.data;
 		row.dataset.overdue = data.overdue ? "true" : "false";
+		row.dataset.due = data.due ? "true" : "false";
 		const meta = row.querySelector(".iv-row-meta");
 		let time = meta.querySelector("time");
 		const date = data.next_step && data.next_step.date;

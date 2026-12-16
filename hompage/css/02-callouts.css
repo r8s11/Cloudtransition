@@ -1,0 +1,140 @@
+/* =========================================================================
+   MODULE 02 // Z-LAYER STACKING ARCHITECTURE
+   - z: 1  -> WebGL Three.js Canvas (360 orbit, zoom, 3D node raycasting)
+   - z: 5  -> Full-viewport SVG leader lines (pointer-events: none)
+   - z: 6  -> Interactive HTML telemetry pills pinned to 3D bracket nodes
+   - z: 8  -> 2.5D CSS-transformed volumetric glass windows
+   - z: 14 -> Floating 3D-projected Graph Node Inspector card
+   - z: 15 -> Perimeter HUD chrome, Search/Filter bar & Bottom Docks
+   ========================================================================= */
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  cursor: grab;
+  touch-action: none;
+}
+
+#canvas-container:active {
+  cursor: grabbing;
+}
+
+/* Layer 2: 3D-to-2D Projected SVG Leader Overlay */
+#callout-svg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+  mix-blend-mode: plus-lighter;
+}
+
+.svg-leader-line {
+  fill: none;
+  stroke: var(--fui-cyan);
+  stroke-width: 1.25;
+  stroke-opacity: 0.78;
+  filter: drop-shadow(0 0 4px rgba(92, 225, 230, 0.5));
+  transition: stroke 0.28s ease;
+}
+
+body[data-state="alert"] .svg-leader-line {
+  stroke: var(--fui-amber);
+  filter: drop-shadow(0 0 5px rgba(255, 170, 43, 0.6));
+}
+
+.svg-anchor-dot {
+  fill: var(--fui-cyan-bright);
+  transition: fill 0.28s ease;
+}
+
+body[data-state="alert"] .svg-anchor-dot {
+  fill: var(--fui-amber-bright);
+}
+
+.svg-anchor-ring {
+  fill: none;
+  stroke: var(--fui-cyan);
+  stroke-width: 1;
+  stroke-opacity: 0.65;
+  transition: stroke 0.28s ease;
+}
+
+body[data-state="alert"] .svg-anchor-ring {
+  stroke: var(--fui-amber);
+}
+
+/* Layer 3: Interactive HTML Telemetry Pills Pinned to SVG Shelves */
+#callout-pills {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.callout-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  background: rgba(6, 18, 30, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--fui-cyan-dim);
+  padding: 6px 10px;
+  cursor: pointer;
+  min-width: 158px;
+  box-shadow: inset 0 0 12px rgba(92, 225, 230, 0.08);
+  transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+  will-change: transform, opacity;
+}
+
+.callout-pill:hover,
+.callout-pill.win-active {
+  border-color: var(--fui-cyan);
+  background: rgba(92, 225, 230, 0.16);
+  box-shadow: 0 0 16px rgba(92, 225, 230, 0.28), inset 0 0 12px rgba(92, 225, 230, 0.14);
+}
+
+body[data-state="alert"] .callout-pill {
+  border-color: var(--fui-amber-dim);
+}
+
+body[data-state="alert"] .callout-pill:hover,
+body[data-state="alert"] .callout-pill.win-active {
+  border-color: var(--fui-amber);
+  background: rgba(255, 170, 43, 0.18);
+  box-shadow: 0 0 16px rgba(255, 170, 43, 0.3);
+}
+
+.pill-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  color: var(--fui-cyan);
+}
+
+body[data-state="alert"] .pill-head {
+  color: var(--fui-amber);
+}
+
+.pill-tag {
+  font-size: 8.5px;
+  padding: 1px 4px;
+  border: 1px solid rgba(92, 225, 230, 0.35);
+  color: var(--fui-text-primary);
+}
+
+.pill-val {
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}

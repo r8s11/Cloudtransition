@@ -77,6 +77,25 @@
       </div>
     </section>
 
+    <!-- ARMS: passive routine report, read from disk only -->
+    <section class="card span-12" aria-labelledby="overviewArmsTitle">
+      <h3 class="card-title" id="overviewArmsTitle">ARMS report</h3>
+      {% if arms.state == "ok" or arms.state == "stale" %}
+      <p>
+        Generated {{ arms.age }}{% if arms.state == "stale" %} — stale, rerun the ARMS report{% endif %}.
+        {{ arms.warn }} warning{{ "" if arms.warn == 1 else "s" }},
+        {{ arms.fail }} failure{{ "" if arms.fail == 1 else "s" }}.
+        <a href="/api/arms/report">Details</a>
+      </p>
+      {% elif arms.state == "empty" %}
+      <p>ARMS report is empty. Generate a new report in ARMS Review.</p>
+      {% elif arms.state == "malformed" %}
+      <p>ARMS report is unreadable (malformed). Rerun the ARMS report.</p>
+      {% else %}
+      <p>No ARMS report yet. Generate one in ARMS Review.</p>
+      {% endif %}
+    </section>
+
     <!-- Projects: one row of cells inside one panel -->
     <section class="card span-12" aria-labelledby="overviewProjectsTitle">
       <h3 class="card-title" id="overviewProjectsTitle">Projects</h3>

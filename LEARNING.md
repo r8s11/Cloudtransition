@@ -4,13 +4,14 @@ Degree track, study plans, certifications, books, and the skills inventory.
 
 ## Study & Certification Plans
 
-`plans/` holds active roadmaps. See `plans/CLAUDE.md` for conventions; `plans/archive/` holds superseded plans.
+`plans/` holds active roadmaps. See `plans/CLAUDE.md` for conventions and the current master plan (job-search phase); dated study sessions live in [`TASKS.md`](TASKS.md). `plans/archive/` holds superseded plans.
 
 | File | Track |
 | --- | --- |
-| `plans/year-plan-2026-2027.md` | Top-level year plan |
-| `plans/weekly-goals.md` | Current week's goals |
-| `plans/az104-study-plan.md` | Azure AZ-104 certification |
+| `plans/year-plan-2026-2027.md` | SNHU-era year plan (superseded; reference) |
+| `plans/weekly-goals.md` | Feb 2026 20 hr/week weekly tracker (superseded by `goals/career-goals.yml`; reference) |
+| `plans/az104-study-plan.md` | Azure AZ-104 certification, Feb–Jul 2027 (prerequisite for AZ-401) |
+| `plans/skill-gaps-learning-plan.md` | Feb–Jun 2027 plan for missing in-demand skills (Workspace, APIs, networking, security ops, SQL, ITIL) with O'Reilly resources |
 | `plans/sc900-study-plan.md` | Microsoft SC-900 certification |
 | `plans/devops-learning-plan.md` | DevOps track |
 | `plans/regeneron-cloud-devops-roadmap_2.md` | Cloud/DevOps roadmap |
@@ -34,7 +35,8 @@ Degree track, study plans, certifications, books, and the skills inventory.
 | [Job skill demand design](docs/superpowers/specs/2026-11-21-job-skill-demand-design.md) · [Implementation plan](docs/superpowers/plans/2026-11-21-job-skill-demand.md) | Role prep and ranked learning gaps from postings read |
 | `Books/books-data.yml` | Reading list with status and category |
 | `Books/oreilly-reading-list.md` | O'Reilly queue |
-| `College Planning/education-data.yml` | Program, credits, phases — drives the dashboard Education tab |
+| [CUNY enrollment plan](College%20Planning/cuny-enrollment-plan.md) | Fall 2027 transfer target: campus options, transfer review, aid and registration |
+| `College Planning/education-data.yml` | Historical SNHU snapshot; drives the dashboard Education tab until a verified CUNY audit replaces it |
 
 `College Planning/` also holds personal academic records and saved course pages. Routed at folder level only; do not enumerate or quote its contents.
 
@@ -42,11 +44,11 @@ Degree track, study plans, certifications, books, and the skills inventory.
 
 | Path | What |
 | --- | --- |
-| `Azure/`, `DevOps/`, `SQL/`, `FastAPI/` | Per-topic notes, each with a README |
+| `Azure/`, `DevOps/`, `SQL/`, `FastAPI/` | Per-topic notes, each with a README. `Azure/README.md` is the retired AZ-204 plan (reference) |
 | `resources/cheat-sheets/`, `resources/guides/` | Cheat sheets and guides |
 | `resources/templates/`, `resources/architecture-diagrams/` | Reusable templates and diagrams |
 | `andrej-karpathy-skills/` | ML/AI skill examples |
 
 ## Related
 
-- Learning code → [CODE.md](CODE.md) · Certifications as career assets → [MONEY.md](MONEY.md)
+- Learning code → [CODE.md](CODE.md) · Certifications as career assets → [MONEY.md](MONEY.md) · Cert path and dates → [`goals/career-goals.yml`](goals/career-goals.yml)

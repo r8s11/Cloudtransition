@@ -6,6 +6,8 @@ Command Center is a FastAPI application that renders workspace Markdown and YAML
 
 The browser handles tabs, task edits, interview preparation, runner controls, and telemetry rendering. The backend mediates workspace access, subprocess execution, and upstream HTTP requests. [routes/tasks.py:toggle_task] [routes/interviews.py:interview_text] [routes/runs.py:_execute_run] [routes/metrics.py:api_metrics]
 
+Money loads its server-rendered panel on first activation, including direct `#money` links. The panel stays mounted across tab switches and refreshes from the same endpoint after a successful edit.
+
 ### Job skill demand
 
 **Interviews → Skill Gaps → Open role prep** shows evidence and practice prompts
@@ -49,6 +51,7 @@ Citations in the form `[file:symbol]` name the source boundary supporting a cont
 | Method | Path | Handler / contract |
 | --- | --- | --- |
 | GET | `/` | `dashboard()` renders `index.html` and warms the runner catalogue. |
+| GET | `/api/arms/report` | `arms_report_details()` returns the ARMS report state, age, warning/failure counts and check title/status only. Reads `tools/arms/data/routines.json` from disk; no paths, evidence, model or network. The Overview ARMS card (`core/arms_report.py:load`) links here. |
 | GET | `/reader` | `reader()` renders the file browser. |
 | GET | `/agents/skills` | `skill_registry()` renders the read-only Skill Registry; asks `opencode debug agents` (about 4 s). |
 | GET | `/workspace-map` | `workspace_map_redirect()` redirects to trailing-slash URL. |
@@ -63,6 +66,7 @@ Citations in the form `[file:symbol]` name the source boundary supporting a cont
 | POST | `/api/capture` | `capture(CaptureRequest)` appends `text` to the task Inbox. |
 | GET | `/api/brain/query?q=…` | `brain_query()` invokes retrieval; query length 2–200. |
 | POST | `/api/brain/remember` | `brain_remember(RememberRequest)` delegates `title`, `summary`, `body` to the memory CLI. |
+| GET | `/money/panel` | `money_panel()` renders the current Money tab on first visit and after tracker edits. |
 | GET | `/api/interviews/detail?company=…&role=…` | `interview_detail()` returns the matching tracker row and agent state. |
 | GET | `/interviews/sheet?company=…&role=…` | `interview_sheet()` renders printable preparation. |
 | POST | `/api/interviews/field` | `interview_field(InterviewFieldRequest)` updates `field`/`value` for `company`/`role`. |
@@ -70,6 +74,9 @@ Citations in the form `[file:symbol]` name the source boundary supporting a cont
 | POST | `/api/interviews/timeline` | `interview_timeline(InterviewSignalRequest)` appends `date`, `stage`, optional `notes`. |
 | POST | `/api/interviews/text` | `interview_text(InterviewTextRequest)` saves `field`/`text` for `company`/`role`. |
 | POST | `/api/interviews/create` | `interview_create(InterviewCreateRequest)` adds an application; defaults to `new_lead`, `medium`. |
+| GET | `/api/cv/document?job_id=…&format=…` | Sandboxed HTML preview or PDF/Word attachment for a tailored CV. |
+| GET | `/api/email-updates` | Pending proposals from the last application email checks, with evidence. |
+| POST | `/api/email-updates/apply`, `/api/email-updates/dismiss` | Review exact proposal `ids`. Apply rechecks each status, then atomically records the new status and Gmail timeline link. Dismiss writes no tracker data. |
 | GET | `/api/career/work-search?start=YYYY-MM-DD` | Returns a seven-day report with completed activities, missing fields, and copy-ready text. Defaults to the current Monday; the user can choose any claim-week start. |
 | POST | `/api/career/work-search` | Upserts a completed activity by UUID in the tracker's `work_search_activities` section. Requires the CSRF header and a nonfuture activity date. |
 | GET | `/api/base-cv` | Returns `resume/master.md`'s content hash and parsed sections (`core/master_resume.parse`). |
@@ -85,6 +92,7 @@ Citations in the form `[file:symbol]` name the source boundary supporting a cont
 | GET | `/api/skills/catalog` | `api_skill_catalog()` returns provider/model availability and runner metadata. |
 | POST | `/api/skills/catalog/refresh` | `api_skill_catalog_refresh()` rebuilds the catalogue; unlike write/run endpoints, it does not check the CSRF header. |
 | POST | `/api/skills/run` | `api_skill_run(RunRequest)` admits `skill`, optional `model`, `effort`, `input`; returns a run record before background execution. |
+| POST | `/api/skills/inventory` | `add_skill(SkillAddRequest)` records a demanded skill as `name`, `category`, `proficiency` inside the existing category. Requires the CSRF header; rejects duplicates, unknown categories and levels other than beginner/intermediate/advanced without writing. |
 | GET | `/api/skills/runs` | `api_skill_runs()` returns process-local runs newest first. |
 | GET | `/api/metrics` | `api_metrics()` returns `timestamp`, `projects`, `infrastructure`, `activity`. |
 | GET | `/api/metrics/history?window=1h` | `api_metrics_history()` accepts `1h`, `6h`, `24h`; invalid window returns 422. |
@@ -105,6 +113,20 @@ Handlers in this table live in `routes/*.py` (pages, files, tasks, interviews, c
 - `tests/`: existing verification suite; no production contract generated for test-only directories.
 
 EGM scope retains this root and `static/`. Templates, launch configuration, and fonts have no source extensions recognized by bootstrap's directory filter. Hidden directories, symlinks, ignored output/cache directories, and the virtual environment are excluded. Existing guidance remains in `CLAUDE.md`; no agent instructions are replaced.
+
+## Interviews job pipeline
+
+- In **Interviews → Agents**, choose **Model** on any pipeline runner. Selections are saved per runner in this browser, shared with other copies of that card, and used by Batch runs. Changing a pick does not start a run. If it disappears from the catalogue, choose another before running.
+- **Read a posting** accepts pasted URLs. Ashby application links resolve to their posting pages automatically. Job Reader can follow an explicit public link to the same posting from a wrapper page. If the site blocks access or the posting cannot be confirmed, paste the employer’s direct posting URL.
+- **Review pipeline with Forge** gives a read-only review of the tracker. Confirm the chosen model before sharing tracker data. It does not start Scout, Gmail Reader, or any other agent.
+- In **Interviews → Batch runs → Read postings**, choose the Job Reader model and eligible IT applications. The model syncs with the Agents card; every posting in the queue uses the model and effort selected when the queue starts. **Tailor CVs** still uses its Agents card settings. The queue retries busy agents and stops on account limits. **Stop queue** lets the active run finish without starting the remaining items.
+- **Kill batch run** ends the active Job Reader or CV Adapter process and starts no more items. A cancelled Job Reader run discards its staging files. CV files the agent already wrote are not rolled back.
+- A completed tailoring produces **Preview**, **PDF**, and **Word** in the application row. Word rendering uses `python-docx`; Chrome renders PDF (`CHROME_PATH` can override the default). If PDF generation fails, text and any successfully rendered documents remain available.
+- Use **Agents → Run night gig scan** to populate Gig leads. Add a result to the tracker as a night gig; these rows have their own segment and never enter IT counts or tailoring.
+- Use **Email updates → Check email** after applying or while waiting. Confirm the selected model before it sees scoped Gmail excerpts, then choose **Apply**, **Apply selected**, or **Dismiss**. No mail is sent or changed. An ambiguous match cannot be applied; if an application changed since review, check again.
+- Set **Status → Archived** when a job is no longer relevant. Rejected and withdrawn jobs also go to **Interviews → Archive**. History and the posting link are kept; active job controls and batch options are hidden. Pick an open status to reopen a job.
+- Interviews updates in place: adding an application or Scout lead, marking it applied, applying email evidence, and finishing an agent run do not reload the page. The active filter, selected application, queue, and unsaved editor text stay in place.
+- The Interviews toolbar keeps all stage filters visible. Batch runs, Email updates, and Agents sit in a compact row and open at full width.
 
 ## Invariants
 
@@ -133,11 +155,11 @@ EGM scope retains this root and `static/`. Templates, launch configuration, and 
 ## Side Effects
 
 - Import reads optional `.env` without overriding existing environment values. Content helpers load workspace index/catalog modules and maintain a process-local index cache. Never include credentials in documentation. [app.py:_load_env_file] [core/workspace_content.py:_load_module] [core/workspace_content.py:indexed_paths]
-- Rendering reads workspace records and agent outputs. Catalogue warming starts a daemon thread; provider discovery reads local catalogues and can execute `which` and `opencode models --standalone`. [routes/pages.py:build_context] [core/agents.py:build_agents_view] [routes/runs.py:_warm_skill_catalog] [routes/runs.py:_resolve_executable] [routes/runs.py:_load_opencode_models]
+- Rendering reads workspace records and agent outputs. Catalogue warming starts a daemon thread. OpenCode model discovery uses the workspace and the shared service, retries once while it starts, and falls back to standalone if the shared service is unreachable. Named agent runs verify policy and execute on one private, authenticated loopback server. [routes/pages.py:build_context] [core/agents.py:build_agents_view] [routes/runs.py:_warm_skill_catalog] [routes/runs.py:_load_opencode_models] [routes/runs.py:_private_opencode]
 - HTTP edits persist task Markdown and application YAML. Brain operations launch `second-brain/brain.py`; remember delegates durable memory writes to that CLI. [routes/tasks.py:toggle_task] [routes/tasks.py:capture] [routes/interviews.py:_interview_write] [routes/files.py:_brain]
 - Runs append JSON events to workspace `runs.log`, execute local CLIs or OpenRouter HTTP requests, and write `runs/<id>.txt`. Model/API jobs may incur charges and transfer prompts or declared context. [routes/runs.py:_log_run] [routes/runs.py:_execute_run] [routes/runs.py:_run_openrouter] [routes/runs.py:_workspace_context]
 - Jev requests POST to `https://api.typesafe.ai/v1/systemone`. Triage sends Inbox text and destination headings; lead review sends requirements and parsed résumé evidence with regex contact redaction. Triage writes `TASKS.md` directly after successful decisions; it does not use the server's atomic writer or lock. Lead review writes no files. [scripts/triage_jev.py:build_payload] [scripts/triage_jev.py:post_systemone] [scripts/triage_jev.py:main] [scripts/leads_jev.py:build_payload] [scripts/leads_jev.py:redact] [scripts/leads_jev.py:main]
-- Collectors read Prometheus on Parrot port 9091, Loki port 3100, and local development health on ports 7071/8080. They do not configure remote services. Mission Control proxies loopback port 8787 and returns 502 offline HTML on upstream failure. [collectors/metrics.py:PARROT_PROMETHEUS] [collectors/metrics.py:PARROT_LOKI] [collectors/metrics.py:collect_salsatd_metrics] [core/config.py:MISSION_CONTROL_UPSTREAM] [routes/pages.py:proxy_mission_control]
+- Collectors read Prometheus on Parrot port 9091, Loki port 3100, and local development health on ports 7071/8080. They do not configure remote services. Mission Control proxies loopback port 8790 and returns 502 offline HTML on upstream failure. [collectors/metrics.py:PARROT_PROMETHEUS] [collectors/metrics.py:PARROT_LOKI] [collectors/metrics.py:collect_salsatd_metrics] [core/config.py:MISSION_CONTROL_UPSTREAM] [routes/pages.py:proxy_mission_control]
 - Screenshot helper probes port 8000, launches macOS Chrome through Node/DevTools pipes, writes `runs/shots/<tab>-<width>.png`, then removes its temporary profile. [scripts/screenshot.sh:writeFileSync] [scripts/screenshot.sh:finally]
 - `docs/claude-usage.html` is a standalone historical page, not live provider quota telemetry. Its `nextReset()` uses browser-local 18:00; its `addEntry()` is scoped inside an IIFE despite an inline onclick reference. [docs/claude-usage.html:nextReset] [docs/claude-usage.html:addEntry]
 

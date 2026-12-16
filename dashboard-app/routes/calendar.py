@@ -6,7 +6,7 @@ from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
 
 from core import calendar_sources, config
-from core.google_calendar import CalendarService
+from core.google_calendar import CalendarEditError, CalendarService
 from core.store import _FILE_WRITE_LOCK, _atomic_write
 from core.tasks import parse_tasks_from_file
 
@@ -61,6 +61,20 @@ def calendar_refresh(x_requested_with: str = Header(default="")):
     return _calendar_action(calendar_service.refresh, x_requested_with)
 
 
+@router.post("/api/calendar/edit")
+def calendar_edit(payload: dict, x_requested_with: str = Header(default="")):
+    if x_requested_with != "XMLHttpRequest":
+        return JSONResponse({"error": "Missing CSRF header"}, status_code=403)
+    try:
+        return JSONResponse(calendar_service.edit(payload))
+    except CalendarEditError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=exc.status_code)
+    except ValueError:
+        return JSONResponse({"error": "Invalid Google edit fields."}, status_code=400)
+    except Exception:
+        return JSONResponse({"error": "Google edit could not be confirmed. Refresh before trying again."}, status_code=503)
+
+
 @router.post("/api/calendar/config")
 def calendar_config(payload: dict, x_requested_with: str = Header(default="")):
     return _calendar_action(lambda: calendar_service.configure(payload), x_requested_with)
@@ -84,6 +98,14 @@ def calendar_pause(x_requested_with: str = Header(default="")):
     return _calendar_action(calendar_service.pause, x_requested_with)
 
 
+@router.post("/api/calendar/review")
+def calendar_review(payload: dict, x_requested_with: str = Header(default="")):
+    """Settle one needs-review item: {"key", "choice": "keep" | "publish"}. Never deletes Google items."""
+    return _calendar_action(
+        lambda: calendar_service.resolve_review(str(payload.get("key") or ""), payload.get("choice")), x_requested_with
+    )
+
+
 @router.post("/api/calendar/schedule")
 def calendar_schedule(payload: dict, x_requested_with: str = Header(default="")):
     def save():
@@ -92,7 +114,7 @@ def calendar_schedule(payload: dict, x_requested_with: str = Header(default=""))
                 config.WORKSPACE, config.REALMS, config.JOBS_FILE, payload
             )
             _atomic_write(target, updated)
-        result = {"ok": True, "message": "Saved locally. Google outcome appears in Upcoming calendar."}
+        result = {"ok": True, "message": "Saved locally. Google outcome appears in Today's calendar."}
         if payload.get("source") != "interviews":
             result["items"] = parse_tasks_from_file(target, payload["source"])
         return result

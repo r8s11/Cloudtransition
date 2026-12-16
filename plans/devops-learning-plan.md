@@ -48,7 +48,7 @@
 
 ### Topics
 
-- [ ] Git installation and configuration
+- [x] Git installation and configuration
 - [ ] Repository initialization and cloning
 - [ ] Basic commands: add, commit, push, pull
 - [ ] Branching and merging

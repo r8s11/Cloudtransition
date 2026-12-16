@@ -98,3 +98,56 @@ def test_schedule_sources_unrelated_ambiguous_application(calendar_workspace):
     updated = sources.edit_first_action(valid + ambiguous, "Valid", "Engineer", "Changed first action", "2026-11-18")
     assert updated.endswith(ambiguous)
     assert 'task: \"Changed first action\"' in updated
+
+
+def test_direct_google_edit_http_guards_and_safe_errors(calendar_workspace, monkeypatch):
+    from datetime import datetime, timezone
+    from calendar_bridge import CalendarEditError
+    from core.google_calendar import CalendarService
+    client, tasks = calendar_workspace
+    class Provider:
+        sent = []
+        error = None
+
+        def choices(self):
+            return {"calendars": [], "tasklists": [{"id": "chosen", "name": "Actions"}], "errors": {}}
+
+        def agenda(self, config, now):
+            row = {"id": "one", "kind": "task", "title": "Original", "date": "", "start": "", "end": "",
+                   "source": "Actions", "calendar": "chosen", "etag": '"v1"', "status": "needsAction", "editable": True}
+            return {"items": [], "errors": {}, "google_tasks": {"items": [row], "state": "ready"}}
+
+        def edit(self, payload, config):
+            self.sent.append(payload)
+            if self.error:
+                raise self.error
+            return {"ok": True}
+    provider = Provider()
+    instance = CalendarService(config.WORKSPACE, config.REALMS, config.JOBS_FILE,
+                               runtime=config.WORKSPACE / "private-runtime", provider=provider,
+                               clock=lambda: datetime(2026, 11, 14, tzinfo=timezone.utc))
+    instance.configure({"calendars": [], "event_calendar": "", "tasklist": "chosen", "timezone": "UTC", "sources": []})
+    monkeypatch.setattr(calendar, "calendar_service", instance)
+    before = tasks.read_bytes()
+    assert client.get("/api/calendar/edit").status_code == 405
+    assert client.post("/api/calendar/refresh", headers=HEADERS).status_code == 200
+    payload = {"kind": "task", "id": "one", "calendar": "chosen", "etag": '"v1"', "status": "completed"}
+    assert client.post("/api/calendar/edit", json=payload).status_code == 403
+    assert client.post("/api/calendar/edit", json=payload, headers={**HEADERS, "Origin": "https://evil.example"}).status_code == 403
+    assert client.post("/api/calendar/edit", json=payload, headers={**HEADERS, "Sec-Fetch-Site": "cross-site"}).status_code == 403
+    assert provider.sent == []
+    policy = (instance.runtime / "policy.json").read_bytes()
+    assert client.post("/api/calendar/edit", json={**payload, "id": "forged"}, headers=HEADERS).status_code == 409
+    response = client.post("/api/calendar/edit", json=payload, headers=HEADERS)
+    assert response.status_code == 200 and response.json() == {"ok": True}
+    assert len(provider.sent) == 1
+    assert client.post("/api/calendar/edit", json=payload, headers=HEADERS).status_code == 409
+    client.post("/api/calendar/refresh", headers=HEADERS)
+    provider.error = CalendarEditError("Google item changed. Refresh before editing.", 409)
+    assert client.post("/api/calendar/edit", json=payload, headers=HEADERS).status_code == 409
+    client.post("/api/calendar/refresh", headers=HEADERS)
+    provider.error = RuntimeError("provider-private-canary")
+    response = client.post("/api/calendar/edit", json=payload, headers=HEADERS)
+    assert response.status_code == 503 and "private-canary" not in response.text
+    assert tasks.read_bytes() == before
+    assert (instance.runtime / "policy.json").read_bytes() == policy

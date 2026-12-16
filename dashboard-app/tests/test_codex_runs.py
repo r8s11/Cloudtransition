@@ -35,6 +35,11 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "RUNS_LOG", tmp_path / "runs.log")
     monkeypatch.setattr(run_routes, "_resolve_codex_exe", lambda: str(bin_dir / "codex"))
     monkeypatch.setattr(run_routes, "_resolve_opencode_exe", lambda: str(bin_dir / "opencode"))
+    # Account runs are usage-gated; fixtures never call the real usage services.
+    monkeypatch.setattr(run_routes.ai_usage, "usage", lambda force=False: {
+        "checked_at": "fixture",
+        "accounts": [{"id": aid, "available": True, "reason": None} for aid in ("claude", "chatgpt")],
+    })
     for attr, data in {
         "CODEX_CACHE": {"models": [{"slug": "fixture-codex", "visibility": "list", "supported_in_api": True, "supported_reasoning_levels": [{"effort": "high"}]}]},
         "OPENROUTER_CATALOG": {"curated": [["vendor/fixture:free", "free"]]},

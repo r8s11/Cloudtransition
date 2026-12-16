@@ -1,9 +1,18 @@
 /**
- * Polar glow for the Command Center Today ground.
- * Ports the Three.js ShaderMaterial in dashboard-app/static/neon-today.js.
- * Draws under the WebGL mesh layer; falls back is the caller's job.
+ * Polar glow and the data-driven particle field for the Command Center Today ground.
+ * The glow ports the Three.js ShaderMaterial in dashboard-app/static/neon-today.js.
+ * The field orbits the core: the share of particles drawn in ember and settled on
+ * the inner ring is today's applications over the day goal; unfiled Inbox items
+ * make the outer blue band restless. Draws under the WebGL mesh layer; the
+ * fallback is the caller's job.
  */
 import { tgpu, common, d, std } from 'typegpu';
+import { perlin2d, randf } from '@typegpu/noise';
+
+const COUNT = 3072;
+const WORKGROUP = 64;
+// An inbox this full reads as fully restless.
+const INBOX_FULL = 20;
 
 const PLANE_Z = -0.35;
 const PLANE_SIZE = 4.3;
@@ -25,12 +34,59 @@ export type AtmosphereUniforms = {
   burst: number;
 };
 
+/** Today's figures from the tracker and TASKS.md; NaN or a missing goal reads as zero progress. */
+export type AtmosphereSignals = {
+  applied: number;
+  goal: number;
+  inbox: number;
+};
+
 export type AtmosphereHandle = {
   canvas: HTMLCanvasElement;
   write: (u: Partial<AtmosphereUniforms>) => void;
+  signals: (s: AtmosphereSignals) => void;
   resize: (width: number, height: number) => void;
   dispose: () => void;
 };
+
+const Particle = d.struct({
+  theta: d.f32,
+  r: d.f32,
+  rv: d.f32,
+  lane: d.f32,
+});
+
+const Sim = d.struct({
+  dt: d.f32,
+  t: d.f32,
+  progress: d.f32,
+  restless: d.f32,
+  spd: d.f32,
+  burst: d.f32,
+  snap: d.f32,
+  _pad: d.f32,
+  res: d.vec2f,
+});
+
+const CORNERS = tgpu.const(d.arrayOf(d.vec2f, 6), [
+  d.vec2f(-1, -1),
+  d.vec2f(1, -1),
+  d.vec2f(1, 1),
+  d.vec2f(-1, -1),
+  d.vec2f(1, 1),
+  d.vec2f(-1, 1),
+]);
+
+export function progressOf(s: AtmosphereSignals): number {
+  if (!(s.goal > 0) || !(s.applied >= 0)) {
+    return 0;
+  }
+  return Math.min(1, s.applied / s.goal);
+}
+
+export function restlessOf(s: AtmosphereSignals): number {
+  return s.inbox > 0 ? Math.min(1, s.inbox / INBOX_FULL) : 0;
+}
 
 const Params = d.struct({
   t: d.f32,
@@ -53,7 +109,7 @@ function camZForAspect(aspect: number): number {
 export function polarFit(width: number, height: number): { aspect: number; scale: number } {
   const aspect = Math.max(1e-6, width / Math.max(1, height));
   const dist = camZForAspect(aspect) - PLANE_Z;
-  const halfH = Math.tan(((FOV_DEG * Math.PI) / 180) / 2) * dist;
+  const halfH = Math.tan((FOV_DEG * Math.PI) / 180 / 2) * dist;
   const planeR = PLANE_SIZE / 2;
   return { aspect, scale: halfH / planeR };
 }
@@ -77,6 +133,7 @@ export function colorsFromCss(blue: string, ember: string): AtmosphereColors {
 export async function createAtmosphere(
   host: HTMLElement,
   colors: AtmosphereColors,
+  signals: AtmosphereSignals = { applied: 0, goal: 0, inbox: 0 },
 ): Promise<AtmosphereHandle> {
   const root = await tgpu.init({
     adapter: { powerPreference: 'high-performance' },
@@ -142,8 +199,135 @@ export async function createAtmosphere(
     fragment: shade,
   });
 
+  // ── Particle field ────────────────────────────────────────────
+  // Vertex shaders may only read storage read-only: one buffer, two bindings.
+  const particleBuffer = root.createBuffer(d.arrayOf(Particle, COUNT)).$usage('storage');
+  const particles = particleBuffer.as('mutable');
+  const particlesView = particleBuffer.as('readonly');
+  const sim = root.createUniform(Sim, {
+    dt: 0,
+    t: 0,
+    progress: progressOf(signals),
+    restless: restlessOf(signals),
+    spd: live.spd,
+    burst: 0,
+    snap: 1,
+    _pad: 0,
+    res: d.vec2f(1, 1),
+  });
+  const flow = perlin2d.staticCache({ root, size: d.vec2u(32, 32) });
+
+  const isEmber = (i: number) => {
+    'use gpu';
+    return d.f32(i) < sim.$.progress * COUNT;
+  };
+
+  const targetRadius = (i: number, p: d.Infer<typeof Particle>) => {
+    'use gpu';
+    if (isEmber(i)) {
+      return 0.4 + (p.lane - 0.5) * 0.05;
+    }
+    const n = perlin2d.sample(d.vec2f(p.theta * 1.6 + sim.$.t * 0.15, p.lane * 9));
+    return 0.56 + p.lane * 0.36 + n * sim.$.restless * 0.12;
+  };
+
+  const seed = tgpu.computeFn({
+    workgroupSize: [WORKGROUP],
+    in: { gid: d.builtin.globalInvocationId },
+  })(({ gid }) => {
+    'use gpu';
+    if (gid.x >= COUNT) {
+      return;
+    }
+    randf.seed(d.f32(gid.x) + 0.5);
+    const p = particles.$[gid.x];
+    p.theta = randf.sample() * Math.PI * 2;
+    p.lane = randf.sample();
+    p.rv = d.f32(0);
+    p.r = targetRadius(d.i32(gid.x), p);
+  });
+
+  const step = tgpu.computeFn({
+    workgroupSize: [WORKGROUP],
+    in: { gid: d.builtin.globalInvocationId },
+  })(({ gid }) => {
+    'use gpu';
+    if (gid.x >= COUNT) {
+      return;
+    }
+    const i = d.i32(gid.x);
+    const p = particles.$[gid.x];
+    const target = targetRadius(i, p);
+    if (sim.$.snap > 0.5) {
+      p.r = target;
+      p.rv = d.f32(0);
+      return;
+    }
+    const dt = sim.$.dt;
+    // Critically damped pull toward the band; a burst pushes the field outward.
+    p.rv += ((target - p.r) * 9 - p.rv * 6 + sim.$.burst * 2.4) * dt;
+    p.r = std.clamp(p.r + p.rv * dt, 0.08, 0.97);
+    const omega =
+      std.select(0.06 + 0.05 * p.lane, 0.34, isEmber(i)) / std.pow(std.max(p.r, 0.2), 1.5);
+    p.theta = std.fract((p.theta + omega * sim.$.spd * dt) / (Math.PI * 2)) * Math.PI * 2;
+  });
+
+  const seedPipeline = root.pipe(flow.inject()).createComputePipeline({ compute: seed });
+  const stepPipeline = root.pipe(flow.inject()).createComputePipeline({ compute: step });
+
+  const field = root.createRenderPipeline({
+    vertex: ({ $vertexIndex: vid, $instanceIndex: iid }) => {
+      'use gpu';
+      const p = particlesView.$[iid];
+      const ember = isEmber(d.i32(iid));
+      const q = d.vec2f(std.cos(p.theta), std.sin(p.theta)) * p.r;
+      const center = d.vec2f(q.x / (params.$.aspect * params.$.scale), q.y / params.$.scale);
+      const corner = CORNERS.$[vid];
+      const sizePx = std.select(1.6, 2.6, ember);
+      const tint = std.select(params.$.structCol * 0.42, params.$.sigCol * 1.1, ember);
+      return {
+        $position: d.vec4f(center + (corner * sizePx * 2) / sim.$.res, 0, 1),
+        corner: d.vec2f(corner),
+        tint,
+      };
+    },
+    fragment: ({ corner, tint }) => {
+      'use gpu';
+      const a = 1 - std.smoothstep(0.35, 1, std.length(corner));
+      return d.vec4f(tint * a, a);
+    },
+    targets: {
+      blend: {
+        color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
+        alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
+      },
+    },
+  });
+
+  seedPipeline.dispatchWorkgroups(Math.ceil(COUNT / WORKGROUP));
+
+  let lastT = 0;
   function draw() {
-    pipeline.withColorAttachment({ view: context, clearValue: [0, 0, 0, 0] }).draw(3);
+    const dt = Math.min(0.05, Math.max(0, live.t - lastT));
+    lastT = live.t;
+    sim.patch({
+      dt,
+      t: live.t,
+      spd: live.spd,
+      burst: live.burst,
+      // A frame without elapsed time (reduced motion, first draw) settles the field.
+      snap: dt > 0 ? 0 : 1,
+      res: d.vec2f(canvas.width || 1, canvas.height || 1),
+    });
+    const encoder = root.createCommandEncoder();
+    stepPipeline.with(encoder).dispatchWorkgroups(Math.ceil(COUNT / WORKGROUP));
+    const pass = encoder.beginRenderPass({
+      colorAttachments: { view: context, clearValue: [0, 0, 0, 0] },
+    });
+    pipeline.with(pass).draw(3);
+    field.with(pass).draw(6, COUNT);
+    pass.end();
+    encoder.submit();
   }
 
   const autoResizer = common.attachAutoResizer({
@@ -168,7 +352,10 @@ export async function createAtmosphere(
   });
 
   function sync() {
-    const fit = polarFit(canvas.clientWidth || host.clientWidth || 1, canvas.clientHeight || host.clientHeight || 1);
+    const fit = polarFit(
+      canvas.clientWidth || host.clientWidth || 1,
+      canvas.clientHeight || host.clientHeight || 1,
+    );
     params.write({
       t: live.t,
       spd: live.spd,
@@ -206,12 +393,18 @@ export async function createAtmosphere(
       }
       sync();
     },
+    signals(s) {
+      sim.patch({ progress: progressOf(s), restless: restlessOf(s) });
+      draw();
+    },
     resize(_width, _height) {
       sync();
     },
     dispose() {
       autoResizer.detach();
       canvas.remove();
+      flow.destroy();
+      particleBuffer.destroy();
       root.destroy();
     },
   };

@@ -1,0 +1,16 @@
+{
+  "status": "problems",
+  "problems": [
+    {
+      "kind": "not_indexed",
+      "path": "second-brain/catalogue.md",
+      "detail": "catalogue missing or unreadable"
+    }
+  ],
+  "counts": {
+    "sources": 0,
+    "memories": 0,
+    "catalogue_bytes": 0
+  },
+  [..]
+}

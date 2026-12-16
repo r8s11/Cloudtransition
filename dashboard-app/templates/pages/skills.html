@@ -11,18 +11,18 @@
     {{ readout([
       ("Technical", technical_skills|length, none),
       ("Soft", soft_skills|length, none),
-      ("Certifications", certifications|length, "color-purple"),
+      ("Certifications", certifications|length, none),
       ("Obtained", certifications|selectattr("obtained")|list|length, "color-green"),
     ]) }}
   </div>
 
   <section class="skill-gap-surface" aria-label="Skill Gaps">
-    <div class="run-grid" data-run-grid data-skills="skill-gaps" aria-busy="true">
-      <p class="run-empty">Loading Skill Gaps runner…</p>
+    <div class="run-grid" data-run-grid data-skills="job-reader,skill-gaps" aria-busy="true">
+      <p class="run-empty">Loading the posting reader and Skill Gaps runners…</p>
     </div>
     {% if skill_gap_last %}
     <p class="skill-gap-note" data-skill-gap-last>
-      Last run: {{ "Completed" if skill_gap_last.status == "done" else "Failed" }}
+      Last run: <span class="skill-gap-state" data-state="{{ 'ok' if skill_gap_last.status == 'done' else 'bad' }}">{{ "Completed" if skill_gap_last.status == "done" else "Failed" }}</span>
       {% if skill_gap_last.finished %} · {{ skill_gap_last.finished }}{% endif %}
       {% if skill_gap_last.status == "failed" and skill_gap_last.preview %} · {{ skill_gap_last.preview }}{% endif %}
     </p>
@@ -53,16 +53,12 @@
         <div class="skill-row">
           <div class="progress-label">
             <span class="name">{{ sk.name }}</span>
-            <span class="pct">{{ sk.proficiency }}</span>
+            <span class="pct">{{ sk.proficiency }}{% if sk.years is number and sk.years > 0 %} · {{ sk.years }} yrs{% endif %}</span>
           </div>
           <div class="progress-track">
             <div class="progress-fill"
               style="background: {{ prof_color.get(sk.proficiency, 'var(--text-muted)') }};"
               data-width="{{ prof_pct.get(sk.proficiency, 0) }}%"></div>
-          </div>
-          <div class="skill-meta">
-            <span class="badge badge-{{ sk.proficiency }}">{{ sk.proficiency }}</span>
-            {% if sk.years is number %}<span class="skill-years">{{ sk.years }} yrs</span>{% endif %}
           </div>
         </div>
       {% endfor %}
@@ -75,7 +71,7 @@
         <div class="skill-row">
           <div class="progress-label">
             <span class="name">{{ sk.name }}</span>
-            <span class="badge badge-{{ sk.proficiency }}">{{ sk.proficiency }}</span>
+            <span class="pct">{{ sk.proficiency }}</span>
           </div>
           <div class="progress-track">
             <div class="progress-fill"
@@ -87,14 +83,15 @@
       </section>
     </div>
 
-    <!-- Wing: certifications + monthly checkpoints -->
+    <!-- Wing: certifications -->
     <div class="span-4 hud-wing">
       <section class="card">
         <h3 class="card-title">Certifications</h3>
         {% for cert in certifications %}
         <div class="cert-card">
-          <div class="cert-icon {{ 'cert-icon-obtained' if cert.obtained else 'cert-icon-pending' }}">
-            {{ '🏅' if cert.obtained else '📋' }}
+          <div class="cert-icon {{ 'cert-icon-obtained' if cert.obtained else 'cert-icon-pending' }}" aria-hidden="true">
+            {% if cert.obtained %}<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>
+            {% else %}<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/></svg>{% endif %}
           </div>
           <div class="cert-info">
             <h4>{{ cert.name }}</h4>
@@ -116,37 +113,9 @@
 
         {% if not certifications %}
         <div class="empty-state">
-          <div class="empty-icon">&#x1F3C6;</div>
           <p>No certifications yet. Update skills/skills-inventory.yml to add them.</p>
         </div>
         {% endif %}
-      </section>
-
-      <!-- Monthly Checkpoints -->
-      <section class="card">
-        <h3 class="card-title">Monthly Learning Checkpoints</h3>
-        {# (label, first month, last month, checkpoint, validation) #}
-        {% set checkpoints = [
-          ("Jan", 1, 1, "React + Git", "3 projects with components"),
-          ("Feb", 2, 2, "Cosmos DB + FastAPI", "Data persisting"),
-          ("Mar", 3, 3, "Docker + CI/CD", "Automated deployments"),
-          ("Apr", 4, 4, "Auth + Adv React", "User systems working"),
-          ("May", 5, 5, "PWA + WebSockets", "Offline + real-time"),
-          ("Jun", 6, 6, "Performance", "Lighthouse 90+"),
-          ("Jul-Aug", 7, 8, "K8s + Terraform", "Production infra"),
-          ("Sep-Oct", 9, 10, "AZ-204 Prep", "Practice exams 75%+"),
-          ("Nov", 11, 11, "AZ-204 EXAM", "PASS"),
-          ("Dec", 12, 12, "Job Search", "Applications submitted"),
-        ] %}
-        {% set this_month = today[5:7]|int %}
-        {% for month, first, last, skill, validation in checkpoints %}
-        {% set is_now = first <= this_month <= last %}
-        <div class="metric-row{{ ' is-now' if is_now }}"{% if is_now %} aria-current="date"{% endif %}>
-          <div class="metric-cat{{ ' month-active' if is_now }}">{{ month }}{% if is_now %} &middot; now{% endif %}</div>
-          <div class="metric-goal">{{ skill }}</div>
-          <div class="metric-measure">{{ validation }}</div>
-        </div>
-        {% endfor %}
       </section>
     </div>
   </div>

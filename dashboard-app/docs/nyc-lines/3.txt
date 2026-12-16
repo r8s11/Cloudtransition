@@ -1,0 +1,39 @@
+# Stop order for the 3, weekday daytime, copied from the MTA line map (Manhattan then Brooklyn tables, top to bottom).
+# source: https://www.mta.info/maps/subway-line-maps/3-line
+# checked: 2026-11-30
+# name: 3 Train (7 Avenue Express)
+# color: #ee352e
+Harlem-148 St
+145 St
+135 St
+125 St
+116 St
+110 St-Malcolm X Plaza
+96 St
+72 St
+Times Square-42 St
+34 St-Penn Station
+14 St
+Chambers St
+Park Place
+Fulton St
+Wall St
+Clark St
+Borough Hall
+Hoyt St
+Nevins St
+Atlantic Av-Barclays Ctr
+Bergen St
+Grand Army Plaza
+Eastern Parkway-Brooklyn Museum
+Franklin Av-Medgar Evers College
+Nostrand Av
+Kingston Av
+Crown Heights-Utica Av = 345
+Sutter Ave-Rutland Rd
+Saratoga Av
+Rockaway Av
+Junius St
+Pennsylvania Av
+Van Siclen Av
+New Lots Av

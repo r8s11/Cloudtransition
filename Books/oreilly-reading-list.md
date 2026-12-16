@@ -48,7 +48,7 @@
 
 | #   | Title                                                      | Author(s)                     | Why It Fits                                       |
 | --- | ---------------------------------------------------------- | ----------------------------- | ------------------------------------------------- |
-| 9   | _Exam Ref AZ-204 Developing Solutions for Microsoft Azure_ | Santiago Fernández Muñoz      | Direct AZ-204 prep                                |
+| 9   | _Exam Ref AZ-104 Microsoft Azure Administrator_            | Harshul Patel                 | Direct AZ-104 prep (prerequisite for AZ-401)      |
 | 10  | _Microsoft Azure Fundamentals_ (AZ-900)                    | Jim Cheshire                  | Quick review — you already hold AZ-900            |
 | 11  | _Azure in Action_                                          | Brian Benz                    | Practical Azure patterns beyond cert prep         |
 | 12  | _Cloud Native Infrastructure with Azure_                   | Nishant Singh & Michael Kehoe | Bridges Azure + DevOps — AKS, containers, IaC     |
@@ -148,7 +148,7 @@ Add: **Learning GitHub Actions**, **Robust Python**
 
 ### Q3 (Weeks 27-39) — React, Scale & Certification
 
-Already reading: _Learning React_, _Accelerate_, _Exam Ref AZ-204_
+Already reading: _Learning React_, _Accelerate_, _Exam Ref AZ-104_
 Add: **Learning TypeScript**, **Kubernetes: Up and Running**, **Web Application Security**, **Release It!**
 
 ### Q4 (Weeks 40-52) — Certification & Job Readiness
@@ -166,6 +166,6 @@ With an **O'Reilly Learning subscription** (~$49/month or often free through emp
 - Interactive coding sandboxes
 - Video courses (Azure, React, Python, Kubernetes)
 - Live events and expert Q&A
-- Certification practice exams (AZ-204, AZ-400)
+- Certification practice exams (AZ-104, AZ-401)
 
 Many public libraries offer free O'Reilly access — check yours before subscribing!

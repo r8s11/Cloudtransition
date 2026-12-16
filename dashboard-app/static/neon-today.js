@@ -1,43 +1,21 @@
-// Today as a spatial command screen (templates/pages/today.html, _neon_today.html,
-// _calendar.html), ported from hompage/Neon/ai_studio_code.html and drawn in the
-// site palette (static/tokens.css).
-// - Stage: on screens ≥1180×700, glass panels occupy two wings around the
-//   fixed core. Overflow goes to deeper layers; tabs move sideways (app.js).
-// - Windows: Calendar month grid + day agenda over calendar.js's agenda
-//   (calendar:agenda) with "add to this day" through today.js's
-//   dashboardCapture; To-do filters/progress over the server-rendered rows;
-//   System host metrics from /api/metrics.
-// - Calm toggle, sound (off by default), pointer parallax, keyboard controls.
-// - 3D: Three.js reticle + bloom over an optional TypeGPU polar canvas
-//   (static/tgpu-atmosphere.js). The scene exists only while Today is the
-//   active tab: leaving Today releases WebGPU + WebGL. No WebGPU falls back
-//   to the GLSL polar plane. Reduced motion renders one frame per change.
+// Today's Calendar, To-do and System cards (templates/pages/today.html,
+// _neon_today.html, _calendar.html), drawn in the site palette (static/tokens.css).
+// - Calendar: month grid + day agenda over calendar.js's agenda
+//   (calendar:agenda) with "add to this day" through today.js's dashboardCapture.
+// - To-do: filters and progress over the server-rendered rows.
+// - System: host metrics from /api/metrics, polled while Today is on screen.
 const root = document.querySelector("[data-neon-today]");
-if (root) init(root);
+if (root) init();
 
-function init(root) {
+function init() {
 	const page = document.getElementById("page-today");
-	const fixed = root.querySelector("[data-neon-fixed]");
-	document.body.append(fixed);
-	const stageLinks = document.querySelector("[data-reticle-links]");
-	const scope = [page, fixed];
-	const $ = (s) => page.querySelector(s) || fixed.querySelector(s);
-	const $$ = (s) => scope.flatMap((el) => Array.from(el.querySelectorAll(s)));
-	const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-	// The depth stage needs room for at least three columns and a useful height.
-	const stageMQ = matchMedia("(min-width: 1180px) and (min-height: 700px)");
+	const $ = (s) => page.querySelector(s);
+	const $$ = (s) => Array.from(page.querySelectorAll(s));
 	const active = () => page.classList.contains("active") && !document.hidden;
-	const shown = () => !document.hidden;
 	const pad = (n) => String(n).padStart(2, "0");
 	const tok = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 	const mastheadClock = document.querySelector("[data-neon-clock]");
-	let layoutDoc = {}; // saved Arrange layout (GET/PUT /api/today/layout)
 	const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-	const PRESETS = {
-		calm: { spd: 0.35, cmd: 0, gain: 1.1, bl: 0.32, bz: 0.16, tv: 0.04, bv: -0.06 },
-		command: { spd: 0.95, cmd: 0.45, gain: 1.45, bl: 0.42, bz: 0.28, tv: 0.14, bv: -0.18 },
-	};
-	let gl = null; // the 3D layer once loaded
 	const store = {
 		get: (k, d) => {
 			try {
@@ -58,67 +36,6 @@ function init(root) {
 		if (text !== undefined) e.textContent = text;
 		return e;
 	};
-
-	// ── Sound: Web Audio tones, off until switched on ────────────────
-	const audio = {
-		ctx: null,
-		gain: null,
-		muted: store.get("neon_today_mute", "1") === "1",
-		unlock() {
-			if (this.muted) return;
-			if (!this.ctx) {
-				const AC = window.AudioContext || window.webkitAudioContext;
-				if (!AC) return;
-				this.ctx = new AC();
-				this.gain = this.ctx.createGain();
-				this.gain.gain.value = 0.28;
-				this.gain.connect(this.ctx.destination);
-			}
-			if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
-		},
-		sync() {
-			$("[data-mute]").setAttribute("aria-pressed", String(!this.muted));
-		},
-		tone(f1, f2, dur, vol, type = "sine", delay = 0) {
-			if (this.muted || !this.ctx || this.ctx.state !== "running") return;
-			const now = this.ctx.currentTime;
-			const t0 = now + delay;
-			const o = this.ctx.createOscillator();
-			const g = this.ctx.createGain();
-			o.type = type;
-			o.frequency.setValueAtTime(f1, t0);
-			if (f2 && f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
-			if (delay > 0) g.gain.setValueAtTime(0.0001, now);
-			g.gain.setValueAtTime(vol, t0);
-			g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-			o.connect(g);
-			g.connect(this.gain);
-			o.start(t0);
-			o.stop(t0 + dur + 0.015);
-		},
-		click() {
-			this.tone(1750, 880, 0.03, 0.06);
-		},
-		ping(deg = 3) {
-			const f = 900 + Math.min(deg, 8) * 110;
-			this.tone(f, f * 1.24, 0.05, 0.05, "triangle");
-		},
-		win(open) {
-			if (open) {
-				this.tone(240, 960, 0.16, 0.06, "triangle");
-				this.tone(1480, 1480, 0.18, 0.04, "sine", 0.1);
-			} else this.tone(720, 220, 0.12, 0.05);
-		},
-		toggle() {
-			this.muted = !this.muted;
-			store.set("neon_today_mute", this.muted ? "1" : "0");
-			this.unlock();
-			this.sync();
-			this.click();
-		},
-	};
-	audio.sync();
-	window.addEventListener("pointerdown", () => active() && audio.unlock(), { passive: true });
 
 	// ── Calendar: dates in the agenda's timezone ───────────────────
 	let tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -158,12 +75,11 @@ function init(root) {
 		}
 		for (const list of cal.byDay.values()) list.sort((a, b) => a.time.localeCompare(b.time));
 		renderCal();
-		renderTodo();
 	}
 
 	const shortDay = (key) => new Date(`${key}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 	const fmtDay = (key) => new Date(`${key}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-	function calSummary() {
+	function nextUp() {
 		const now = Date.now();
 		const todays = cal.byDay.get(today) || [];
 		let next = todays.find((x) => x.at && x.at >= now) || todays.find((x) => !x.at);
@@ -171,10 +87,7 @@ function init(root) {
 			const later = [...cal.byDay.keys()].filter((k) => k > today).sort()[0];
 			if (later) next = { ...cal.byDay.get(later)[0], day: later };
 		}
-		return {
-			todays: todays.length,
-			next: next ? `${next.day ? `${shortDay(next.day)}, ` : ""}${next.time} ${next.title}` : "Nothing scheduled",
-		};
+		return next ? `${next.day ? `${shortDay(next.day)}, ` : ""}${next.time} ${next.title}` : "Nothing scheduled";
 	}
 	const safeUrl = (value) => {
 		try {
@@ -223,17 +136,14 @@ function init(root) {
 					})
 				: [el("li", "empty-msg", "Nothing scheduled on this day.")]),
 		);
-		const s = calSummary();
-		$("[data-cal-next]").textContent = s.next;
+		$("[data-cal-next]").textContent = nextUp();
 		$("[data-cal-load]").textContent = `${cal.count} item${cal.count === 1 ? "" : "s"}`;
-		summary();
 	}
 
 	calGrid.addEventListener("click", (e) => {
 		const b = e.target.closest("[data-d]");
 		if (!b) return;
 		cal.sel = cal.cursor = b.dataset.d;
-		audio.click();
 		renderCal();
 		calGrid.querySelector('[tabindex="0"]').focus({ preventScroll: true });
 	});
@@ -262,7 +172,6 @@ function init(root) {
 			cal.mo += Number(b.dataset.calStep);
 			if (cal.mo < 0) (cal.mo = 11), cal.yr--;
 			if (cal.mo > 11) (cal.mo = 0), cal.yr++;
-			audio.click();
 			renderCal();
 		}),
 	);
@@ -271,7 +180,6 @@ function init(root) {
 		cal.sel = cal.cursor = today;
 		cal.yr = +today.slice(0, 4);
 		cal.mo = +today.slice(5, 7) - 1;
-		audio.click();
 		renderCal();
 	});
 
@@ -297,7 +205,6 @@ function init(root) {
 			.dashboardCapture(title, schedule)
 			.then((body) => {
 				addForm.reset();
-				audio.ping(5);
 				addStatus.textContent = `Saved to TASKS.md line ${body.line} for ${shortDay(cal.sel)}${time ? ` at ${time}` : ""}. Google gets it when automation publishes.`;
 			})
 			.catch((error) => {
@@ -311,14 +218,9 @@ function init(root) {
 	// ── To-do: filters and progress ──────────────────────────────────
 	const todoWin = $(".neon-todo");
 	let filter = "ALL";
-	let lastDone = -1;
-	function todoState() {
+	function renderTodo() {
 		const rows = Array.from(todoWin.querySelectorAll("[data-td-group] .task-item"));
 		const done = rows.filter((r) => r.querySelector(".task-check")?.classList.contains("done")).length;
-		return { rows, done, tot: rows.length, pct: rows.length ? Math.round((done / rows.length) * 100) : 0 };
-	}
-	function renderTodo() {
-		const { rows, done, tot, pct } = todoState();
 		let shown = 0;
 		for (const r of rows) {
 			const isDone = r.querySelector(".task-check")?.classList.contains("done");
@@ -343,18 +245,13 @@ function init(root) {
 			if (node.textContent !== text) node.textContent = text;
 		};
 		setText(empty, filter === "DONE" ? "Nothing checked off yet." : "Everything here is done.");
-		setText($("[data-td-prog]"), `${done} of ${tot} done`);
-		$("[data-td-fill]").style.transform = `scaleX(${pct / 100})`;
-		if (lastDone >= 0 && done > lastDone) audio.ping(7);
-		lastDone = done;
-		summary();
-		gl?.data(rows.map((r) => r.querySelector(".task-check")?.classList.contains("done")), cal.count);
+		setText($("[data-td-prog]"), `${done} of ${rows.length} done`);
+		$("[data-td-fill]").style.transform = `scaleX(${rows.length ? done / rows.length : 0})`;
 	}
 	$$("[data-tf]").forEach((b) =>
 		b.addEventListener("click", () => {
 			filter = b.dataset.tf;
 			$$("[data-tf]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-			audio.click();
 			renderTodo();
 		}),
 	);
@@ -370,7 +267,7 @@ function init(root) {
 
 	// ── System: host metrics from /api/metrics ───────────────────────
 	const TRACE_SECONDS = 30 * 60;
-	const sys = { hosts: [], host: store.get("neon_today_host", ""), traceHost: "", cpu: [], mem: [], net: [], fps: 60, ms: 16.6, snap: null, busy: false, last: 0 };
+	const sys = { hosts: [], host: store.get("neon_today_host", ""), traceHost: "", cpu: [], mem: [], net: [], snap: null, busy: false, last: 0 };
 	const cv = $("[data-sys-canvas]");
 	const c2d = cv.getContext("2d");
 	const netPct = (bps) => Math.min(100, (Math.log10(1 + bps) / Math.log10(1 + 12.5e6)) * 100); // log scale up to 100 Mbit/s
@@ -402,7 +299,7 @@ function init(root) {
 			}
 			sysState("Live", "ok");
 			const bps = (h.physical_receive_bytes_per_second || 0) + (h.physical_transmit_bytes_per_second || 0);
-			const s = { cpu: h.cpu_percent ?? 0, mem: h.memory_percent ?? 0, net: netPct(bps), bps, disk: h.disk_percent, threads: h.cpu_threads, load: h.load1, memTotal: h.memory_total_bytes, memAvail: h.memory_available_bytes };
+			const s = { cpu: h.cpu_percent ?? 0, mem: h.memory_percent ?? 0, net: netPct(bps), bps, disk: h.disk_percent, load: h.load1, memTotal: h.memory_total_bytes, memAvail: h.memory_available_bytes };
 			const host = sys.host;
 			const timestamp = Date.now() / 1000;
 			if (sys.traceHost !== host) {
@@ -427,7 +324,6 @@ function init(root) {
 			for (const k of ["cpu", "mem", "net"]) $(`[data-b='${k}']`).style.transform = `scaleX(${Math.min(100, s[k]) / 100})`;
 			$("[data-sys-status]").textContent = "";
 			drawTrace();
-			summary();
 		} catch {
 			sysState("Offline", "warn");
 			$("[data-sys-status]").textContent = sys.snap
@@ -454,7 +350,6 @@ function init(root) {
 		return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 	};
 	function drawTrace() {
-		if (!wins.win3.open) return;
 		const dpr = Math.min(devicePixelRatio || 1, 2);
 		const w = Math.max(10, Math.floor(cv.clientWidth * dpr));
 		const h = Math.max(10, Math.floor(cv.clientHeight * dpr));
@@ -496,1342 +391,332 @@ function init(root) {
 		if (sys.hosts.length < 2) return;
 		sys.host = sys.hosts[(sys.hosts.indexOf(sys.host) + 1) % sys.hosts.length];
 		store.set("neon_today_host", sys.host);
-		audio.click();
 		pollMetrics();
 	});
 	setInterval(() => Date.now() - sys.last > 10000 && pollMetrics(), 2000);
 
-	// ── Clock and pill values ────────────────────────────────────────
-	const pillVals = [0, 1, 2].map((i) => $(`[data-pill-val="${i}"]`));
-	function summary() {
-		const s = calSummary();
-		const t = todoState();
-		pillVals[0].textContent = `${s.todays} today`;
-		pillVals[1].textContent = `${t.done} of ${t.tot} done`;
-		pillVals[2].textContent = sys.snap ? `CPU ${sys.snap.cpu.toFixed(0)}%` : "—";
-	}
+	// ── Clock ─────────────────────────────────────────────────────────
 	function clock() {
 		const n = new Date();
 		mastheadClock.dateTime = n.toTimeString().slice(0, 8);
 		mastheadClock.textContent = mastheadClock.dateTime;
 		$("[data-neon-date]").textContent = n.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-		$("[data-s='perf']").textContent = gl ? `${Math.round(sys.fps)} fps · ${sys.ms.toFixed(1)} ms` : renderStatus;
 		const d = dayIn(n);
 		if (d !== today) {
 			today = d;
 			renderCal();
 		}
-		summary();
 	}
 	setInterval(() => active() && clock(), 1000);
 
-	// ── Windows: project from the fixed core ───────────────────────
-	const wins = Object.fromEntries(["win1", "win2", "win3"].map((k) => [k, { el: page.querySelector(`[data-neon-win="${k}"]`), open: true, animation: null }]));
-	function syncWins() {
-		const stage = document.body.classList.contains("neon-stage");
-		for (const [k, w] of Object.entries(wins)) {
-			const pressed = String(w.open && (!stage || place.get(w.el)?.l === layer));
-			const button = $(`[data-win="${k}"]`);
-			if (button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
+	// ── Now card: fluid surface ──────────────────────────────────────
+	// Ported from Satori UI's FluidShader (React + WebGL) to one canvas and
+	// one WebGL pass. It paints a still frame under reduced motion and sleeps
+	// while scrolled away or in a hidden tab.
+	function initNowFluid() {
+		const host = $(".now-primary");
+		if (!host) return;
+		const wrap = el("div", "now-fluid");
+		wrap.setAttribute("aria-hidden", "true");
+		const canvas = el("canvas");
+		wrap.appendChild(canvas);
+		host.prepend(wrap);
+
+		const gl = canvas.getContext("webgl", { antialias: true }) || canvas.getContext("experimental-webgl");
+		if (!gl) {
+			wrap.remove();
+			return;
 		}
-		const all = $("[data-win-all]");
-		const action = Object.values(wins).every((w) => w.open) ? "Close all windows" : "Open all windows";
-		all.setAttribute("aria-label", action);
-		all.title = `${action} (W)`;
-	}
-	const projections = new WeakMap();
-	const projectDuration = Number.parseFloat(tok("--reticle-project-duration"));
-	const projectEase = tok("--reticle-project-ease");
-	function project(panel, spot, index = 0) {
-		projections.get(panel)?.cancel();
-		if (reduce.matches) return;
-		// Stage windows are born at the reticle: they start small and deep at its
-		// centre, then travel out to their place in the wrap.
-		const EMERGE = 0.12;
-		const born = () => {
-			const ox = spot.side ? spot.w * (1 - EMERGE / 2) : (spot.w * EMERGE) / 2;
-			const oy = spot.top ? (spot.h * EMERGE) / 2 : spot.h * (1 - EMERGE / 2);
-			const x = page.clientWidth / 2 - ox;
-			const y = innerHeight / 2 - page.offsetTop - oy;
-			return `translate3d(${x}px, ${y}px, ${-Z_STEP * 1.5}px) rotateY(${angle(spot)}deg) rotateX(${pitch(spot)}deg) scale(${EMERGE})`;
+		const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+
+		const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+		const toVec3 = (css) => {
+			if (!probe || !css) return [1, 1, 1];
+			probe.clearRect(0, 0, 1, 1);
+			probe.fillStyle = "#ffffff";
+			probe.fillStyle = css;
+			probe.fillRect(0, 0, 1, 1);
+			const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
+			return [r / 255, g / 255, b / 255];
 		};
-		const frames = spot
-			? [
-				{ transform: born(), opacity: 0 },
-				{ opacity: 1, offset: 0.35 },
-				{ transform: panel.style.transform, opacity: 1 },
-			]
-			: [
-				{ transform: "translateZ(-320px) scale(0.92)", opacity: 0 },
-				{ transform: "none", opacity: 1 },
-			];
-		projections.set(panel, panel.animate(
-			frames,
-			spot
-				? { duration: projectDuration * 1.8, delay: Math.min(index * 70, 420), fill: "backwards", easing: projectEase }
-				: { duration: projectDuration, delay: Math.min(index * 32, 96), fill: "backwards", easing: projectEase },
-		));
-	}
-	function setWin(k, open, silent = false) {
-		const w = wins[k];
-		if (!w || w.open === open) return;
-		w.open = open;
-		if (!silent) audio.win(open);
-		store.set("neon_today_wins", Object.keys(wins).filter((key) => wins[key].open).join(","));
-		syncWins();
-		w.animation?.cancel();
-		if (open) {
-			w.el.classList.remove("is-closed");
-			arrange();
-			const spot = place.get(w.el);
-			if (spot && spot.l !== layer) setLayer(spot.l);
-			else project(w.el, spot);
-			requestAnimationFrame(drawTrace);
-		} else {
-			projections.get(w.el)?.cancel();
-			const close = () => {
-				w.el.classList.add("is-closed");
-				arrange();
-			};
-			if (silent || reduce.matches) close();
-			else {
-				w.animation = w.el.animate(
-					[{ clipPath: "inset(0% 0 0% 0)" }, { clipPath: "inset(49% 0 49% 0)", opacity: 0 }],
-					{ duration: 180, easing: "ease-out" },
-				);
-				w.animation.onfinish = close;
-			}
-		}
-	}
-	const toggleAll = () => {
-		const anyClosed = Object.values(wins).some((w) => !w.open);
-		Object.keys(wins).forEach((k, i) => setWin(k, anyClosed, i > 0));
-		if (anyClosed) setLayer(0);
-	};
-	// A dock button brings an open window's layer forward; on the front layer it closes it.
-	$$("[data-win]").forEach((b) =>
-		b.addEventListener("click", () => {
-			const w = wins[b.dataset.win];
-			const spot = place.get(w.el);
-			if (w.open && spot && spot.l !== layer) setLayer(spot.l);
-			else setWin(b.dataset.win, !w.open);
-		}),
-	);
-	$$("[data-close-win]").forEach((b) => b.addEventListener("click", () => {
-		setWin(b.dataset.closeWin, false);
-		$(`[data-win="${b.dataset.closeWin}"]`).focus({ preventScroll: true });
-	}));
-	$("[data-win-all]").addEventListener("click", toggleAll);
 
-	// ── Stage: windows wrap around the core like a headset view ─────
-	const PAD = 24;
-	const GAP = 16;
-	const Z_STEP = 560;
-	// Must match `perspective` on body.neon-stage #page-today.active (neon-today.css).
-	const PERSPECTIVE = 1300;
-	// The stage splits into four quadrants around the reticle. Windows are dealt
-	// round-robin so each quadrant holds the same number; bigger screens fit more
-	// per quadrant. One master turn and tilt apply to all: every window turns
-	// that many degrees toward the core, pivoting on its outer edges, so at 0°
-	// the deck is flat with its corners aligned.
-	const TURN_DEFAULT = 8;
-	const TILT_DEFAULT = 5;
-	const MIN_CELL_W = 320;
-	const MIN_CELL_H = 200;
-	const HEART_R = 90;
-	const QUADRANTS = [
-		{ side: 0, top: true, name: "Top left" },
-		{ side: 1, top: true, name: "Top right" },
-		{ side: 0, top: false, name: "Bottom left" },
-		{ side: 1, top: false, name: "Bottom right" },
-	];
-	const angle = (s) => (reduce.matches ? 0 : s.side ? -s.turn : s.turn);
-	const pitch = (s) => (reduce.matches ? 0 : s.pitch);
-	function stageTransform(s, d, approach = 0) {
-		const x = s.x + (reduce.matches ? 0 : d > 0 ? 32 : d < 0 ? -96 : 0);
-		const z = (d >= 0 ? -d * Z_STEP + (s.z || 0) : 160) - approach;
-		return `translate3d(${x}px, ${s.y}px, ${z}px) rotateY(${angle(s)}deg) rotateX(${pitch(s)}deg)`;
-	}
-	const nowPanel = page.querySelector(".now-card");
-	const frontPanels = [nowPanel, wins.win1.el, wins.win2.el];
-	const supportPanels = [
-		page.querySelector(".neon-clock-card"),
-		wins.win3.el,
-		page.querySelector(".neon-overview"),
-		...page.querySelectorAll(".neon-lower > .card"),
-	].filter(Boolean);
-	const panels = [...frontPanels, ...supportPanels];
-	panels.forEach((p) => p.classList.add("stage-panel"));
-	// Stable ids for the Arrange editor's saved layout (routes/layout.py).
-	const fixedIds = new Map([[nowPanel, "now"], [wins.win1.el, "calendar"], [wins.win2.el, "todo"], [wins.win3.el, "system"]]);
-	for (const p of panels) {
-		const name = p.querySelector("h2, h3, .card-title")?.firstChild?.textContent.trim() || "window";
-		p.dataset.stageId = fixedIds.get(p) || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
-		p.dataset.stageName = name;
-	}
-	const applications = new Map(panels.map((p) => [p.dataset.stageId, p]));
-	const appIn = (frame) => applications.get(layoutDoc.apps?.[frame]) || applications.get(frame);
-	let raised = null;
-	const ringState = { slots: [], occupants: [], w: 0, W: 0, heart: 0, maxH: 0 };
-	let renderStatus = "3D loading";
-	const place = new Map();
-	let layer = 0;
-	let layers = 1;
-	let arranging = false;
+		const vs = "attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }";
+		const fs = `
+    precision highp float;
+    uniform vec2 u_resolution; uniform float u_time;
+    uniform vec3 u_color1; uniform vec3 u_color2; uniform vec3 u_bg;
+    uniform float u_speed; uniform float u_complexity; uniform float u_scale;
+    uniform float u_elevation; uniform float u_glossiness;
 
-	function measureShell() {
-		const mast = document.querySelector(".masthead");
-		const dock = fixed.querySelector(".neon-dock-bar");
-		document.body.style.setProperty("--neon-top", `${mast ? mast.offsetHeight : 0}px`);
-		document.body.style.setProperty("--neon-bottom", `${dock ? dock.offsetHeight : 0}px`);
-	}
-	function clearStage() {
-		for (const p of panels) {
-			for (const prop of ["width", "height", "maxHeight", "transform", "transformOrigin", "opacity", "zIndex"]) p.style[prop] = "";
-			delete p.dataset.depth;
-			p.inert = false;
-		}
-		place.clear();
-		stageLinks.removeAttribute("d");
-	}
-	function arrange() {
-		measureShell();
-		const stage = stageMQ.matches;
-		document.body.classList.toggle("neon-stage", stage);
-		if (!stage) {
-			clearStage();
-			syncDepth();
-			return;
-		}
-		if (!page.classList.contains("active") || arranging) return;
-		arranging = true;
-		const W = page.clientWidth;
-		const maxH = page.clientHeight - 2 * PAD;
-		const heart = innerHeight / 2 - page.offsetTop;
-		const open = panels.filter((frame) => !appIn(frame.dataset.stageId).classList.contains("is-closed"));
-		const R = layoutDoc.ring || {};
-		page.style.setProperty("--pane-opacity", (R.opacity ?? 52) / 100);
-		page.style.setProperty("--pane-glow", (R.glow ?? 35) / 100);
-		page.style.setProperty("--pane-radius", `${R.radius ?? 18}px`);
-		page.style.setProperty("--pane-warmth", (R.warmth ?? 16) / 100);
-		page.style.setProperty("--pane-frost", `${R.frost ?? 18}px`);
-		page.style.setProperty("--pane-lift", `${-(R.lift ?? 2)}px`);
-		const turnDeg = R.curve ?? TURN_DEFAULT;
-		const tiltDeg = R.pitch ?? TILT_DEFAULT;
-		// Frame the orbital silhouette without shrinking either wing below one usable tile.
-		const gap = Math.round(Math.min(W - 2 * (PAD + MIN_CELL_W), Math.max(2 * HEART_R + 40, W * (R.clearance ?? 28) / 100)));
-		const gapY = Math.min(gap * 0.42, maxH * 0.22, Math.max(0, 2 * (heart - PAD - MIN_CELL_H)));
-		// Yaw pulls the outer tile's receding edge toward its neighbour in perspective.
-		const gutter = GAP + Math.ceil(W * Math.sin(turnDeg * Math.PI / 180) * MIN_CELL_W / (2 * PERSPECTIVE));
-		const saved = layoutDoc.windows || {};
-		const free = open.filter((p) => saved[p.dataset.stageId]?.free);
-		const dealt = open; // Keep other frames in place when one starts floating.
-		let slots, per, qW = 0;
-		if ((R.layout ?? "orbit") === "orbit") {
-			// One ring of windows around the core. Shrink until neighbours clear one another.
-			per = R.slots ?? Math.max(4, Math.min(6, dealt.length));
-			const ring = (w, h) => {
-				const rx = Math.max(0, W / 2 - PAD - w / 2) * (R.orbitx ?? 96) / 100;
-				const ry = Math.max(0, Math.min(heart - PAD, PAD + maxH - heart) - h / 2) * (R.orbity ?? 96) / 100;
-				return Array.from({ length: per }, (_, k) => {
-					const a = (((R.phase ?? 180 / per) + (k * 360) / per) * Math.PI) / 180;
-					const ux = Math.cos(a);
-					const uy = Math.sin(a);
-					return [W / 2 + rx * ux, Math.max(PAD + h / 2, Math.min(PAD + maxH - h / 2, heart + ry * uy)), ux, uy];
-				});
-			};
-			let w = Math.min(560, W * 0.24) * (R.size ?? 0.9);
-			let h = Math.min(maxH * 0.34, w * 0.64);
-			let centers = ring(w, h);
-			const crowded = () => centers.some(([x, y], k) => {
-				const [nx, ny] = centers[(k + 1) % per];
-				return Math.abs(x - nx) < w + GAP && Math.abs(y - ny) < h + GAP;
-			});
-			for (let i = 0; i < 30 && w > 200 && crowded(); i++) {
-				w *= 0.95;
-				h = Math.max(120, h * 0.95);
-				centers = ring(w, h);
+    vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+    vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+    vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+    vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
+
+    float snoise(vec3 v) {
+      const vec2 C = vec2(1.0/6.0, 1.0/3.0); const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+      vec3 i = floor(v + dot(v, C.yyy)); vec3 x0 = v - i + dot(i, C.xxx);
+      vec3 g = step(x0.yzx, x0.xyz); vec3 l = 1.0 - g;
+      vec3 i1 = min( g.xyz, l.zxy ); vec3 i2 = max( g.xyz, l.zxy );
+      vec3 x1 = x0 - i1 + C.xxx; vec3 x2 = x0 - i2 + C.yyy; vec3 x3 = x0 - D.yyy;
+      i = mod289(i);
+      vec4 p = permute( permute( permute( i.z + vec4(0.0, i1.z, i2.z, 1.0 )) + i.y + vec4(0.0, i1.y, i2.y, 1.0 )) + i.x + vec4(0.0, i1.x, i2.x, 1.0 ));
+      float n_ = 0.142857142857; vec3 ns = n_ * D.wyz - D.xzx;
+      vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+      vec4 x_ = floor(j * ns.z); vec4 y_ = floor(j - 7.0 * x_);
+      vec4 x = x_ *ns.x + ns.yyyy; vec4 y = y_ *ns.x + ns.yyyy;
+      vec4 h = 1.0 - abs(x) - abs(y); vec4 b0 = vec4( x.xy, y.xy ); vec4 b1 = vec4( x.zw, y.zw );
+      vec4 s0 = floor(b0)*2.0 + 1.0; vec4 s1 = floor(b1)*2.0 + 1.0; vec4 sh = -step(h, vec4(0.0));
+      vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy; vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
+      vec3 p0 = vec3(a0.xy,h.x); vec3 p1 = vec3(a0.zw,h.y); vec3 p2 = vec3(a1.xy,h.z); vec3 p3 = vec3(a1.zw,h.w);
+      vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2, p2), dot(p3,p3)));
+      p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+      vec4 m = max(0.5 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+      m = m * m; return 105.0 * dot( m*m, vec4( dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3) ) );
+    }
+
+    float surface(vec2 p) {
+        vec3 p3 = vec3(p * u_scale, u_time * u_speed * 0.15);
+        float n1 = snoise(p3);
+        float n2 = snoise(p3 + vec3(4.1, 2.3, u_time * 0.1) + n1 * u_complexity);
+        float n3 = snoise(p3 + vec3(1.2, 5.7, -u_time * 0.1) + n2 * u_complexity);
+        return n3;
+    }
+
+    float random(vec2 st) { return fract(sin(dot(st.xy, vec2(12.9898,78.233))) * 43758.5453123); }
+
+    void main() {
+        vec2 uv = gl_FragCoord.xy / u_resolution.xy;
+        vec2 p = uv - 0.5;
+        p.x *= u_resolution.x / u_resolution.y;
+
+        float h = surface(p);
+
+        float eps = 0.01;
+        float dx = (surface(p + vec2(eps, 0.0)) - surface(p - vec2(eps, 0.0))) / (2.0 * eps);
+        float dy = (surface(p + vec2(0.0, eps)) - surface(p - vec2(0.0, eps))) / (2.0 * eps);
+        vec3 normal = normalize(vec3(-dx * u_elevation, -dy * u_elevation, 1.0));
+
+        vec3 lightDir = normalize(vec3(0.5, 0.8, 1.2));
+        vec3 viewDir = normalize(vec3(0.0, 0.0, 1.0));
+        vec3 halfVector = normalize(lightDir + viewDir);
+
+        float diff = max(dot(normal, lightDir), 0.0);
+        float spec = pow(max(dot(normal, halfVector), 0.0), u_glossiness);
+        float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 3.0);
+
+        float mixVal = smoothstep(-0.6, 0.6, h);
+        vec3 baseColor = mix(u_color1, u_color2, mixVal);
+
+        float sss = smoothstep(-0.8, 0.8, h) * 0.3;
+        vec3 litColor = baseColor * (diff * 0.6 + 0.4 + sss);
+
+        litColor += vec3(1.0) * spec * 0.4;
+        litColor += u_color2 * fresnel * 0.4;
+
+        float ao = smoothstep(-0.8, 0.2, h);
+        litColor -= (1.0 - ao) * 0.15;
+
+        float dist = length(p);
+        float mask = smoothstep(0.48, 0.15, dist + h * 0.15);
+        float shadowMask = smoothstep(0.55, 0.2, length(p - vec2(0.03, -0.06)) + h * 0.1);
+        vec3 bgShadowed = mix(u_bg, mix(u_bg, vec3(0.0), 1.0), shadowMask * 0.15);
+
+        vec3 finalCol = mix(bgShadowed, litColor, mask);
+
+        finalCol += (random(uv) - 0.5) * 0.012;
+
+        gl_FragColor = vec4(finalCol, 1.0);
+    }`;
+
+		const shader = (type, src) => {
+			const s = gl.createShader(type);
+			if (!s) return null;
+			gl.shaderSource(s, src);
+			gl.compileShader(s);
+			if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+				console.error("Fluid shader:", gl.getShaderInfoLog(s));
+				gl.deleteShader(s);
+				return null;
 			}
-			w = Math.floor(w);
-			h = Math.floor(h);
-			slots = centers.map(([cx, cy, ux, uy], k) => ({ x: cx - w / 2, y: cy - h / 2, w, h, cx, cy, side: ux > 0 ? 1 : 0, top: uy < 0, rank: k, orbit: [ux, uy], label: `Orbit ${k + 1}` }));
-		} else {
-			// Quadrant rectangles (page coords); the cross between them keeps the core clear.
-			qW = (W - 2 * PAD - gap) / 2;
-			const quads = QUADRANTS.map((q) => {
-				const x0 = q.side ? W - PAD - qW : PAD;
-				const y0 = q.top ? PAD : heart + gapY / 2;
-				const y1 = q.top ? heart - gapY / 2 : PAD + maxH;
-				return { ...q, x0, y0, w: qW, h: Math.max(1, y1 - y0) };
-			});
-			const fits = (q) => [Math.max(1, Math.floor((q.w + gutter) / (MIN_CELL_W + gutter))), Math.max(1, Math.floor((q.h + GAP) / (MIN_CELL_H + GAP)))];
-			const room = Math.min(...quads.map((q) => fits(q)[0] * fits(q)[1]));
-			per = Math.max(1, Math.min(Math.ceil(dealt.length / 4), room));
-			// Each quadrant becomes a grid of `per` cells, those nearest the core first.
-			for (const q of quads) {
-				const [colsMax, rowsMax] = fits(q);
-				let cols = Math.min(colsMax, Math.max(1, Math.round(Math.sqrt((per * q.w * MIN_CELL_H) / (q.h * MIN_CELL_W)))));
-				let rows = Math.ceil(per / cols);
-				if (rows > rowsMax) [rows, cols] = [rowsMax, Math.ceil(per / rowsMax)];
-				const cw = (q.w - gutter * (cols - 1)) / cols;
-				const ch = (q.h - GAP * (rows - 1)) / rows;
-				const cells = [];
-				for (let r = 0; r < rows; r++)
-					for (let c = 0; c < cols; c++) cells.push({ x: q.x0 + c * (cw + gutter), y: q.y0 + r * (ch + GAP), w: cw, h: ch });
-				const core = (cell) => Math.hypot(cell.x + cell.w / 2 - W / 2, cell.y + cell.h / 2 - heart);
-				q.cells = cells.sort((a, b) => core(a) - core(b)).slice(0, per);
-			}
-			// Slot k is quadrant k % 4, cell k / 4: dealing in slot order spreads windows evenly.
-			slots = Array.from({ length: 4 * per }, (_, k) => {
-				const q = quads[k % 4];
-				const cell = q.cells[Math.floor(k / 4)];
-				return { ...cell, cx: cell.x + cell.w / 2, cy: cell.y + cell.h / 2, side: q.side, top: q.top, rank: Math.floor(k / 4), label: `${q.name} ${Math.floor(k / 4) + 1}` };
-			});
-		}
-		const N = slots.length;
-		place.clear();
-		// Seats a window in a cell, its core-facing corner on the cell's core-facing
-		// corner, turned toward the core unless the saved layout overrides it.
-		const settle = (frame, l, c, cell) => {
-			const id = frame.dataset.stageId;
-			const p = appIn(id);
-			p.dataset.frameId = id;
-			const o = saved[id] || {};
-			const pw = Math.floor(Math.min(o.width ?? cell.w, o.free ? W - 2 * PAD : cell.w));
-			const h = Math.floor(Math.min(o.height ?? cell.h, o.free ? maxH : cell.h));
-			p.style.width = `${pw}px`;
-			p.style.height = p.style.maxHeight = `${h}px`;
-			const [ux, uy] = cell.orbit || [];
-			const turn = cell.orbit ? Math.abs(ux) * turnDeg : turnDeg;
-			const lean = cell.orbit ? uy * tiltDeg : (cell.top ? -1 : 1) * tiltDeg;
-			const z = cell.orbit ? -(R.depth ?? 90) * Math.abs(ux) : 0;
-			const x = o.free ? Math.max(PAD, Math.min(W - PAD - pw, cell.cx - pw / 2)) : cell.orbit ? cell.cx - pw / 2 : cell.side ? cell.x : cell.x + cell.w - pw;
-			const y = o.free ? Math.max(PAD, Math.min(PAD + maxH - h, cell.cy - h / 2)) : cell.orbit ? cell.cy - h / 2 : cell.top ? cell.y + cell.h - h : cell.y;
-			place.set(p, { l, c, side: cell.side, top: cell.top, rank: cell.rank, turn, pitch: lean, x, y, z, orbit: !!cell.orbit, w: pw, h });
+			return s;
 		};
-		// Saved order first, then Now, Calendar, To-do and the supporting windows.
-		const layer0 = new Set();
-		const placed = new Set();
-		(layoutDoc.order || []).slice(0, N).forEach((id, c) => {
-			const p = dealt.find((x) => x.dataset.stageId === id);
-			if (!p) return;
-			layer0.add(c);
-			placed.add(p);
-			if (!saved[id]?.free) settle(p, 0, c, slots[c]);
-		});
-		let l = 0;
-		let used = layer0;
-		for (const p of dealt) {
-			if (placed.has(p)) continue;
-			if (used.size >= N) {
-				l++;
-				used = new Set();
+		const program = gl.createProgram();
+		const vsShader = shader(gl.VERTEX_SHADER, vs);
+		const fsShader = shader(gl.FRAGMENT_SHADER, fs);
+		if (!program || !vsShader || !fsShader) {
+			wrap.remove();
+			return;
+		}
+		gl.attachShader(program, vsShader);
+		gl.attachShader(program, fsShader);
+		gl.linkProgram(program);
+		if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+			console.error("Fluid program:", gl.getProgramInfoLog(program));
+			wrap.remove();
+			return;
+		}
+		gl.useProgram(program);
+
+		const buffer = gl.createBuffer();
+		gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+		gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+		const pos = gl.getAttribLocation(program, "p");
+		gl.enableVertexAttribArray(pos);
+		gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+
+		const loc = {
+			res: gl.getUniformLocation(program, "u_resolution"),
+			time: gl.getUniformLocation(program, "u_time"),
+			c1: gl.getUniformLocation(program, "u_color1"),
+			c2: gl.getUniformLocation(program, "u_color2"),
+			bg: gl.getUniformLocation(program, "u_bg"),
+			speed: gl.getUniformLocation(program, "u_speed"),
+			comp: gl.getUniformLocation(program, "u_complexity"),
+			scale: gl.getUniformLocation(program, "u_scale"),
+			elev: gl.getUniformLocation(program, "u_elevation"),
+			gloss: gl.getUniformLocation(program, "u_glossiness"),
+		};
+		const color1 = toVec3(tok("--ember"));
+		const color2 = toVec3(tok("--ember-light"));
+		const background = toVec3(tok("--panel"));
+
+		// The surface is a soft glow, so it renders at 0.75x CSS pixels: the
+		// shader costs 15 noise samples per pixel and the upscale is invisible.
+		const resize = () => {
+			const dpr = Math.min(window.devicePixelRatio || 1, 1) * 0.75;
+			canvas.width = Math.max(1, Math.round((canvas.clientWidth || 1) * dpr));
+			canvas.height = Math.max(1, Math.round((canvas.clientHeight || 1) * dpr));
+			gl.viewport(0, 0, canvas.width, canvas.height);
+			if (reduce.matches) render();
+		};
+
+		let raf = 0;
+		let elapsed = 0;
+		let last = performance.now();
+		function render() {
+			elapsed += Math.min(0.1, (performance.now() - last) / 1000);
+			last = performance.now();
+			if (loc.res) gl.uniform2f(loc.res, canvas.width, canvas.height);
+			if (loc.time) gl.uniform1f(loc.time, reduce.matches ? 0 : elapsed);
+			if (loc.c1) gl.uniform3fv(loc.c1, color1);
+			if (loc.c2) gl.uniform3fv(loc.c2, color2);
+			if (loc.bg) gl.uniform3fv(loc.bg, background);
+			if (loc.speed) gl.uniform1f(loc.speed, 0.6);
+			if (loc.comp) gl.uniform1f(loc.comp, 0.8);
+			if (loc.scale) gl.uniform1f(loc.scale, 2.2);
+			if (loc.elev) gl.uniform1f(loc.elev, 1.2);
+			if (loc.gloss) gl.uniform1f(loc.gloss, 53);
+			gl.drawArrays(gl.TRIANGLES, 0, 6);
+		}
+		let lastPaint = 0;
+		const loop = () => {
+			const now = performance.now();
+			if (now - lastPaint >= 33) {
+				lastPaint = now;
+				render();
 			}
-			const c = [...Array(N).keys()].find((i) => !used.has(i));
-			used.add(c);
-			if (!saved[p.dataset.stageId]?.free) settle(p, l, c, slots[c]);
-		}
-		// Freely placed windows stay on the front layer wherever they were dropped.
-		for (const p of free) {
-			const [fx, fy] = saved[p.dataset.stageId].free;
-			const cw = Math.min(slots[0]?.w ?? qW, W / 3);
-			const ch = Math.min(maxH * 0.5, slots[0]?.h ?? maxH * 0.5);
-			const cx = W / 2 + (fx * W) / 2;
-			const cy = heart + (fy * maxH) / 2;
-			settle(p, 0, N + free.indexOf(p), { cx, cy, w: cw, h: ch, side: fx > 0 ? 1 : 0, top: fy < 0, rank: 0 });
-		}
-		Object.assign(ringState, {
-			slots,
-			w: Math.round(slots[0]?.w ?? qW),
-			gap,
-			per,
-			W,
-			heart,
-			maxH,
-			occupants: slots.map((_, c) => [...place].find(([, s]) => s.l === 0 && s.c === c)?.[0].dataset.frameId || ""),
-		});
-		layers = l + 1;
-		layer = Math.min(layer, layers - 1);
-		paintDepth();
-		arranging = false;
-	}
-	function paintDepth() {
-		const W = page.clientWidth;
-		const cx = W / 2;
-		const cy = innerHeight / 2;
-		const top = page.offsetTop;
-		let links = "";
-		for (const [p, s] of place) {
-			const d = s.l - layer;
-			const back = d === 1;
-			// Each panel drifts on its own phase so the deck never bobs in unison.
-			p.style.setProperty("--float-delay", `${(-(s.l * 2 + s.c) * 1.9 - s.y / 300).toFixed(2)}s`);
-			p.style.setProperty("--core-side", s.side ? "0%" : "100%");
-			p.style.setProperty("--core-height", s.top ? "100%" : "0%");
-			p.style.transformOrigin = s.orbit ? "50% 50%" : `${s.side ? 100 : 0}% ${s.top ? 0 : 100}%`;
-			p.style.transform = stageTransform(s, d);
-			p.style.opacity = d === 0 ? "1" : back ? "0.22" : "0";
-			p.style.zIndex = String(d === 0 ? (p === raised ? 80 : 50 - s.rank) : back ? 20 : 0);
-			p.dataset.depth = d === 0 ? "front" : back ? "back" : "past";
-			p.inert = d !== 0;
-			if (d === 0) {
-				// A straight spoke from the core to the window's nearest edge.
-				const hy = cy - top;
-				const dx = p.classList.contains("is-held") && !drag?.resize ? drag?.dx || 0 : 0;
-				const dy = p.classList.contains("is-held") && !drag?.resize ? drag?.dy || 0 : 0;
-				const px = Math.max(s.x + dx, Math.min(s.x + dx + s.w, cx));
-				const py = Math.max(s.y + dy, Math.min(s.y + dy + s.h, hy));
-				const len = Math.hypot(px - cx, py - hy) || 1;
-				links += `M${cx + ((px - cx) / len) * 44} ${cy + ((py - hy) / len) * 44} L${px} ${py + top}`;
+			raf = requestAnimationFrame(loop);
+		};
+
+		// Sleep while scrolled away or in a hidden tab; a reduced-motion still
+		// frame never starts a loop.
+		let onScreen = true;
+		const sync = () => {
+			cancelAnimationFrame(raf);
+			raf = 0;
+			if (reduce.matches) {
+				render();
+				return;
 			}
+			if (onScreen && document.visibilityState === "visible") {
+				last = performance.now();
+				raf = requestAnimationFrame(loop);
+			}
+		};
+		if (typeof IntersectionObserver !== "undefined") {
+			new IntersectionObserver(([entry]) => {
+				onScreen = entry.isIntersecting;
+				sync();
+			}, { rootMargin: "200px" }).observe(wrap);
 		}
-		stageLinks.setAttribute("d", links);
-		syncDepth();
+		document.addEventListener("visibilitychange", sync);
+		reduce.addEventListener("change", sync);
+		if (typeof ResizeObserver !== "undefined") new ResizeObserver(resize).observe(canvas);
+		else window.addEventListener("resize", resize);
+		resize();
+		sync();
 	}
-	function syncDepth() {
-		const stage = document.body.classList.contains("neon-stage");
-		$("[data-depth-group]").hidden = !stage || layers < 2;
-		$("[data-arrange-dock]").hidden = !stage;
-		if (!stage && document.body.classList.contains("neon-arrange")) {
-			document.body.classList.remove("neon-arrange");
-			$("[data-arrange-panel]").hidden = true;
-			$("[data-arrange]").setAttribute("aria-pressed", "false");
-		}
-		syncWins();
-		if (!stage) return;
-		const names = Array.from({ length: layers }, () => []);
-		for (const [panel, spot] of place) {
-			if (spot.l > 0 || supportPanels.includes(panel)) names[spot.l].push(panel.querySelector("h2, h3, .card-title").firstChild.textContent.trim());
-		}
-		names[0].unshift("Plan");
-		const label = $("[data-z-label]");
-		const text = `${names[layer].join(" · ")} (${layer + 1}/${layers})`;
-		if (label.textContent !== text) label.textContent = text;
-		label.title = text;
-		for (const step of [-1, 1]) {
-			const button = $(`[data-z="${step}"]`);
-			const destination = names[layer + step];
-			button.disabled = !destination;
-			const action = destination ? `Show ${destination.join(", ")}` : step < 0 ? "No nearer layer" : "No deeper layer";
-			button.setAttribute("aria-label", action);
-			button.title = `${action} (${step < 0 ? "[" : "]"})`;
-		}
-	}
-	function setLayer(l) {
-		const next = Math.max(0, Math.min(layers - 1, l));
-		if (next === layer) return;
-		const dir = Math.sign(next - layer);
-		layer = next;
-		audio.click();
-		paintDepth();
-		let i = 0;
-		for (const [p, spot] of place) {
-			if (spot.l === layer) project(p, spot, i++);
-			else projections.get(p)?.cancel();
-		}
-		window.dispatchEvent(new CustomEvent("layerchange", { detail: { dir, depth: true } }));
-	}
-	$$("[data-z]").forEach((b) => b.addEventListener("click", () => setLayer(layer + Number(b.dataset.z))));
-	page.addEventListener("click", (event) => {
-		const link = event.target.closest("a[data-focus]");
-		if (!link) return;
-		const target = document.getElementById(link.dataset.focus);
-		const spot = place.get(target?.closest(".stage-panel"));
-		if (spot) setLayer(spot.l);
-	}, { capture: true });
-	let arrangeQueued = false;
-	const queueArrange = () => {
-		if (arrangeQueued) return;
-		arrangeQueued = true;
-		requestAnimationFrame(() => {
-			arrangeQueued = false;
-			arrange();
-		});
-	};
-	const ro = new ResizeObserver(queueArrange);
-	panels.forEach((p) => ro.observe(p));
-	ro.observe(page);
-	ro.observe(document.querySelector(".masthead"));
-	stageMQ.addEventListener("change", queueArrange);
-	window.addEventListener("resize", queueArrange);
 
-	const savedWins = store.get("neon_today_wins", null);
-	if (savedWins !== null) for (const k of Object.keys(wins)) if (!savedWins.split(",").includes(k)) setWin(k, false, true);
-
-	// ── Reticle intensity ──────────────────────────────────────────
-	const calmButton = $("[data-calm]");
-	let mode = store.get("neon_today_mode", "command") === "calm" ? "calm" : "command";
-	calmButton.setAttribute("aria-pressed", String(mode === "calm"));
-	document.body.classList.toggle("neon-calm", mode === "calm");
-	function setMode(next) {
-		mode = next;
-		calmButton.setAttribute("aria-pressed", String(mode === "calm"));
-		document.body.classList.toggle("neon-calm", mode === "calm");
-		store.set("neon_today_mode", mode);
-		gl?.mode(PRESETS[mode]);
-	}
-	calmButton.addEventListener("click", () => {
-		audio.click();
-		setMode(mode === "calm" ? "command" : "calm");
-	});
-
-	// ── Graph, sound, reset, keyboard ───────────────────────────────
-	let graph = store.get("neon_today_graph", "1") === "1";
-	const syncGraph = () => {
-		$("[data-graph]").setAttribute("aria-pressed", String(graph));
-		gl?.graph(graph && page.classList.contains("active"));
-	};
-	$("[data-graph]").addEventListener("click", () => {
-		graph = !graph;
-		store.set("neon_today_graph", graph ? "1" : "0");
-		audio.click();
-		syncGraph();
-	});
-	syncGraph();
-	$("[data-mute]").addEventListener("click", () => audio.toggle());
-	function reset() {
-		audio.click();
-		setMode("command");
-		for (const k of Object.keys(wins)) setWin(k, true, true);
-		setLayer(0);
-		gl?.reset();
-	}
-	$("[data-reset]").addEventListener("click", reset);
-	document.addEventListener("keydown", (e) => {
-		if (!active() || e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, textarea, select, [contenteditable], dialog")) return;
-		const k = e.key.toLowerCase();
-		if (k === "1") calmButton.click();
-		else if (k === "w") toggleAll();
-		else if (k === "g") $("[data-graph]").click();
-		else if (k === "m") audio.toggle();
-		else if (k === "r") reset();
-		else if (k === "]" && document.body.classList.contains("neon-stage")) setLayer(layer + 1);
-		else if (k === "[" && document.body.classList.contains("neon-stage")) setLayer(layer - 1);
-		else return;
-		e.preventDefault();
-	});
-
-	reduce.addEventListener("change", queueArrange);
-
-	// ── Arrange editor ───────────────────────────────────────────────
-	// Frame geometry and live app assignments save independently.
-	const arrangeBtn = $("[data-arrange]");
-	const arrangePanel = $("[data-arrange-panel]");
-	const arrangeForm = $("[data-arrange-form]");
-	const arrangeStatus = $("[data-arrange-status]");
-	const UNITS = { curve: "°", pitch: "°", clearance: "%", lift: "px", slots: "", orbitx: "%", orbity: "%", phase: "°", depth: "px", size: "%", opacity: "%", frost: "px", glow: "%", radius: "px", warmth: "%", wwidth: "px", wheight: "px" };
-	let picked = "";
-	let saveTimer = 0;
-	let drag = null;
-	const inArrange = () => document.body.classList.contains("neon-arrange");
-	// Rebuilds a <select> from [value, label, disabled?] rows only when they change.
-	const fillSelect = (sel, rows) => {
-		const key = JSON.stringify(rows);
-		if (sel.dataset.rows === key) return;
-		sel.dataset.rows = key;
-		sel.replaceChildren(...rows.map(([value, label, off]) => Object.assign(document.createElement("option"), { value, textContent: label, disabled: !!off })));
-	};
-	const byId = appIn;
-	const winLayout = (id) => ((layoutDoc.windows ||= {})[id] ||= {});
-	const clampShare = (n) => Math.round(Math.max(-1.2, Math.min(1.2, n)) * 1000) / 1000;
-	const freeAt = (cx, cy) => [
-		clampShare((cx - ringState.W / 2) / (ringState.W / 2)),
-		clampShare((cy - ringState.heart) / (ringState.maxH / 2)),
+	// ── Now actions: pixel arrow ─────────────────────────────────────
+	// Ported from Satori UI's pro-button. The 5x5 grid slides a pixel arrow
+	// through 9 frames; hover or keyboard focus holds a smile instead.
+	// Reduced motion parks the centred arrow and never loops.
+	const PIXEL_SMILE = [
+		0, 1, 0, 1, 0,
+		0, 1, 0, 1, 0,
+		0, 0, 0, 0, 0,
+		1, 0, 0, 0, 1,
+		0, 1, 1, 1, 0,
 	];
-	function saveSoon() {
-		arrangeStatus.textContent = "Saving…";
-		clearTimeout(saveTimer);
-		saveTimer = setTimeout(async () => {
-			for (const [id, o] of Object.entries(layoutDoc.windows || {})) if (!Object.keys(o).length) delete layoutDoc.windows[id];
-			try {
-				const r = await fetch("/api/today/layout", {
-					method: "PUT",
-					headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
-					body: JSON.stringify(layoutDoc),
-				});
-				if (!r.ok) throw new Error(r.status === 422 ? "a value is out of range" : `the server answered ${r.status}`);
-				arrangeStatus.textContent = "Saved";
-			} catch (err) {
-				arrangeStatus.textContent = `Not saved: ${err.message}. Change any value to retry.`;
-			}
-		}, 500);
+	const pixelArrow = (offset) =>
+		Array.from({ length: 25 }, (_, k) => {
+			const i = Math.floor(k / 5);
+			const pos = (k % 5) - offset;
+			if (pos < 0 || pos > 4) return 0;
+			return (i === 2 && pos <= 4) || (i === 1 && pos === 3) || (i === 0 && pos === 2) || (i === 3 && pos === 3) || (i === 4 && pos === 2) ? 1 : 0;
+		});
+	function initPixelArrows() {
+		const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+		for (const button of $$(".now-actions .action-btn")) {
+			if (button.classList.contains("action-btn-ghost") || button.disabled) continue;
+			button.classList.add("has-pixel-arrow");
+			const box = el("span", "pixel-arrow");
+			box.setAttribute("aria-hidden", "true");
+			const grid = el("span", "pixel-arrow-grid");
+			const cells = Array.from({ length: 25 }, () => grid.appendChild(el("i")));
+			box.appendChild(grid);
+			button.prepend(box);
+			const paint = (pattern) => cells.forEach((cell, k) => cell.classList.toggle("on", Boolean(pattern[k])));
+			let frame = 0;
+			let smiling = false;
+			const rest = () => paint(pixelArrow(reduce.matches ? 0 : frame - 5));
+			const smile = () => {
+				smiling = true;
+				paint(PIXEL_SMILE);
+			};
+			const wake = () => {
+				smiling = false;
+				rest();
+			};
+			button.addEventListener("pointerenter", smile);
+			button.addEventListener("pointerleave", wake);
+			button.addEventListener("focus", () => button.matches(":focus-visible") && smile());
+			button.addEventListener("blur", wake);
+			rest();
+			if (reduce.matches) continue;
+			setInterval(() => {
+				if (smiling || document.hidden) return;
+				frame = (frame + 1) % 9;
+				rest();
+			}, 150);
+		}
 	}
-	// Put window `id` into ring slot `value` (swapping with its occupant) or free it where it stands.
-	function placeIn(id, value) {
-		const o = winLayout(id);
-		if (value === "free") {
-			const s = place.get(byId(id));
-			o.free = freeAt(s.x + s.w / 2, s.y + s.h / 2);
-			return;
-		}
-		const c = Number(value);
-		const occ = ringState.occupants.slice();
-		const from = occ.indexOf(id);
-		if (from >= 0) occ[from] = occ[c];
-		occ[c] = id;
-		delete o.free;
-		layoutDoc.order = occ;
-	}
-	function syncForm() {
-		if (!inArrange()) return;
-		const R = layoutDoc.ring || {};
-		const f = arrangeForm.elements;
-		f.curve.value = R.curve ?? TURN_DEFAULT;
-		f.pitch.value = R.pitch ?? TILT_DEFAULT;
-		f.layout.value = R.layout ?? "orbit";
-		f.clearance.value = R.clearance ?? 28;
-		f.lift.value = R.lift ?? 2;
-		f.slots.value = R.slots ?? Math.max(4, Math.min(8, ringState.slots.length));
-		f.orbitx.value = R.orbitx ?? 96;
-		f.orbity.value = R.orbity ?? 96;
-		f.phase.value = R.phase ?? Math.round(180 / Number(f.slots.value));
-		f.depth.value = R.depth ?? 90;
-		f.size.value = Math.round((R.size ?? 0.9) * 100);
-		f.opacity.value = R.opacity ?? 52;
-		f.frost.value = R.frost ?? 18;
-		f.glow.value = R.glow ?? 35;
-		f.radius.value = R.radius ?? 18;
-		f.warmth.value = R.warmth ?? 16;
-		const orbit = f.layout.value === "orbit";
-		for (const el of arrangePanel.querySelectorAll("[data-orbit-only]")) el.hidden = !orbit;
-		for (const el of arrangePanel.querySelectorAll("[data-quadrant-only]")) el.hidden = orbit;
-		const onStage = [...place.keys()];
-		if (!onStage.some((p) => p.dataset.frameId === picked)) picked = onStage[0]?.dataset.frameId || "";
-		fillSelect(f.pick, onStage.map((q) => [q.dataset.frameId, q.dataset.stageName]));
-		f.pick.value = picked;
-		const p = byId(picked);
-		fillSelect(f.app, onStage.map((q) => [q.dataset.stageId, q.dataset.stageName]));
-		f.app.value = p?.dataset.stageId || "";
-		const s = place.get(p);
-		const free = layoutDoc.windows?.[picked]?.free;
-		const nameOf = (id) => byId(id)?.dataset.stageName || id;
-		fillSelect(f.slot, [
-			...ringState.slots.map((slot, c) => {
-				const who = ringState.occupants[c];
-				return [String(c), `${slot.label}${who && who !== picked ? `, swap with ${nameOf(who)}` : ""}`];
-			}),
-			["free", "Free, where it is"],
-			...(s && s.l > 0 && !free ? [["deeper", `Layer ${s.l + 1}`, true]] : []),
-		]);
-		f.slot.value = free ? "free" : s?.l === 0 ? String(s.c) : "deeper";
-		if (s) {
-			f.wwidth.value = Math.round(s.w);
-			f.wheight.value = Math.round(s.h);
-		}
-		for (const out of arrangePanel.querySelectorAll("output[data-for]")) out.value = `${f[out.dataset.for].value}${UNITS[out.dataset.for]}`;
-		for (const q of panels) q.classList.toggle("is-picked", q === p);
-	}
-	function relayout() {
-		arrange();
-		syncForm();
-	}
-	function setArrange(on) {
-		if (on && !document.body.classList.contains("neon-stage")) return;
-		document.body.classList.toggle("neon-arrange", on);
-		arrangeBtn.setAttribute("aria-pressed", String(on));
-		arrangePanel.hidden = !on;
-		if (!on) for (const q of panels) q.classList.remove("is-picked");
-		relayout();
-		if (on) arrangeForm.elements.curve.focus();
-		else arrangeBtn.focus();
-	}
-	arrangeBtn.addEventListener("click", () => setArrange(!inArrange()));
-	stageMQ.addEventListener("change", () => {
-		if (!stageMQ.matches && inArrange()) setArrange(false);
-	});
-	for (const b of arrangePanel.querySelectorAll("[data-arrange-close]")) b.addEventListener("click", () => setArrange(false));
-	// The panel can sit on either side so it never hides the window being arranged.
-	$("[data-arrange-side]").addEventListener("click", (e) => {
-		const left = arrangePanel.classList.toggle("is-left");
-		e.currentTarget.setAttribute("aria-label", `Move this panel to the ${left ? "right" : "left"} side`);
-	});
-	document.addEventListener("keydown", (e) => {
-		if (e.key === "Escape" && inArrange() && !document.querySelector("dialog[open]")) setArrange(false);
-	});
-	arrangeForm.addEventListener("input", (e) => {
-		const t = e.target;
-		const v = Number(t.value);
-		const R = (layoutDoc.ring ||= {});
-		if (t.name === "pick") {
-			picked = t.value;
-			const s = place.get(byId(picked));
-			if (s && s.l !== layer) setLayer(s.l);
-			syncForm();
-			return;
-		}
-		if (t.name === "layout") {
-			R.layout = t.value;
-			delete layoutDoc.order;
-			layer = 0;
-		} else if (t.name === "size") R.size = v / 100;
-		else if (["curve", "pitch", "clearance", "lift", "slots", "orbitx", "orbity", "phase", "depth", "opacity", "frost", "glow", "radius", "warmth"].includes(t.name)) R[t.name] = v;
-		else if (t.name === "app") {
-			const other = applications.get(t.value);
-			if (!other || other.dataset.frameId === picked) return;
-			const apps = (layoutDoc.apps ||= {});
-			apps[other.dataset.frameId] = appIn(picked).dataset.stageId;
-			apps[picked] = t.value;
-			raised = other;
-		}
-		else if (t.name === "slot") placeIn(picked, t.value);
-		else if (t.name === "wwidth" || t.name === "wheight") {
-			const s = place.get(byId(picked));
-			if (!s) return;
-			const geometry = winLayout(picked);
-			const width = t.name === "wwidth" ? v : Math.max(280, Math.min(900, s.w));
-			const height = t.name === "wheight" ? v : Math.max(120, Math.min(1600, s.h));
-			Object.assign(geometry, { width, height, free: freeAt(s.x + width / 2, s.y + height / 2) });
-		}
-		relayout();
-		saveSoon();
-	});
-	$("[data-arrange-tile]").addEventListener("click", () => {
-		delete layoutDoc.windows;
-		delete layoutDoc.order;
-		layer = 0;
-		relayout();
-		saveSoon();
-	});
-	$("[data-arrange-reset-window]").addEventListener("click", () => {
-		if (layoutDoc.windows) delete layoutDoc.windows[picked];
-		relayout();
-		saveSoon();
-	});
-	$("[data-arrange-reset-all]").addEventListener("click", async () => {
-		clearTimeout(saveTimer);
-		try {
-			const r = await fetch("/api/today/layout", { method: "DELETE", headers: { "X-Requested-With": "XMLHttpRequest" } });
-			if (!r.ok) throw new Error(`the server answered ${r.status}`);
-			layoutDoc = {};
-			relayout();
-			arrangeStatus.textContent = "Default layout restored";
-		} catch (err) {
-			arrangeStatus.textContent = `Not reset: ${err.message}.`;
-		}
-	});
-	// [-1|1, -1|1] when the pointer is on a frame corner, in the frame's own coordinates.
-	// Fingers and pens get a 48px target; a mouse keeps the tighter 30px corner.
-	const cornerAt = (p, e) => {
-		const hit = Math.min(e.pointerType === "mouse" ? 30 : 48, p.clientWidth / 3, p.clientHeight / 3);
-		const x = e.offsetX < hit ? -1 : e.offsetX > p.clientWidth - hit ? 1 : 0;
-		const y = e.offsetY < hit ? -1 : e.offsetY > p.clientHeight - hit ? 1 : 0;
-		return x && y ? [x, y] : null;
-	};
-	const spread = (pts) => {
-		const [a, b] = [...pts.values()];
-		return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-	};
-	page.addEventListener("pointerdown", (e) => {
-		const p = e.button === 0 && e.target.closest(".stage-panel[data-depth='front']");
-		if (!p) return;
-		raised = p;
-		paintDepth();
-		if (!inArrange()) return;
-		// A second finger on the held window turns the move into a pinch resize.
-		if (drag) {
-			if (drag.p !== p || drag.pinch || drag.pts.has(e.pointerId)) return;
-			e.preventDefault();
-			drag.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-			drag.pinch = spread(drag.pts);
-			drag.resize = null;
-			p.style.translate = "";
-			p.setPointerCapture(e.pointerId);
-			return;
-		}
-		e.preventDefault();
-		picked = p.dataset.frameId;
-		p.classList.add("is-held");
-		syncForm();
-		const resize = cornerAt(p, e);
-		drag = { p, resize, start: place.get(p), before: layoutDoc.windows?.[picked], id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, pts: new Map([[e.pointerId, { x: e.clientX, y: e.clientY }]]) };
-		p.setPointerCapture(e.pointerId);
-	});
-	page.addEventListener("pointermove", (e) => {
-		if (!drag) {
-			const p = inArrange() && e.target.closest(".stage-panel[data-depth='front']");
-			const c = p && cornerAt(p, e);
-			if (p) p.style.cursor = c ? (c[0] === c[1] ? "nwse-resize" : "nesw-resize") : "";
-			return;
-		}
-		if (!drag.pts.has(e.pointerId)) return;
-		drag.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-		if (drag.pinch) {
-			// Scale around the fingers' midpoint; the window follows the midpoint too.
-			const now = spread(drag.pts);
-			const k = now.d / drag.pinch.d;
-			const { x, y, w, h } = drag.start;
-			const width = Math.floor(Math.max(280, Math.min(900, ringState.W - 2 * PAD, w * k)));
-			const height = Math.floor(Math.max(120, Math.min(1600, ringState.maxH, h * k)));
-			(layoutDoc.windows ||= {})[drag.p.dataset.frameId] = { ...drag.before, width, height, free: freeAt(x + w / 2 + now.x - drag.pinch.x, y + h / 2 + now.y - drag.pinch.y) };
-			drag.moved = true;
-			relayout();
-			return;
-		}
-		if (e.pointerId !== drag.id) return;
-		drag.dx = e.clientX - drag.x;
-		drag.dy = e.clientY - drag.y;
-		if (drag.resize) {
-			// The opposite corner stays fixed while the held corner follows the pointer.
-			const [sx, sy] = drag.resize;
-			const { x, y, w, h } = drag.start;
-			const width = Math.floor(Math.max(280, Math.min(900, w + sx * drag.dx, sx > 0 ? ringState.W - PAD - x : x + w - PAD)));
-			const height = Math.floor(Math.max(120, Math.min(1600, h + sy * drag.dy, sy > 0 ? PAD + ringState.maxH - y : y + h - PAD)));
-			const left = sx > 0 ? x : x + w - width;
-			const top = sy > 0 ? y : y + h - height;
-			(layoutDoc.windows ||= {})[drag.p.dataset.frameId] = { ...drag.before, width, height, free: freeAt(left + width / 2, top + height / 2) };
-			relayout();
-			return;
-		}
-		drag.p.style.translate = `${drag.dx}px ${drag.dy}px`;
-		paintDepth();
-	});
-	const endDrag = (e, drop) => {
-		if (!drag?.pts.has(e.pointerId)) return;
-		const { p, dx, dy, resize, before, pinch, moved } = drag;
-		drag = null;
-		p.style.translate = "";
-		p.classList.remove("is-held");
-		paintDepth();
-		if (resize || pinch) {
-			if (!drop) {
-				if (before) layoutDoc.windows[p.dataset.frameId] = before;
-				else if (layoutDoc.windows) delete layoutDoc.windows[p.dataset.frameId];
-			}
-			relayout();
-			if (drop && (dx || dy || moved)) saveSoon();
-			return;
-		}
-		if (!drop || Math.hypot(dx, dy) < 6) return;
-		const s = place.get(p);
-		const cx = s.x + s.w / 2 + dx;
-		const cy = s.y + s.h / 2 + dy;
-		const geometry = winLayout(p.dataset.frameId);
-		geometry.free = freeAt(cx, cy);
-		geometry.width = Math.min(900, Math.max(280, Math.round(s.w)));
-		geometry.height = Math.min(1600, Math.max(120, Math.round(s.h)));
-		raised = p;
-		relayout();
-		saveSoon();
-	};
-	page.addEventListener("pointerup", (e) => endDrag(e, true));
-	page.addEventListener("pointercancel", (e) => endDrag(e, false));
 
 	// ── First paint ──────────────────────────────────────────────────
+	initNowFluid();
+	initPixelArrows();
 	clock();
 	renderTodo();
 	document.addEventListener("calendar:agenda", (e) => agendaFrom(e.detail));
 	if (window.dashboardCalendar?.snapshot) agendaFrom(window.dashboardCalendar.snapshot);
 	else renderCal();
-	arrange();
-	fetch("/api/today/layout", { cache: "no-store" })
-		.then((r) => (r.ok ? r.json() : null))
-		.then((j) => {
-			if (j?.layout && Object.keys(j.layout).length) {
-				layoutDoc = j.layout;
-				arrange();
-			}
-		})
-		.catch(() => {}); // no saved layout: the default ring stands
-	// First arrival: the front layer walks in from the depth of the reticle.
-	if (document.body.classList.contains("neon-stage")) {
-		let i = 0;
-		for (const [p, s] of place) if (s.l === layer) project(p, s, i++);
-	}
-	requestAnimationFrame(() => document.body.classList.add("neon-settled"));
 	pollMetrics();
-
-	// The static core and panels paint before the optional WebGL scene. Other
-	// tabs need no WebGL context: reticle.css paints their ground in CSS, so the
-	// scene is created on arrival at Today and released when it is left.
-	let sceneLoad = null;
-	function ensureScene() {
-		if (gl || sceneLoad) return;
-		sceneLoad = scene()
-			.then((s) => {
-				gl = s;
-				gl.mode(PRESETS[mode]);
-				syncGraph();
-				renderTodo();
-				// The tab may have changed while the scene was building.
-				if (!page.classList.contains("active")) releaseScene();
-			})
-			.catch((err) => {
-				renderStatus = "Static reticle";
-				console.warn("neon-today: 3D layer unavailable", err);
-			})
-			.finally(() => {
-				sceneLoad = null;
-			});
-	}
-	function releaseScene() {
-		if (!gl) return;
-		gl.park();
-		gl = null;
-	}
-	if (page.classList.contains("active")) ensureScene();
+	// Returning to Today refreshes stale metrics and redraws the trace at its current size.
 	new MutationObserver(() => {
-		const onToday = page.classList.contains("active");
-		if (onToday) ensureScene();
-		else {
-			releaseScene();
-			stageLinks.removeAttribute("d");
-			if ($("#todayScene").matches(":popover-open")) $("#todayScene").hidePopover();
-		}
-		syncGraph();
-		queueArrange();
-		gl?.wake();
-		if (onToday && Date.now() - sys.last > 10000) pollMetrics();
+		if (!page.classList.contains("active")) return;
+		if (Date.now() - sys.last > 10000) pollMetrics();
+		requestAnimationFrame(drawTrace);
 	}).observe(page, { attributes: true, attributeFilter: ["class"] });
-	document.addEventListener("visibilitychange", () => gl?.wake());
-	// The pulse belongs to Today's ground; other tabs have no scene to pulse.
-	window.addEventListener("layerchange", () => {
-		if (!reduce.matches && page.classList.contains("active")) gl?.pulse();
-	});
-
-	async function scene() {
-		const [THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all([
-			import("three"),
-			import("three/addons/postprocessing/EffectComposer.js"),
-			import("three/addons/postprocessing/RenderPass.js"),
-			import("three/addons/postprocessing/UnrealBloomPass.js"),
-			import("three/addons/postprocessing/OutputPass.js"),
-		]);
-		const host = document.querySelector("[data-neon-canvas]");
-		const size = () => [Math.max(1, host.clientWidth), Math.max(1, host.clientHeight)];
-		let [W, H] = size();
-
-		// Colours come from the site tokens: blue structure, ember signal.
-		const struct = new THREE.Color(tok("--blue") || "#6aa9ff");
-		const sig = new THREE.Color(tok("--ember") || "#ff7a1a");
-
-		// TypeGPU polar glow under the WebGL meshes; GLSL plane is the fallback.
-		let atmo = null;
-		try {
-			const mod = await import("/static/tgpu-atmosphere.js?v=atmo-1");
-			atmo = await mod.createAtmosphere(host, {
-				struct: [struct.r, struct.g, struct.b],
-				sig: [sig.r, sig.g, sig.b],
-			});
-		} catch (err) {
-			console.warn("neon-today: TypeGPU atmosphere unavailable", err);
-		}
-
-		const renderer = new THREE.WebGLRenderer({
-			antialias: false,
-			powerPreference: "high-performance",
-			alpha: !!atmo,
-		});
-		renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
-		renderer.setSize(W, H);
-		renderer.toneMapping = THREE.ACESFilmicToneMapping;
-		if (atmo) renderer.setClearColor(0x000000, 0);
-		const scn = new THREE.Scene();
-		const cam = new THREE.PerspectiveCamera(42, W / H, 0.1, 50);
-		cam.position.set(0, 0, 6.2);
-		const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }));
-		composer.setPixelRatio(renderer.getPixelRatio());
-		const rp = new RenderPass(scn, cam);
-		rp.clearColor = new THREE.Color(0);
-		rp.clearAlpha = atmo ? 0 : 1;
-		const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.42, 0.36, 1.05);
-		composer.addPass(rp);
-		composer.addPass(bloom);
-		composer.addPass(new OutputPass());
-
-		const rig3 = new THREE.Group();
-		scn.add(rig3);
-		const add = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false };
-		// Shared polar state: TypeGPU write() or GLSL ShaderMaterial uniforms.
-		const polarState = { t: 0, spd: 0.95, cmd: 0.45, gain: 1.45, burst: 0 };
-		let polarMat = null;
-		if (!atmo) {
-			polarMat = new THREE.ShaderMaterial({
-				...add,
-				uniforms: { uT: { value: 0 }, uSpd: { value: 0.95 }, uCmd: { value: 0.45 }, uGain: { value: 1.45 }, uStruct: { value: struct }, uSig: { value: sig }, uBurst: { value: 0 } },
-				vertexShader: "varying vec2 vUv; void main(){ vUv=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-				fragmentShader: `uniform float uT,uSpd,uCmd,uGain,uBurst; uniform vec3 uStruct,uSig; varying vec2 vUv;
-					void main(){
-						float r=length(vUv); if(r>1.) discard;
-						float halo=exp(-6.*r);
-						float wave=fract(uT*uSpd*.21);
-						float ripple=exp(-90.*abs(r-wave))*(1.-wave)*uCmd;
-						float burst=exp(-40.*abs(r-(1.-uBurst)))*uBurst;
-						float flare=exp(-abs(vUv.y)*115.-abs(vUv.x)*5.);
-						vec3 col=uSig*(halo*.82+flare*.62+ripple*.15+burst*.48)*uGain;
-						gl_FragColor=vec4((col+uStruct*halo*.08)*(1.-smoothstep(.76,1.,r)),1.);
-					}`,
-			});
-			const polar = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 4.3), polarMat);
-			polar.position.z = -0.35;
-			rig3.add(polar);
-		}
-
-		// Each orbit has a bevel, a recessed inner wall and a narrow luminous seam.
-		// Different inclinations make the near limb cross in front of the heart.
-		const alloy = new THREE.MeshStandardMaterial({ color: 0x7392ad, metalness: 0.58, roughness: 0.31 });
-		const blueSeam = new THREE.MeshBasicMaterial({ color: struct.clone().multiplyScalar(0.84) });
-		const emberSeam = new THREE.MeshBasicMaterial({ color: sig.clone().multiplyScalar(1.25) });
-		function orbitBand(radius, width, depth, pitch, roll, z, seam) {
-			const inner = radius - width;
-			const bevel = Math.min(width * 0.23, depth * 0.32);
-			const half = depth * 0.5;
-			const profile = [[inner + bevel, -half], [radius - bevel, -half], [radius, bevel - half],
-				[radius, half - bevel], [radius - bevel, half], [inner + bevel, half],
-				[inner, half - bevel], [inner, bevel - half], [inner + bevel, -half]];
-			const body = new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), 160);
-			body.rotateX(Math.PI / 2);
-			const ring = new THREE.Mesh(body, alloy);
-			const thread = new THREE.Mesh(new THREE.TorusGeometry(radius - bevel * 1.8, bevel * 0.42, 8, 160), seam);
-			thread.position.z = half;
-			ring.add(thread);
-			ring.rotation.order = "ZXY";
-			ring.rotation.set(pitch, 0, roll);
-			ring.position.z = z;
-			rig3.add(ring);
-			return ring;
-		}
-		orbitBand(2.12, 0.046, 0.065, 0.71, -0.44, -0.52, blueSeam);
-		const middleOrbit = orbitBand(1.53, 0.066, 0.09, -0.98, 0.28, -0.13, blueSeam);
-		const nearOrbit = orbitBand(0.83, 0.049, 0.074, 1.29, 0.42, 0.035, emberSeam);
-		const coreLight = new THREE.PointLight(0xffa257, 6, 6);
-		rig3.add(coreLight);
-
-		const tc = new THREE.Color();
-		const dum = new THREE.Object3D();
-		const ticks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.011, 0.044, 0.018), new THREE.MeshStandardMaterial({ roughness: 0.38 }), 72);
-		for (let i = 0; i < 72; i++) {
-			const a = (i / 72) * Math.PI * 2;
-			const maj = i % 6 === 0;
-			const rad = 1.56;
-			dum.position.set(Math.cos(a) * rad, Math.sin(a) * rad, 0);
-			dum.rotation.z = a - Math.PI / 2;
-			dum.scale.set(maj ? 1.5 : 1, maj ? 1.85 : 1, 1);
-			dum.updateMatrix();
-			ticks.setMatrixAt(i, dum.matrix);
-			ticks.setColorAt(i, tc.copy(struct));
-		}
-		middleOrbit.add(ticks);
-		const paintTicks = () => {
-			for (let i = 0; i < 72; i++) ticks.setColorAt(i, i % 6 === 0 ? tc.copy(sig).multiplyScalar(0.72) : tc.copy(struct).multiplyScalar(0.36));
-			ticks.instanceColor.needsUpdate = true;
-		};
-
-		const brackets = new THREE.Group();
-		brackets.position.z = 0.28;
-		const brkMat = new THREE.MeshStandardMaterial({ color: sig, emissive: sig, emissiveIntensity: 0.28, metalness: 0.45, roughness: 0.35 });
-		const arc = new THREE.TorusGeometry(0.98, 0.018, 12, 48, 0.88);
-		const anchors = [0, 1, 2].map((i) => {
-			const off = (i * Math.PI * 2) / 3;
-			const rail = new THREE.Mesh(arc, brkMat);
-			rail.rotation.z = off - 0.44;
-			brackets.add(rail);
-			const a = new THREE.Object3D();
-			a.position.set(Math.cos(off) * 0.99, Math.sin(off) * 0.99, 0);
-			brackets.add(a);
-			return a;
-		});
-		nearOrbit.add(brackets);
-
-		// Heart: a lit, high-poly core the windows emerge from. Folded like a
-		// brain, its circuitry glows ember and beats; slower in Calm.
-		const heart = (() => {
-			// Detail from projected size: ~84k triangles on large stages, ~21k in small canvases.
-			const big = Math.min(W, H) >= 700;
-			const geo = new THREE.IcosahedronGeometry(0.3, big ? 64 : 32);
-			const pos = geo.attributes.position;
-			const n = new THREE.Vector3();
-			const folds = [
-				[0.9, 0.3, 0.2, 21, 0.0],
-				[-0.2, 0.95, 0.25, 17, 1.7],
-				[0.35, -0.3, 0.9, 25, 3.1],
-				[-0.6, -0.5, 0.6, 13, 4.4],
-			].map(([x, y, z, f, p]) => ({ k: new THREE.Vector3(x, y, z).normalize(), f, p }));
-			for (let i = 0; i < pos.count; i++) {
-				n.fromBufferAttribute(pos, i).normalize();
-				let ridge = 0;
-				for (const { k, f, p } of folds) ridge += Math.sin(n.dot(k) * f + p + Math.sin(n.x * 7 + n.y * 5) * 0.9);
-				// Ridges (gyri) rise, grooves (sulci) sink; |sin| keeps the grooves sharp.
-				const r = 0.3 * (1 + 0.09 * (Math.abs(ridge) / folds.length - 0.35));
-				pos.setXYZ(i, n.x * r, n.y * r, n.z * r);
-			}
-			geo.computeVertexNormals();
-
-			// Circuitry texture, sized from the core's projected circumference.
-			const tw = H >= 1200 ? 2048 : 1024;
-			const cv = Object.assign(document.createElement("canvas"), { width: tw, height: tw / 2 });
-			const g = cv.getContext("2d");
-			g.fillStyle = "#aaa";
-			g.fillRect(0, 0, cv.width, cv.height);
-			let seed = 7;
-			const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-			const cell = tw / 128;
-			g.strokeStyle = "#fff";
-			g.fillStyle = "#fff";
-			g.lineCap = "round";
-			for (let k = 0; k < 190; k++) {
-				let x = Math.floor(rnd() * 128) * cell;
-				let y = Math.floor((0.12 + rnd() * 0.76) * 64) * cell;
-				g.lineWidth = cell * (rnd() < 0.2 ? 0.34 : 0.18);
-				g.globalAlpha = 0.45 + rnd() * 0.55;
-				g.beginPath();
-				g.moveTo(x, y);
-				for (let s = 0, steps = 3 + Math.floor(rnd() * 7); s < steps; s++) {
-					const d = Math.floor(rnd() * 4);
-					x += (d === 0 ? 1 : d === 1 ? -1 : 0) * cell * (2 + Math.floor(rnd() * 5));
-					y += (d === 2 ? 1 : d === 3 ? -1 : 0) * cell * (1 + Math.floor(rnd() * 3));
-					g.lineTo(x, y);
-				}
-				g.stroke();
-				g.beginPath();
-				g.arc(x, y, cell * 0.42, 0, Math.PI * 2);
-				g.fill();
-			}
-			const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-			const glow = new THREE.CanvasTexture(cv);
-			glow.colorSpace = THREE.SRGBColorSpace;
-			const relief = new THREE.CanvasTexture(cv);
-			for (const t of [glow, relief]) {
-				t.anisotropy = aniso;
-				t.wrapS = THREE.RepeatWrapping;
-			}
-			const mat = new THREE.MeshPhysicalMaterial({
-				color: 0xca723a,
-				metalness: 0.55,
-				roughness: 0.36,
-				clearcoat: 0.6,
-				clearcoatRoughness: 0.22,
-				emissive: 0xffae66,
-				emissiveMap: glow,
-				emissiveIntensity: 2.4,
-				bumpMap: relief,
-				bumpScale: 0.038,
-			});
-			const mesh = new THREE.Mesh(geo, mat);
-			rig3.add(mesh);
-
-			scn.add(new THREE.HemisphereLight(struct, 0x05070d, 0.9));
-			const key = new THREE.DirectionalLight(0xfff1e0, 3.2);
-			key.position.set(2.5, 3, 4);
-			const rim = new THREE.DirectionalLight(struct, 1.6);
-			rim.position.set(-3, -1.2, -2.5);
-			scn.add(key, rim);
-			return { mesh, mat };
-		})();
-		// Two-beat pulse (lub-dub) over one period; 0 at rest, 1 at the first peak.
-		const beat = (ph) => Math.exp(-((ph - 0.08) ** 2) / 0.0016) + 0.6 * Math.exp(-((ph - 0.26) ** 2) / 0.0016);
-		let heartPhase = 0;
-
-		// Graph: one node per to-do row (outer ring, done ones dim) and one per
-		// agenda item (inner ring), linked to the core.
-		const MAXN = 48;
-		const graphGroup = new THREE.Group();
-		const nodes = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.045, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, ...add }), MAXN);
-		nodes.count = 0;
-		nodes.frustumCulled = false;
-		const linkGeo = new THREE.BufferGeometry();
-		linkGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(MAXN * 6), 3));
-		linkGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(MAXN * 6), 3));
-		const links = new THREE.LineSegments(linkGeo, new THREE.LineBasicMaterial({ vertexColors: true, ...add }));
-		links.frustumCulled = false;
-		graphGroup.add(links, nodes);
-		rig3.add(graphGroup);
-		let nodeSpec = [];
-		const kin = { tv: 0.14, bv: -0.18 };
-		const target = { spd: 0.95, cmd: 0.45, gain: 1.45, bl: 0.42, bz: 0.28 };
-		function paintNodes() {
-			const ca = linkGeo.attributes.color.array;
-			nodeSpec.forEach((n, i) => {
-				tc.copy(n.inner ? struct : sig).multiplyScalar(n.done ? 0.3 : 1.8);
-				nodes.setColorAt(i, tc);
-				tc.multiplyScalar(n.done ? 0.4 : 0.2);
-				ca.set([tc.r, tc.g, tc.b, tc.r, tc.g, tc.b], i * 6);
-			});
-			if (nodes.instanceColor) nodes.instanceColor.needsUpdate = true;
-			linkGeo.attributes.color.needsUpdate = true;
-			brkMat.color.copy(sig).multiplyScalar(0.65);
-			paintTicks();
-		}
-		function layoutNodes(t) {
-			const pa = linkGeo.attributes.position.array;
-			nodeSpec.forEach((n, i) => {
-				const a = n.a + t * (n.inner ? -0.12 : 0.08);
-				const x = Math.cos(a) * n.r;
-				const y = Math.sin(a) * n.r;
-				const z = 0.12 + Math.sin(t * 1.6 + i) * 0.03;
-				dum.position.set(x, y, z);
-				dum.rotation.set(0, t * 0.8 + i, 0);
-				dum.scale.setScalar(n.inner ? 1 : 1.25);
-				dum.updateMatrix();
-				nodes.setMatrixAt(i, dum.matrix);
-				pa.set([0, 0, 0.14, x, y, z], i * 6);
-			});
-			if (nodeSpec.length) nodes.instanceMatrix.needsUpdate = linkGeo.attributes.position.needsUpdate = true;
-			linkGeo.setDrawRange(0, nodeSpec.length * 2);
-		}
-
-		const callouts = [0, 1, 2].map((i) => ({
-			g: fixed.querySelector(`[data-callout="${i}"]`),
-			ring: fixed.querySelector(`[data-callout="${i}"] .nc-ring`),
-			dot: fixed.querySelector(`[data-callout="${i}"] .nc-dot`),
-			line: fixed.querySelector(`[data-callout="${i}"] .nc-line`),
-			pill: fixed.querySelector(`[data-pill="${i}"]`),
-		}));
-		const wv = new THREE.Vector3();
-		const vv = new THREE.Vector3();
-
-		const clk = new THREE.Clock();
-		let raf = 0;
-		let t = 0;
-		let parked = false;
-		function frame() {
-			raf = 0;
-			const raw = clk.getDelta();
-			const dt = Math.min(raw, 0.05);
-			sys.fps += (Math.min(240, 1 / Math.max(0.001, raw)) - sys.fps) * 0.08;
-			sys.ms += (raw * 1000 - sys.ms) * 0.08;
-			if (!reduce.matches) t += dt;
-			const ease = reduce.matches ? 1 : Math.min(1, dt * 4);
-			polarState.spd += (target.spd - polarState.spd) * ease;
-			polarState.cmd += (target.cmd - polarState.cmd) * ease;
-			polarState.gain += (target.gain - polarState.gain) * ease;
-			bloom.strength += (target.bl - bloom.strength) * ease;
-			brackets.position.z += (target.bz - brackets.position.z) * ease;
-			polarState.t = t;
-			if (polarState.burst > 0) {
-				polarState.burst *= Math.exp(-dt * 2.2);
-				if (polarState.burst < 0.004) polarState.burst = 0;
-			}
-			if (atmo) {
-				atmo.write(polarState);
-			} else if (polarMat) {
-				const u = polarMat.uniforms;
-				u.uT.value = polarState.t;
-				u.uSpd.value = polarState.spd;
-				u.uCmd.value = polarState.cmd;
-				u.uGain.value = polarState.gain;
-				u.uBurst.value = polarState.burst;
-			}
-			if (!reduce.matches) {
-				ticks.rotation.z += kin.tv * dt;
-				brackets.rotation.z += kin.bv * dt;
-			}
-			// Heart rate follows the mode: Command ~52 bpm, Calm ~32 bpm.
-			heartPhase = (heartPhase + dt / (1.1 / Math.max(0.6, target.spd))) % 1;
-			const b = reduce.matches ? 0 : beat(heartPhase);
-			heart.mesh.rotation.y = t * 0.16;
-			heart.mesh.scale.setScalar(1 + 0.035 * b);
-			heart.mat.emissiveIntensity = 2.4 + 0.95 * b + polarState.burst;
-			middleOrbit.rotation.y = Math.sin(t * 0.17) * 0.025;
-			nearOrbit.rotation.y = Math.sin(t * 0.12) * 0.035;
-			coreLight.intensity = 6 + 1.8 * b + 2 * polarState.burst;
-			if (graphGroup.visible) layoutNodes(t);
-
-			// Callouts: project the bracket anchors and park each pill beside its anchor.
-			if (active()) anchors.forEach((a, i) => {
-				const c = callouts[i];
-				a.getWorldPosition(wv);
-				vv.copy(wv).applyMatrix4(cam.matrixWorldInverse);
-				if (vv.z >= -0.05) {
-					c.g.style.opacity = c.pill.style.opacity = "0";
-					return;
-				}
-				wv.project(cam);
-				const sx = (wv.x * 0.5 + 0.5) * W;
-				const sy = (-wv.y * 0.5 + 0.5) * H;
-				const rx = sx >= W * 0.5 ? 1 : -1;
-				const ry = sy < H * 0.5 ? -1 : 1;
-				const ex = sx + rx * 22;
-				const ey = sy + ry * 18;
-				const shx = ex + rx * 30;
-				for (const node of [c.ring, c.dot]) {
-					node.setAttribute("cx", sx.toFixed(1));
-					node.setAttribute("cy", sy.toFixed(1));
-				}
-				c.line.setAttribute("points", `${sx.toFixed(1)},${sy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)} ${shx.toFixed(1)},${ey.toFixed(1)}`);
-				const pw = c.pill.offsetWidth || 120;
-				const px = Math.max(10, Math.min(W - pw - 10, rx > 0 ? shx + 4 : shx - pw - 4));
-				const py = Math.max(10, Math.min(H - 48, ey - 18));
-				c.pill.style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0)`;
-				c.g.style.opacity = c.pill.style.opacity = "1";
-				c.pill.classList.toggle("win-active", wins[`win${i + 1}`].open);
-			});
-			composer.render();
-			// Continuous motion only on Today. Other tabs finish the tab-change
-			// pulse, then keep the last frame as a still ring layer.
-			if (shown() && !reduce.matches && (active() || polarState.burst > 0)) raf = requestAnimationFrame(frame);
-		}
-		const wake = () => {
-			if (parked || raf || !shown()) return;
-			raf = requestAnimationFrame(frame);
-		};
-		new ResizeObserver(() => {
-			[W, H] = size();
-			cam.aspect = W / H;
-			// Portrait screens: pull back so the reticle still fits the width.
-			cam.position.z = W / H < 1 ? 6.2 * Math.min(1.8, 1 / (W / H)) : 6.2;
-			cam.updateProjectionMatrix();
-			renderer.setSize(W, H);
-			composer.setSize(W, H);
-			atmo?.resize(W, H);
-			wake();
-		}).observe(host);
-		reduce.addEventListener("change", wake);
-		wake();
-		host.append(renderer.domElement);
-
-		return {
-			wake,
-			// Free the GPU off Today: stop the loop, then drop geometries,
-			// materials, textures, the composer's render targets and the WebGL
-			// context itself so other tabs hold no 3D memory.
-			park() {
-				parked = true;
-				cancelAnimationFrame(raf);
-				raf = 0;
-				atmo?.dispose();
-				atmo = null;
-				scn.traverse((o) => {
-					o.geometry?.dispose();
-					for (const m of [].concat(o.material || [])) {
-						for (const v of Object.values(m)) if (v && v.isTexture) v.dispose();
-						m.dispose();
-					}
-				});
-				bloom.dispose?.();
-				composer.dispose?.();
-				renderer.dispose();
-				renderer.forceContextLoss?.();
-				renderer.domElement.remove();
-			},
-			pulse() {
-				polarState.burst = 1;
-				wake();
-			},
-			mode(p) {
-				Object.assign(target, { spd: p.spd, cmd: p.cmd, gain: p.gain, bl: p.bl, bz: p.bz });
-				Object.assign(kin, { tv: p.tv, bv: p.bv });
-				wake();
-			},
-			graph(on) {
-				graphGroup.visible = on;
-				wake();
-			},
-			reset() {
-				brackets.rotation.z = ticks.rotation.z = 0;
-				wake();
-			},
-			data(taskDone, events) {
-				const tasks = taskDone.slice(0, MAXN - Math.min(events, 16));
-				const evN = Math.min(events, MAXN - tasks.length);
-				nodeSpec = [
-					...tasks.map((done, i) => ({ r: 1.3, a: (i / Math.max(1, tasks.length)) * Math.PI * 2, done })),
-					...Array.from({ length: evN }, (_, i) => ({ r: 0.72, a: (i / Math.max(1, evN)) * Math.PI * 2 + 0.3, inner: true })),
-				];
-				nodes.count = nodeSpec.length;
-				paintNodes();
-				layoutNodes(t);
-				wake();
-			},
-		};
-	}
+	window.addEventListener("resize", () => requestAnimationFrame(drawTrace));
 }

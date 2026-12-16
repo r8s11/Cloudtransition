@@ -21,9 +21,9 @@ DASH="/Volumes/SANDISK USB/work/Cloudtransition/dashboard-app"
 
 `scripts/agent_run.py` runs nothing itself. It reads the dashboard's OpenCode catalogue and keeps only free models (id ending `-free` or `:free`). The live catalogue can also list `openai/*` models billed to the ChatGPT account; the script never selects them. It then picks `--model` if that is free, else the first free model, and posts the card id and input to `POST /api/skills/run` on `127.0.0.1:8000` with the CSRF header. The dashboard then applies every gate it applies to a button press. The command prints the run id and returns. Add `--wait` to poll every 10 s until the run ends; the command then exits 1 if the run failed. If the dashboard is down or refuses, the command prints the reason and exits non-zero, and nothing runs.
 
-**Model choice.** On 2026-11-19 every `opencode-go/*` model failed with `ECONNREFUSED` from this Mac, even outside the dashboard, while `opencode/*` models worked. The first free model is `opencode-go/beam-free`, so pass a working model until that changes: `--model opencode/deepseek-v4.1-flash-free`. `opencode/big-pickle` is refused because its id has no free suffix; whether to allow it is the owner's billing decision.
+**Model choice.** The catalogue now puts native OpenCode free models before OpenCode Go. `opencode-go/beam-free` failed with `ECONNREFUSED` on this Mac; it remains selectable. To override the CLI default, pass a listed free ID with `--model`, for example `opencode/deepseek-v4.1-flash-free`. Dashboard picks are saved per runner in the browser and do not change CLI defaults.
 
-Raw HTTP equivalent (for example `<model>` = `opencode-go/beam-free`, from `GET /api/skills/catalog` → `provider_models.opencode`):
+Raw HTTP equivalent (for example `<model>` = `opencode/deepseek-v4.1-flash-free`, from `GET /api/skills/catalog` → `provider_models.opencode`):
 
 ```sh
 curl -s -X POST http://127.0.0.1:8000/api/skills/run \
@@ -39,12 +39,15 @@ curl -s -X POST http://127.0.0.1:8000/api/skills/run \
 | Job Reader | `agent_run.py job-reader <job-id> <url>` | `job-reader` | job id (`^[a-z0-9][a-z0-9-]{0,79}$`) and one http(s) URL | The agent writes only `staging/<run id>/`. The dashboard validates it, publishes `workspace/agents/job-reader/outputs/<job id>.json` atomically, appends `jd_read` or `jd_read_failed` to `memory/log.jsonl`, and deletes the staging folder | **No.** Only for one job Roosevelt picked |
 | CV Adapter (base) | `agent_run.py cv-adapter base` | `cv-base` | none | `workspace/agents/cv-adapter/outputs/base-cv.json`, memory event | **No.** Rebuilds the base CV that every tailoring depends on. Run only when `resume/master.md` changed |
 | CV Adapter (tailor) | `agent_run.py cv-adapter tailor <job-id>` | `cv-tailor` | job id; needs `base-cv.json` and that job's Job Reader output | `workspace/agents/cv-adapter/outputs/tailored-<job id>.{json,md}`, memory event | **No.** Only for one job Roosevelt picked |
-| Forge | `agent_run.py forge` refuses | none | — | — | Forge coordinates; it has no dashboard card. Running it directly through OpenCode would bypass the gates and the run record, so the wrapper refuses |
+| Forge | `agent_run.py forge` refuses | `forge-review` | none | Read-only review in dashboard run output; requires confirmation before sharing tracker data | **No.** Dashboard only; does not start other agents |
+| Gmail Reader | Dashboard only | `email-check` | none | Pending proposals in Interviews → Email updates, never direct tracker writes | **No.** Confirm the selected model before sharing excerpts |
+
+In the Cloudtransition workspace, Forge can delegate a requested Gmail lookup to the existing `gmail-reader` subagent. It does not send or modify mail. For a tracker status change, Forge provides a link opening the proposed company, role, and status in Today. Only **Save status** commits the reviewed change, and a concurrent status change invalidates it.
 
 ## Gates
 
 - **Job id required.** Job Reader and CV tailoring refuse without a job id at three levels. The wrapper's argument parser exits 2 before any call. The server returns 400 "… is required" or "Not a valid …" and starts nothing. Job Reader's OpenCode rules allow edits only under its `staging/` folder.
-- **Cost.** All four agents are `costClass: free` in `agentic-os/config/agentic-os.yaml`. The dashboard lists only OpenCode models whose id ends in `-free`, so no paid model can be selected. The "paid" step is the run for one picked job, which needs Roosevelt's choice, not money. The dashboard has no confirmation step or spending cap. Treat a Job Reader or tailor run as user-initiated only.
+- **Cost.** The wrapper accepts only free OpenCode IDs. Dashboard model pickers can also offer ChatGPT or Claude on cards where their permissions fit; subscription-backed models pass the account usage gate before launch. Job Reader and tailoring stay user-initiated.
 - **One run per agent.** A second run for the same agent, or for the same card, gets 409 while one is running. `cv-base` and `cv-tailor` share the agent and cannot overlap.
 - **Definition check.** Every run hashes `.opencode/agents/<id>.md` and compares it with OpenCode's resolved agent before launch. A mismatch fails the run and launches nothing.
 

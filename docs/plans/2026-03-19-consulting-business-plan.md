@@ -147,7 +147,7 @@ Aligned to the existing 52-week learning roadmap so consulting and skill develop
 | **Traction** | May–Jun 2026 | First retainer client, 2–3 completed packages, testimonials | Python automation, Docker basics, SQL | $500–$1,000 |
 | **Tier 2 Intro** | Jul–Sep 2026 | Add cloud/DevOps packages, upsell existing clients | CI/CD, Terraform Associate cert, AZ-204 | $1,000–$2,000 |
 | **Specialization** | Oct–Dec 2026 | Position as cloud migration consultant, raise rates | Kubernetes intro, 3 live portfolio projects | $1,500–$3,000 |
-| **Evaluation** | Jan 2027 | Decide: scale consulting vs. pursue full-time DevOps role | AZ-400/AZ-500 prep, production infra experience | Reassess |
+| **Evaluation** | Jan 2027 | Decide: scale consulting vs. pursue full-time DevOps role | AZ-104 → AZ-401 prep (AZ-400/AZ-500 retired), production infra experience | Reassess |
 
 ### Key Milestones
 

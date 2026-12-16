@@ -2,3 +2,5 @@
 google-api-python-client==2.201.0
 google-auth-oauthlib==1.5.0
 anthropic==2.5.0
+# calendar_bridge.py runs in .kb-venv and imports dashboard-app/core/calendar_sources.py
+PyYAML==6.0.3

@@ -83,15 +83,12 @@ OPENCODE = run_routes._resolve_opencode_exe()
 
 @pytest.mark.skipif(OPENCODE is None, reason="opencode is not installed")
 def test_opencode_resolves_the_hardened_rules_for_job_reader():
-    proc = subprocess.run(
-        [OPENCODE, "debug", "agents", "--standalone"],
-        cwd=config.WORKSPACE, env=run_routes._run_env(), capture_output=True, text=True, timeout=60, check=True,
-    )
-    import json
-
-    expected = agents.launch_definition("job-reader")
-    check = agents.check_resolved_agent("job-reader", json.loads(proc.stdout), expected, POLICY)
-    assert check["check"] == "matched", check["detail"]
+    with run_routes._private_opencode(OPENCODE) as server:
+        resolved = run_routes._opencode_resolved_agents(server)
+        assert resolved is not None, "OpenCode did not return its resolved agent rules"
+        expected = agents.launch_definition("job-reader")
+        check = agents.check_resolved_agent("job-reader", resolved, expected, POLICY)
+        assert check["check"] == "matched", check["detail"]
 
 
 GLOBAL_COPY = agents.OPENCODE_GLOBAL_AGENTS / "job-reader.md"

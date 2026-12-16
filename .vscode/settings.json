@@ -6,5 +6,6 @@
     },
     "pip3": true,
     "cp": true
-  }
+  },
+  "python.terminal.useEnvFile": true
 }

@@ -24,6 +24,7 @@ import yaml
 from core.calendar_sources import CalendarSourceError, edit_first_action
 
 SECTION = "active_applications:"
+CLOSED_STATUSES = ("rejected", "withdrawn", "archived")
 STATUSES = (
     "new_lead",
     "applied",
@@ -33,10 +34,11 @@ STATUSES = (
     "onsite",
     "offer",
     "waiting",
-    "rejected",
-    "withdrawn",
+    *CLOSED_STATUSES,
 )
 PRIORITIES = ("high", "medium", "low")
+# A row without `track:` is IT; only gig rows record the field.
+TRACKS = ("it", "gig")
 MAX_TEXT = 4000
 
 _FIELD_RE = re.compile(r"^    ([A-Za-z_][A-Za-z0-9_]*):(?:[ \t]*(.*))?$")
@@ -45,6 +47,10 @@ _BLOCK_MARKS = {"", "|", "|-", ">", ">-"}
 
 class InterviewEditError(ValueError):
     """The edit could not be applied safely; nothing should be written."""
+
+
+class InterviewStatusConflict(InterviewEditError):
+    """The saved status changed after the user opened the review."""
 
 
 @dataclass
@@ -172,16 +178,30 @@ def _check_text(value: str, label: str) -> str:
     return value
 
 
-def set_field(text: str, company: str, role: str, key: str, value: str) -> str:
+def set_field(
+    text: str, company: str, role: str, key: str, value: str, *, expected_status: str | None = None
+) -> str:
     """Set one scalar field (status, priority, location, …) on an entry."""
-    if key not in {"status", "priority", "location", "salary_range"}:
+    if key not in {"status", "priority", "location", "salary_range", "job_url", "sent_resume"}:
         raise InterviewEditError("that field cannot be edited here")
     value = _check_text(value, key)
     if key == "status" and value not in STATUSES:
         raise InterviewEditError("unknown status")
     if key == "priority" and value not in PRIORITIES:
         raise InterviewEditError("unknown priority")
+    if key == "job_url" and not re.fullmatch(r"https?://\S+", value):
+        raise InterviewEditError("posting URL must start with http:// or https://")
 
+    if expected_status is not None:
+        if key != "status":
+            raise InterviewEditError("expected status only applies to status edits")
+        if str(_validate(text, company, role).get("status") or "") != expected_status:
+            raise InterviewStatusConflict("The job status changed. Reload and review it before saving.")
+
+    return _write_scalar(text, company, role, key, value)
+
+
+def _write_scalar(text: str, company: str, role: str, key: str, value: str) -> str:
     lines, entries = _entries(text)
     entry = _find(entries, company, role)
     new_line = f"    {key}: {_scalar(value)}\n"
@@ -195,6 +215,25 @@ def set_field(text: str, company: str, role: str, key: str, value: str) -> str:
     if str(_validate(updated, company, role).get(key) or "") != value:
         raise InterviewEditError("edit did not stick")
     return updated
+
+
+def mark_applied(text: str, company: str, role: str, when: date, status: str, follow_up: date) -> str:
+    """The one writer that moves a new lead to applied (status menu) or waiting (one tap).
+
+    Writes the status, an `applied` timeline entry, `application_date` and a follow-up as
+    the first next step. A timeline entry or application date already present is kept,
+    so Today's counts (core/now.py reads timeline `applied`) see the application once.
+    """
+    app = _validate(text, company, role)
+    if str(app.get("status") or "new_lead") != "new_lead":
+        raise InterviewEditError("only a new lead can be marked applied")
+    timeline = [t for t in app.get("timeline") or [] if isinstance(t, dict)]
+    if not any(str(t.get("stage") or "").strip().casefold() == "applied" for t in timeline):
+        text = append_timeline(text, company, role, when.isoformat(), "applied", "")
+    if not app.get("application_date"):
+        text = _write_scalar(text, company, role, "application_date", when.isoformat())
+    text = set_field(text, company, role, "status", status)
+    return set_next_step(text, company, role, "Follow up if no reply", follow_up.isoformat())
 
 
 def set_next_step(text: str, company: str, role: str, task: str, due: str) -> str:
@@ -331,6 +370,7 @@ def add_application(
     job_url: str = "",
     next_step: str = "",
     due: str = "",
+    track: str = "it",
 ) -> str:
     """Append a new application to the end of active_applications."""
     company = _check_text(company, "company")
@@ -341,6 +381,8 @@ def add_application(
         raise InterviewEditError("unknown status")
     if priority not in PRIORITIES:
         raise InterviewEditError("unknown priority")
+    if track not in TRACKS:
+        raise InterviewEditError("unknown track")
     due = (due or "").strip()
     if due:
         _inter_date(due)
@@ -348,6 +390,19 @@ def add_application(
     lines, entries = _entries(text)
     if any(e.company == company and e.role == role for e in entries):
         raise InterviewEditError("that application is already in the tracker")
+    # Files (posting reading, tailored CV, ATS check, prep kit) are keyed by job id, and the derived
+    # slug drops punctuation and is cut at 80 characters ("C++ Developer" == "C# Developer").
+    # When another row already owns the derived id, store an explicit unique one on the new row.
+    from core import agents
+
+    apps = (yaml.safe_load(text) or {}).get("active_applications") or []
+    taken = {agents.row_job_id(a) for a in apps if isinstance(a, dict)}
+    jid = agents.job_id(company, role)
+    explicit = None
+    if jid in taken:
+        n = 2
+        while (explicit := f"{jid[:agents.JOB_ID_MAX - len(str(n)) - 1].strip('-')}-{n}") in taken:
+            n += 1
 
     block = [
         f"  - company: {_scalar(company)}\n",
@@ -355,6 +410,10 @@ def add_application(
         f"    status: {_scalar(status)}\n",
         f"    priority: {_scalar(priority)}\n",
     ]
+    if track == "gig":
+        block.append("    track: gig\n")
+    if explicit:
+        block.append(f"    job_id: {_scalar(explicit)}\n")
     for key, value in (
         ("location", location),
         ("salary_range", salary_range),

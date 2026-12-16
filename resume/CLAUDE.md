@@ -14,7 +14,7 @@ Seven active resume variants are maintained in parallel, each emphasizing differ
 - **it-engineer** — Highlights user support scope, ITSM tools, stakeholder management. Targets: IT Engineer, Systems Administrator, Technical Support Engineer
 - **systems-infra** — Highlights AD, networking, server management, infrastructure projects. Targets: Systems Engineer, Infrastructure Engineer, Platform Engineer
 - **service-desk** — Highlights M365 / Entra ID / Intune MDM, Apple/macOS administration, ITIL-aligned ITSM workflows, escalation depth. Targets: L2/L3 Service Desk / Help Desk Engineer, Tier 2/3 Support Engineer
-- **it-support-tech** — Highlights PC/mobile-device support, SOP adherence, ticket resolution, end-user device management, AV support, customer service. Targets: IT Support Technician, Help Desk Specialist, Tier 1/2 Support
+- **it-support-tech** — Résumé headline and summary use the **IT Systems & Endpoint Engineer** identity (Windows deployment, endpoint lifecycle, Microsoft 365); body highlights PC/mobile-device support, SOP adherence, ticket resolution, end-user device management, AV support, customer service. Targets: IT Support Technician, Desktop Support, Endpoint Deployment — "IT support" stays the ATS and job-search term, not the career narrative
 - **internal-mobility** — Leads with a "What I've Built" section showcasing projects (Jira SM, GitHub Enterprise, SQL Server infra). Targets: internal growth into infrastructure/platform/cloud ops roles
 - **general** — Strips tech jargon, frames everything as transferable business skills. Targets: non-IT roles — operations, support, coordination, project-based positions
 
@@ -56,7 +56,7 @@ When editing resumes, follow these patterns already established across all varia
 - Include scope metrics: user counts, SLA percentages, team/location reach, systems managed
 - Technical skills tables use `| Category | Technologies |` format
 - ATS keyword blocks go in HTML comments at the bottom: `<!-- ATS Keywords: ... -->`
-- Contact line format: `Brooklyn, NY 11232 | mail@roosevelt.info | chinola.app | GitHub | LinkedIn`
+- Contact line: use the city, ZIP code, phone number, email, and profile links from `master.md`.
 - Version/target footer: `_Resume version: [Target] — [Month Year]_`
 
 ## When Tailoring to a Job Posting
@@ -70,5 +70,3 @@ When editing resumes, follow these patterns already established across all varia
 ## Current Status
 
 As of 2026-11-18, the user is **job searching full-time** (10 applications/week). The Ross contract (computer refresh, NY Ross Buying Office) ended 2026-10-30; `master.md` lists it as "Jun 2026 – Oct 2026". Current standard variants are in `2026-10/` (`devops-cloud`, `it-support-tech`, `service-desk`, `systems-infra`); posting-specific résumés go in `tailored/YYYY-MM/`. Leads and the tracker live in `../interviews/`.
-
-Pending resume work: **address update across all variants after the mid-June 2026 move** — the contact-line convention above may carry a stale address.

@@ -174,6 +174,18 @@ def base_cv_export(req: ExportRequest, x_requested_with: str = Header(default=""
     return {"ok": True, "export": _publish(path, path.read_text(encoding="utf-8"))}
 
 
+@router.post("/api/base-cv/rebuild")
+def base_cv_rebuild(x_requested_with: str = Header(default="")):
+    """Rebuild the agent copy from the current master; nothing else is written."""
+    if x_requested_with != "XMLHttpRequest":
+        return _error("Missing CSRF header", 403)
+    try:
+        text = _master().read_text(encoding="utf-8")
+    except OSError:
+        return _error("resume/master.md not found.", 404)
+    return _rebuild(text)
+
+
 @router.post("/api/base-cv/facts")
 def base_cv_facts(req: FactsRequest, x_requested_with: str = Header(default="")):
     """Stage facts for one wording run; the browser then starts `cv-wording` with the token."""

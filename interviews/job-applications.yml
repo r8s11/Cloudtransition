@@ -7,7 +7,7 @@
 active_applications:
   - company: BlackRock
     role: Technical Support, Associate
-    status: "waiting"
+    status: "withdrawn"
     job_url: https://www.builtinnyc.com/job/technical-support-associate/11237284
     salary_range: $110-140K base + discretionary bonus
     location: New York, NY (in-office support; posting describes at least 4 days on-site)
@@ -29,6 +29,32 @@ active_applications:
     notes: "Source: Built In NYC posting 11237284, reviewed 2026-11-09. Existing resume exclusions preserved; no executive-support or unsupported product claims added."
 
   # ====== 🔥 LIVE — needs action this week ======
+  - company: "Kinect (staffing — client: unnamed financial services firm)"
+    role: "Information Technology Support Specialist"
+    status: "onsite"
+    job_url: "https://www.linkedin.com/jobs/view/[PHONE]/"
+    salary_range: "$38-40/hr (~$79-83K annualized); 12+ month contract, potential extension"
+    location: "New York, NY (Midtown) — 100% onsite, client site"
+    priority: high
+    resume: "(confirm which variant was submitted; prep uses it-support-tech/resume-2026-10-it-support-tech.md)"
+    timeline:
+      - date: "2026-11-24"
+        stage: "applied"
+        notes: |
+          Applied via LinkedIn (~15h before prep); application viewed by hirer ~4h before prep. Actively reviewing applicants.
+      - date: "2026-11-24"
+        stage: "recruiter_screen"
+        notes: |
+          Kinect recruiter screening call completed (confirm exact date/time). Next round likely client technical/HM interview — confirm format and timeline with recruiter.
+    next_steps:
+      - task: "Prep client/technical round from interviews/Kinect/prep.md. Confirm with Kinect recruiter: next-round format/interviewer/timeline, which resume was submitted, W2 vs 1099, benefits, and contract-to-hire conversion path."
+        date: "2026-12-03"
+    interview_preparation: |
+      Look at email
+    interview_notes: |
+      Moved to second round
+    notes: "Source: LinkedIn posting (job id redacted to [PHONE] in owner's paste). Kinect is the staffing agency; end client described only as 'a large financial services firm in New York, NY (Midtown)', unnamed. Prep folder: interviews/Kinect/. JD extraction staged at workspace/agents/job-reader/staging/kinect-its-specialist-20261124/."
+
   - company: Generate:Biomedicines
     role: IT Engineer II
     status: "rejected"
@@ -209,7 +235,7 @@ active_applications:
 
   - company: 6sense
     role: IT Support Specialist
-    status: new_lead
+    status: "withdrawn"
     job_url: https://job-boards.greenhouse.io/6sense/jobs/8273670
     salary_range: $73.6-103.9K
     location: US remote
@@ -228,6 +254,11 @@ active_applications:
     location: New York, NY (in office >=50%)
     priority: high
     resume: tailored/2026-10/resume-2026-10-stripe-it-support-engineer.pdf
+    timeline:
+      - date: "2026-11-09"
+        stage: "applied"
+        notes: |
+          Application received: Stripe "Thanks for applying to Stripe!" Gmail: https://mail.google.com/mail/u/0/#all/1a1c1848304fa919
     next_steps:
       - task: "Apply. Asks 2+ yrs help desk, Apple, Jira/Confluence, DEP, scripting. Gaps: Google Workspace, FleetDM, Ruby/Python scripting."
         date: "2026-10-31"
@@ -236,7 +267,7 @@ active_applications:
 
   - company: Beast Industries (MrBeast)
     role: Senior IT Support Engineer
-    status: "waiting"
+    status: "rejected"
     job_url: https://job-boards.greenhouse.io/mrbeastyoutube/jobs/6191860004
     salary_range: $100-130K incl. bonus
     location: New York, NY (hybrid)
@@ -262,15 +293,18 @@ active_applications:
 
   - company: Sierra
     role: IT Support Specialist
-    status: new_lead
+    status: "waiting"
     job_url: https://jobs.ashbyhq.com/sierra/ef6ee85e-597e-49cd-b2fb-c304b8f3cda7
     salary_range: $160-180K + equity (listed)
     location: New York, NY (in office Mon-Thu)
     priority: medium
     resume: 2026-10/resume-2026-10-it-support-tech.pdf  # standard variant, not tailored yet
+    timeline:
+      - date: "2026-11-19"
+        stage: "applied"
     next_steps:
-      - task: "Posting says employment type Contract despite annual pay + equity: confirm terms before investing. Gaps: Jamf, Okta admin, Google Workspace."
-        date: "2026-11-02"
+      - task: "Follow up if no reply"
+        date: "2026-11-26"
         calendar_id: "5348c44546caeeaf8d95b39ce0d1bb52de41737641fd7395900d9f77a52470a8"
 
   - company: NYC Housing Authority (NYCHA)
@@ -288,7 +322,7 @@ active_applications:
 
   - company: TEKsystems
     role: Desktop Support Analyst (Executive)
-    status: new_lead
+    status: "withdrawn"
     job_url: https://careers.teksystems.com/us/en/job/JP-006380345/Desktop-Support-Analyst-Executive
     salary_range: $35-45/hr contract-to-hire (~$73-94K annualized)
     location: New York, NY (on-site)
@@ -301,7 +335,7 @@ active_applications:
 
   - company: Coretelligent
     role: Senior Client IT Engineer (Entra, Intune & Azure)
-    status: new_lead
+    status: "withdrawn"
     job_url: https://www.jobleads.com/us/job/senior-client-it-engineer-entra-intune-azure--new-york--e1e701b0d892dbc508eee304c68b3ed42
     salary_range: $120-150K
     location: New York, NY (on-site)
@@ -314,7 +348,7 @@ active_applications:
 
   - company: Atrium
     role: Systems Administrator
-    status: "waiting"
+    status: "withdrawn"
     job_url: https://www.atriumstaff.com/internal-jobs/systems-administrator-1180/
     salary_range: $80-85K
     location: New York, NY (in office 4 days)
@@ -340,54 +374,66 @@ active_applications:
 
   - company: Motion Recruitment Partners
     role: IT Support Engineer (onsite NYC)
-    status: new_lead
+    status: "waiting"
     job_url: https://www.dice.com/job-detail/fac60caf-6e87-4109-ba75-14639ed5e0e1
     salary_range: $90-120K
     location: New York, NY (on-site)
     priority: medium
     resume: 2026-10/resume-2026-10-it-support-tech.pdf  # standard variant, not tailored yet
+    timeline:
+      - date: "2026-11-19"
+        stage: "applied"
     next_steps:
-      - task: "Dice shows posted 24 days ago: confirm it is still open before applying. Staffing-firm client is unnamed."
-        date: "2026-10-31"
+      - task: "Follow up if no reply"
+        date: "2026-11-26"
         calendar_id: "a9aacd6a0818ea4b04e49c31b93a13b9afdd727b44af524d0d7421f12414e231"
 
   - company: Teachers Retirement System (NYC)
     role: Microsoft 365 Engineer
-    status: new_lead
+    status: "waiting"
     job_url: https://cityjobs.nyc.gov/job/microsoft-365-engineer-in-manhattan-jid-48681
     salary_range: $125-150K
     location: New York, NY (hybrid)
     priority: low
     resume: 2026-10/resume-2026-10-systems-infra.pdf  # standard variant, not tailored yet
+    timeline:
+      - date: "2026-11-24"
+        stage: "applied"
     next_steps:
-      - task: "Stretch: primary owner of the M365 platform; asks 4 yrs, PowerShell automation, Copilot rollout. Apply only if willing to be screened on scripting depth."
-        date: "2026-11-02"
+      - task: "Follow up if no reply"
+        date: "2026-12-01"
         calendar_id: "2b5c2c9823559efbaf9fa20e8dd096901ed50c01142716cd6071a3fc52fe6731"
 
   - company: Thornton Tomasetti
     role: Cloud Systems Administrator
-    status: new_lead
+    status: "waiting"
     job_url: https://tt.wd503.myworkdayjobs.com/en-US/ThorntonTomasetti/job/Cloud-Systems-Administrator_R7458
     salary_range: $85-100K
     location: New York, NY (also Chicago / Austin)
     priority: low
     resume: 2026-10/resume-2026-10-systems-infra.pdf  # standard variant, not tailored yet
+    timeline:
+      - date: "2026-11-24"
+        stage: "applied"
     next_steps:
-      - task: "Stretch: requires US citizenship + background check, hands-on Citrix DaaS, Windows Server hardening, PowerShell. AZ-104 preferred."
-        date: "2026-11-06"
+      - task: "Follow up if no reply"
+        date: "2026-12-01"
         calendar_id: "d7fb8951f4d5f4ae71694469ba530273ecee628a325fed935e60b6c29bf7e500"
 
   - company: ZGF
     role: System Administrator
-    status: new_lead
+    status: "waiting"
     job_url: https://www.zgf.com/careers/UAPVqyOOwL-systems-administrator
     salary_range: $68.6-80K
     location: New York, NY (on-site)
     priority: low
     resume: 2026-10/resume-2026-10-systems-infra.pdf  # standard variant, not tailored yet
+    timeline:
+      - date: "2026-11-24"
+        stage: "applied"
     next_steps:
-      - task: "Bottom of range is under the $70K floor; apply only as a fallback."
-        date: "2026-11-06"
+      - task: "Follow up if no reply"
+        date: "2026-12-01"
         calendar_id: "c9f1161adcf12d9b8edcb9cf0844c5ccac0c2cbbcbf24c71eec7ee7d6004da23"
 
   - company: Synthesis Health
@@ -407,7 +453,7 @@ active_applications:
   # Pay is as posted. `resume:` = file under resume/ to submit. Move to "applied" + set application_date when sent.
   - company: CAIS
     role: IT Support Associate
-    status: new_lead
+    status: "withdrawn"
     job_url: https://job-boards.greenhouse.io/cais/jobs/8881943002
     salary_range: $95-125K + performance bonus
     location: New York, NY (Midtown, hybrid)
@@ -430,7 +476,7 @@ active_applications:
 
   - company: ASCAP
     role: Desktop & A/V Support Engineer
-    status: new_lead
+    status: "withdrawn"
     job_url: https://careers.jobscore.com/careers/ascap/jobs/desktop-a-v-support-engineer-bytVib6IngBPFIazbq-qzq
     salary_range: $90-95K
     location: New York, NY (in office 3 days)
@@ -451,7 +497,7 @@ active_applications:
 
   - company: Plaid
     role: TechOps Site Support
-    status: new_lead
+    status: "waiting"
     job_url: https://plaid.com/careers/openings/security/new-york-city-office/tech-ops-site-support
     salary_range: $118.8-140.4K
     location: New York, NY (hybrid)
@@ -462,14 +508,17 @@ active_applications:
       - "Office network troubleshooting"
       - "Workplace tooling administration"
     resume: 2026-10/resume-2026-10-systems-infra.pdf  # standard variant, not tailored yet
+    timeline:
+      - date: "2026-11-19"
+        stage: "applied"
     next_steps:
-      - task: "Apply via Ashby: https://jobs.ashbyhq.com/plaid/4c51247f-8da5-4fa3-b331-7da94b76bdac/application. Posted ~2026-09-25: confirm still open. In-office AV/network/workplace tech with a path into IAM."
-        date: "2026-11-07"
+      - task: "Follow up if no reply"
+        date: "2026-11-26"
         calendar_id: "1a0708c821be78762371d385de8f0d017338fb63f20b342b05d62d688203130d"
 
   - company: Morgan Lewis
     role: Technology Support Specialist I
-    status: new_lead
+    status: "waiting"
     job_url: https://morganlewis.wd5.myworkdayjobs.com/morganlewis/job/New-York-New-York/Technology-Support-Specialist_R4261
     salary_range: $67,400-107,825
     location: New York, NY (101 Park Ave, on-site 9:00-5:30)
@@ -480,14 +529,17 @@ active_applications:
       - "Experience in a professional-services (law firm) environment"
       - "Hardware deployment and basic software support for end users"
     resume: 2026-10/resume-2026-10-it-support-tech.pdf  # standard variant, not tailored yet
+    timeline:
+      - date: "2026-11-23"
+        stage: "applied"
     next_steps:
-      - task: "Apply. Posted 2026-10-30. Level I: associate degree + 1 yr hardware/basic software/AV support in professional services. Low-bar interview, low end under the floor."
-        date: "2026-11-09"
+      - task: "Follow up if no reply"
+        date: "2026-11-30"
         calendar_id: "ef473c0e634e625f2577bf429581a727c1f86c4b39c3080e882e8e05e7cdefa2"
 
   - company: Align Communications
     role: Desktop Engineer
-    status: new_lead
+    status: "withdrawn"
     job_url: https://job-boards.greenhouse.io/align46/jobs/5272244007
     salary_range: $70-80K
     location: New York, NY (hybrid, 3 days on-site)
@@ -508,7 +560,7 @@ active_applications:
 
   - company: Dalio Family Office
     role: IT Service Associate
-    status: new_lead
+    status: "withdrawn"
     job_url: https://www.simplyhired.com/job/PpnUoYEyXdewguka1UnjUCQOlsxjscXxKMMaDNPfV9uIbnAykXjLEQ
     salary_range: $120-150K incl. bonus
     location: New York, NY + Westport, CT (hybrid, 3-5 days in office split across both)
@@ -527,7 +579,7 @@ active_applications:
 
   - company: Norm Ai
     role: Technology Support Specialist
-    status: new_lead
+    status: "withdrawn"
     job_url: https://jobs.ashbyhq.com/norm-ai/1d885861-177f-43b8-a601-d8704ee820a8
     salary_range: $120-145K + equity
     location: New York, NY (One WTC, on-site 4-5 days + rotating on-call)
@@ -547,7 +599,7 @@ active_applications:
 
   - company: Headway
     role: IT Engineer
-    status: new_lead
+    status: "waiting"
     job_url: https://jobs.ashbyhq.com/headway/fc4279f7-98b3-4532-832d-07353491dada
     salary_range: $131.75-155K + equity
     location: New York, NY (on-site 2 days)
@@ -561,9 +613,12 @@ active_applications:
       - "1Password administration"
       - "Endpoint administration across macOS, Windows and ChromeOS"
     resume: 2026-10/resume-2026-10-systems-infra.pdf  # standard variant, not tailored yet
+    timeline:
+      - date: "2026-11-24"
+        stage: "applied"
     next_steps:
-      - task: "Stretch; posted 2026-09-04 so confirm it is still live. Escalations + owning network/AV across 3 offices (Meraki, VLANs, multi-ISP, Zoom Rooms/Neat), Okta/Google/Jira SM admin. Gaps: Meraki, Okta admin, network ownership."
-        date: "2026-11-20"
+      - task: "Follow up if no reply"
+        date: "2026-12-01"
         calendar_id: "c3b0a2370f1d6b77a4b2599570edbd6614c3583f4f5ea8aeca7a272cc8ed806d"
 
   # ====== APPLIED — awaiting response (direct/meaningful IT) ======
@@ -632,29 +687,35 @@ active_applications:
 
   - company: "Metropolitan Transportation Authority"
     role: "Systems Administrator Levels 1–5 (Senior Cloud Infrastructure Engineer — Azure & Hybrid Identity)"
-    status: "new_lead"
+    status: "waiting"
     priority: "medium"
     location: "New York, NY"
     salary_range: "$57,100–$98,703/yr (by level)"
     job_url: "https://careers.mta.org/jobs/18130368-systems-administrator-levels-1-5"
+    timeline:
+      - date: "2026-11-24"
+        stage: "applied"
+    next_steps:
+      - task: "Follow up if no reply"
+        date: "2026-12-01"
 
   - company: "Related Companies"
     role: "System Administrator – Endpoint & Client Technologies"
-    status: "new_lead"
+    status: "rejected"
     priority: "medium"
     location: "New York, NY"
     job_url: "https://www.related.jobs/careers-home/jobs/21220?lang=en-us"
 
   - company: "Atrium"
     role: "Digital Experience & Endpoint Systems Engineer"
-    status: "new_lead"
+    status: "rejected"
     priority: "medium"
     location: "New York, NY"
     job_url: "https://www.linkedin.com/jobs/view/digital-experience-endpoint-systems-engineer-409887-at-atrium-4477432556"
 
   - company: "Vanta"
     role: "IT Operations Engineer, Corporate Engineering"
-    status: "new_lead"
+    status: "rejected"
     priority: "medium"
     location: "New York, NY"
     salary_range: "not stated"
@@ -662,7 +723,7 @@ active_applications:
 
   - company: "Vercel"
     role: "IT Operations Engineer"
-    status: "new_lead"
+    status: "withdrawn"
     priority: "medium"
     location: "New York, NY"
     salary_range: "not stated"
@@ -670,7 +731,7 @@ active_applications:
 
   - company: "Cohere AI"
     role: "IT Support Engineer"
-    status: "new_lead"
+    status: "withdrawn"
     priority: "medium"
     location: "New York, NY"
     salary_range: "not stated"
@@ -733,6 +794,1113 @@ active_applications:
     priority: "medium"
     location: "New York, NY"
     salary_range: "not stated"
+
+  - company: "BCI Brands"
+    role: "Systems Administrator"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "80K-100K Annually"
+
+  - company: "OTC Markets Group Inc"
+    role: "Senior IT Support Analyst"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "65K-80K Annually"
+
+  - company: "Molaprise"
+    role: "IT Support Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+
+  - company: "MEDFAR Clinical Solutions"
+    role: "Infrastructure Systems Administrator - Great Neck (NY)"
+    status: "new_lead"
+    priority: "medium"
+    location: "Great Neck, NY"
+
+  - company: "NYC Parks Arsenal West"
+    role: "Systems Administrator"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "95K-110K Annually"
+
+  - company: "Hospital for Special Surgery"
+    role: "Mac Systems Engineer (JAMF / Apple Endpoint Management)"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+
+  - company: "DecisionPoint Corporation"
+    role: "Windows Systems Administrator"
+    status: "new_lead"
+    priority: "medium"
+
+  - company: "Vannevar"
+    role: "IT Endpoint Engineer"
+    status: "new_lead"
+    priority: "medium"
+    salary_range: "85K-125K Annually"
+
+  - company: "Precision Task Group"
+    role: "IT Support Services I-Help Desk"
+    status: "new_lead"
+    priority: "medium"
+
+  - company: "Applied Underwriters"
+    role: "IT Support Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "110K-140K Annually"
+
+  - company: "OneImaging"
+    role: "Cloud Systems Administrator"
+    status: "new_lead"
+    priority: "medium"
+    salary_range: "60K-75K Annually"
+
+  - company: "BizFirst LLC"
+    role: "Endpoint Management Engineer (MECM / BigFix), CDC, Remote"
+    status: "new_lead"
+    priority: "medium"
+
+  - company: "Kith"
+    role: "Help Desk Support Specialist"
+    status: "new_lead"
+    priority: "medium"
+    location: "Brooklyn, NY"
+    salary_range: "65K-75K Annually"
+
+  - company: "Precision Task Group"
+    role: "IT Support Services I-Quick Fix"
+    status: "new_lead"
+    priority: "medium"
+
+  - company: "SitusAMC"
+    role: "Systems Administrator – Kiteworks"
+    status: "new_lead"
+    priority: "medium"
+    salary_range: "90K-120K Annually"
+
+  - company: "Five Rings"
+    role: "Experienced/Lateral - Linux Systems Administrator"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "300K-300K Annually"
+
+  - company: "Intertape Polymer Group (IPG)"
+    role: "Cloud Infrastructure Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+
+  - company: "Ent"
+    role: "Senior Endpoint Engineer, EDR (macOS)"
+    status: "new_lead"
+    priority: "medium"
+
+  - company: "Nokia"
+    role: "Infrastructure Systems Administrator"
+    status: "new_lead"
+    priority: "medium"
+
+  - company: "Palmetto Technology Group, Inc."
+    role: "IT Support Services I-Help Desk"
+    status: "new_lead"
+    priority: "medium"
+
+  - company: "Proskauer Rose LLP"
+    role: "Help Desk Analyst"
+    status: "new_lead"
+    priority: "medium"
+    salary_range: "65K-85K Annually"
+
+  - company: "RCS Professional"
+    role: "On-site - IT Help Desk Analyst New York, NY"
+    status: "new_lead"
+    priority: "medium"
+    location: "IT Help Desk Analyst New York, NY"
+    salary_range: "40K-60K Annually"
+
+  - company: "JPMorganChase"
+    role: "Infrastructure Engineer II - Amazon connect"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+
+  - company: "InfoTrack"
+    role: "Systems Administrator"
+    status: "waiting"
+    priority: "medium"
+    timeline:
+      - date: "2026-11-05"
+        stage: "applied"
+        notes: |
+          Application receipt email, Gmail: https://mail.google.com/mail/u/0/#all/1a1ac1000f7aa2ea
+
+  - company: "City of New York (NYC DSS)"
+    role: "Desktop Support Specialist"
+    status: "applied"
+    priority: "medium"
+    timeline:
+      - date: "2026-11-11"
+        stage: "applied"
+        notes: |
+          Application receipt email, Gmail: https://mail.google.com/mail/u/0/#all/1a1c96236c2df354
+
+  - company: "BETSOL"
+    role: "IT Support Engineer"
+    status: "applied"
+    priority: "medium"
+    timeline:
+      - date: "2026-11-12"
+        stage: "applied"
+        notes: |
+          Application receipt email, Gmail: https://mail.google.com/mail/u/0/#all/1a1ce42bfc812968
+
+  - company: "BlackRock"
+    role: "Associate, Technology Product Management"
+    status: "applied"
+    priority: "medium"
+    timeline:
+      - date: "2026-11-10"
+        stage: "applied"
+        notes: |
+          Application receipt email, Gmail: https://mail.google.com/mail/u/0/#all/1a1c35624b2c4da8
+
+  - company: "Eon"
+    role: "IT Helpdesk"
+    status: "applied"
+    priority: "medium"
+    timeline:
+      - date: "2026-11-12"
+        stage: "applied"
+        notes: |
+          Application receipt (Greenhouse) + LinkedIn 'application was sent to Eon.io'. Gmail: https://mail.google.com/mail/u/0/#all/1a1ce4acb2c38470
+
+  - company: "Nightingale Veterinary Partners"
+    role: "Manager of IT"
+    status: "rejected"
+    priority: "medium"
+    timeline:
+      - date: "2026-11-12"
+        stage: "applied"
+        notes: |
+          Application receipt, Gmail: https://mail.google.com/mail/u/0/#all/1a1ce4803c71abbb
+      - date: "2026-11-16"
+        stage: "rejected"
+        notes: |
+          Rejection email: decided to move forward with other candidates. Gmail: https://mail.google.com/mail/u/0/#all/1a1e579e509ad07d
+      - date: "2026-11-12"
+        stage: "applied"
+        notes: |
+          Correction: correct Gmail link for the 11-12 receipt is https://mail.google.com/mail/u/0/#all/1a1ce4804c71abbb (earlier entry has a typo).
+
+  - company: "Stability AI"
+    role: "IT Support"
+    status: "applied"
+    priority: "medium"
+    timeline:
+      - date: "2026-11-12"
+        stage: "applied"
+        notes: |
+          Application receipt (Greenhouse) "Thank you for applying to Stability AI". Role title unconfirmed (owner placeholder). Gmail: https://mail.google.com/mail/u/0/#all/1a1ce3eddd593a12
+
+  - company: "NYC Parks Arsenal West"
+    role: "DESKTOP SUPPORT SPECIALIST"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "75K-127K Annually"
+
+  - company: "Blackstone"
+    role: "Desktop Support, Associate - Executive Technology Support"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "110K-135K Annually"
+
+  - company: "TGI Office Automation"
+    role: "Systems/Network Administrator"
+    status: "new_lead"
+    priority: "medium"
+    location: "11231, Brooklyn, NY"
+    salary_range: "80K-85K Annually"
+
+  - company: "Blue Mantis"
+    role: "Desktop Support Engineer L1 - PR"
+    status: "new_lead"
+    priority: "medium"
+    location: "USA"
+    salary_range: "21-25 Hourly"
+
+  - company: "Presidio"
+    role: "Engineer, Endpoint"
+    status: "new_lead"
+    priority: "medium"
+
+  - company: "Consolidated Edison Company Of Ny"
+    role: "System Analyst, Central Engineering  Eng Mgmt-Admin & IT Support"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+
+  - company: "CSC"
+    role: "Citizen IT Operations Manager"
+    status: "new_lead"
+    priority: "medium"
+    location: "United States"
+
+  - company: "Equip"
+    role: "IT Operations Specialist"
+    status: "new_lead"
+    priority: "medium"
+    location: "USA"
+    salary_range: "81K-90K Annually"
+
+  - company: "TD Bank"
+    role: "Senior IT Support Analyst (US)"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "150K-180K Annually"
+
+  - company: "Tempo (tempo.xyz)"
+    role: "IT Operations Associate"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+
+  - company: "SoHo Dragon"
+    role: "Contract - Tier 1 Desktop Support Analyst"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+
+  - company: "Worldwide TechServices"
+    role: "Dynamic PC Support Techician"
+    status: "new_lead"
+    priority: "medium"
+    location: "Brooklyn, New York, NY"
+
+  - company: "Richmond University Medical Center"
+    role: "Desktop Support Supervisor"
+    status: "new_lead"
+    priority: "medium"
+    location: "Staten Island, New York, NY"
+    salary_range: "85K-95K Annually"
+    job_url: "https://www.builtinnyc.com/job/desktop-support-supervisor/10240605"
+
+  - company: "Garda Capital Partners"
+    role: "Technical Support Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "115K-145K Annually"
+    job_url: "https://www.builtinnyc.com/job/technical-support-engineer/11193107"
+
+  - company: "City of New York"
+    role: "DESKTOP SUPPORT SPECIALIST"
+    status: "new_lead"
+    priority: "medium"
+    location: "15 Metrotech"
+
+  - company: "Equus Workforce Solutions"
+    role: "Grant-Desktop Support"
+    status: "new_lead"
+    priority: "medium"
+    location: "Bronx, New York, NY"
+    salary_range: "30-30 Hourly"
+    job_url: "https://www.builtinnyc.com/job/grant-desktop-support/12318286"
+
+  - company: "Paradigm Health"
+    role: "Technical Support Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "120K-150K Annually"
+    job_url: "https://www.builtinnyc.com/job/technical-support-engineer/12220522"
+
+  - company: "City of New York"
+    role: "Network Systems Administrator"
+    status: "new_lead"
+    priority: "medium"
+    location: "375 Pearl Street"
+
+  - company: "Bask Health"
+    role: "Senior Technical Support Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "United States"
+    job_url: "https://www.builtinnyc.com/job/senior-technical-support-engineer/12235575"
+
+  - company: "PingWind"
+    role: "Help Desk Support Agent (Mid)"
+    status: "new_lead"
+    priority: "medium"
+    location: "USA"
+    salary_range: "66K-92K Annually"
+    job_url: "https://www.builtinnyc.com/job/help-desk-support-agent-mid/12401171"
+
+  - company: "RoundTable Technology"
+    role: "IT Support Specialist - Level 2/3"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY, United States"
+    salary_range: "55K-80K Annually"
+    job_url: "https://www.builtinnyc.com/job/it-support-specialist-level-2-3/11573212"
+
+  - company: "BETSOL"
+    role: "IT Support Engineer - NJ/NY"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "70K-80K Annually"
+    job_url: "https://www.builtinnyc.com/job/it-support-engineer-nj-ny/12208852"
+
+  - company: "Chimes"
+    role: "Network & Computer Systems Administrator"
+    status: "new_lead"
+    priority: "medium"
+    location: "United States"
+    salary_range: "14-57 Hourly"
+    job_url: "https://www.builtinnyc.com/job/network-computer-systems-administrator/12054724"
+
+  - company: "City of New York"
+    role: "Systems Administrator"
+    status: "new_lead"
+    priority: "medium"
+    location: "1 Centre St., N.Y."
+
+  - company: "Dropbox"
+    role: "Senior Client Platform Engineer, Endpoint Platform & Automation"
+    status: "new_lead"
+    priority: "medium"
+    location: "United States"
+    salary_range: "159K-215K Annually"
+    job_url: "https://www.builtinnyc.com/job/senior-client-platform-engineer-endpoint-platform-automation/12208411"
+
+  - company: "Ent"
+    role: "Senior Endpoint Engineer, EDR (linux)"
+    status: "new_lead"
+    priority: "medium"
+    location: "USA"
+    job_url: "https://www.builtinnyc.com/job/endpoint-engineer-edr-linux/11053469"
+
+  - company: "Ent"
+    role: "Senior Endpoint Engineer, Data Security"
+    status: "new_lead"
+    priority: "medium"
+    location: "USA"
+    job_url: "https://www.builtinnyc.com/job/endpoint-engineer-data-security/11053478"
+
+  - company: "Ent"
+    role: "Senior Endpoint Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "USA"
+    job_url: "https://www.builtinnyc.com/job/endpoint-engineer/11053481"
+
+  - company: "First Horizon Bank"
+    role: "Network Administrator"
+    status: "new_lead"
+    priority: "medium"
+    location: "United States"
+    job_url: "https://www.builtinnyc.com/job/network-administrator/11321638"
+
+  - company: "Legora"
+    role: "Workplace Technology Specialist - New York"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York City"
+    salary_range: "$134.3K – $158K • Offers Equity"
+    job_url: "https://jobs.ashbyhq.com/legora/b1962905-6d32-4ace-83fb-c4ada4b7b7eb"
+
+  - company: "Nourish"
+    role: "IT Operations Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    job_url: "https://www.builtinnyc.com/job/it-operations-engineer/12035514"
+
+  - company: "Point72"
+    role: "It Operations Engineer, End User Computing"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    job_url: "https://boards.greenhouse.io/point72/jobs/8574616002?gh_jid=8574616002"
+
+  - company: "Point72"
+    role: "IT Operations Engineer, Data Center Technology"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    job_url: "https://boards.greenhouse.io/point72/jobs/8899767002?gh_jid=8899767002"
+
+  - company: "Research Foundation of the City University of New York"
+    role: "Help Desk Representative"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "45K-55K Annually"
+    job_url: "https://www.builtinnyc.com/job/help-desk-representative/12235102"
+
+  - company: "Rogo"
+    role: "IT Support Specialist"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York City"
+    salary_range: "$85K – $121K"
+    job_url: "https://jobs.ashbyhq.com/Rogo/b225a39a-c899-4b77-b501-634c7b61b67a"
+
+  - company: "Sauti Contact Center"
+    role: "Azure Administrator & Technical Support Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "USA"
+    job_url: "https://www.builtinnyc.com/job/azure-administrator-technical-support-engineer/12140811"
+
+  - company: "SPS North America"
+    role: "IT Support"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, New York, United States"
+    job_url: "https://job-boards.greenhouse.io/spsnorthamerica/jobs/5462018008"
+
+  - company: "Teads"
+    role: "IT Operations Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York City"
+    job_url: "https://job-boards.eu.greenhouse.io/teads1/jobs/5001479101"
+
+  - company: "Tessera Labs"
+    role: "IT Support Specialist"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York City Office"
+    salary_range: "$40 – $50 per hour"
+    job_url: "https://jobs.ashbyhq.com/tessera-labs/ec359189-bc24-4abd-8a59-fe22db8f3746"
+
+  - company: "Rocket Software"
+    role: "Technical Support Engineer II"
+    status: "new_lead"
+    priority: "medium"
+    location: "United States"
+    salary_range: "58K-78K Annually"
+    job_url: "https://www.builtinnyc.com/job/technical-support-engineer-ii/12168999"
+
+  - company: "Authenticom"
+    role: "MANAGER OF IT OPERATIONS AND GOVERNANCE"
+    status: "new_lead"
+    priority: "medium"
+    location: "United States"
+    salary_range: "110K-120K Annually"
+    job_url: "https://www.builtinnyc.com/job/manager-it-operations-and-governance/11993559"
+
+  - company: "BETSOL"
+    role: "IT Support Lead"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    job_url: "https://www.builtinnyc.com/job/it-support-lead/12382239"
+
+  - company: "Blacksmith"
+    role: "Technical Support Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "160K-180K Annually"
+    job_url: "https://www.builtinnyc.com/job/technical-support-engineer/8654336"
+
+  - company: "Bullish"
+    role: "Senior IT Support Manager"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "180K-215K Annually"
+    job_url: "https://www.builtinnyc.com/job/senior-it-support-manager/12309124"
+
+  - company: "Candid"
+    role: "Systems Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "100K-130K Annually"
+    job_url: "https://www.builtinnyc.com/job/systems-engineer/12388958"
+
+  - company: "Centene Corporation"
+    role: "IT Technical Support Specialist IV"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "31-55 Hourly"
+    job_url: "https://www.builtinnyc.com/job/it-technical-support-specialist-iv/11516150"
+
+  - company: "Circle"
+    role: "Senior IT Systems Administrator"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "113K-134K Annually"
+    job_url: "https://www.builtinnyc.com/job/senior-it-systems-administrator/12002423"
+
+  - company: "DREAM"
+    role: "Senior Systems Administrator"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "105K-115K Annually"
+    job_url: "https://www.builtinnyc.com/job/senior-systems-administrator/12084885"
+
+  - company: "Fedcap Apex Acquisition LLC"
+    role: "Sr. Systems Administrator"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "100K-120K Annually"
+    job_url: "https://www.builtinnyc.com/job/sr-systems-administrator/12271266"
+
+  - company: "Internova Travel Group"
+    role: "Technical Support Analyst"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    job_url: "https://www.builtinnyc.com/job/technical-support-analyst/11972674"
+
+  - company: "Modal"
+    role: "Systems Engineering Manager"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York"
+    salary_range: "$275K – $330K • Offers Equity"
+    job_url: "https://jobs.ashbyhq.com/modal/aa4c345a-66e1-45b7-8c75-b7b4a0662eaa"
+
+  - company: "MongoDB"
+    role: "Manager, IT Support"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York City, NY"
+    salary_range: "70K-145K Annually"
+    job_url: "https://www.builtinnyc.com/job/it-support-lead/12174236"
+
+  - company: "My IT Crew"
+    role: "Senior IT Support Engineer (Remote)"
+    status: "new_lead"
+    priority: "medium"
+    location: "Brooklyn, New York, NY"
+    job_url: "https://www.builtinnyc.com/job/senior-it-support-engineer-remote/12190389"
+
+  - company: "Notion"
+    role: "Enterprise Technical Support Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "160K-180K Annually"
+    job_url: "https://www.builtinnyc.com/job/enterprise-technical-support/9172613"
+
+  - company: "NYC Parks Arsenal West"
+    role: "Public Safety Systems Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "Brooklyn, NY"
+    salary_range: "68K-130K Annually"
+    job_url: "https://www.builtinnyc.com/job/public-safety-systems-engineer/12291556"
+
+  - company: "Onebrief"
+    role: "IT Support Specialist"
+    status: "new_lead"
+    priority: "medium"
+    location: "United States"
+    salary_range: "100K-112K Annually"
+    job_url: "https://www.builtinnyc.com/job/it-support-specialist/12376199"
+
+  - company: "Trust & Will"
+    role: "IT Support Specialist"
+    status: "new_lead"
+    priority: "medium"
+    location: "United States"
+    salary_range: "48-56 Hourly"
+    job_url: "https://www.builtinnyc.com/job/it-support-specialist/12399600"
+
+  - company: "Unisys"
+    role: "Level 2 NOC Systems Administrator – Linux/Unix Focus"
+    status: "new_lead"
+    priority: "medium"
+    location: "USA"
+    job_url: "https://www.builtinnyc.com/job/level-2-noc-systems-administrator-linux-unix-focus/12032325"
+
+  - company: "Versana"
+    role: "IT Operations Manager"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "160K-190K Annually"
+    job_url: "https://www.builtinnyc.com/job/it-operations-manager/11946190"
+
+  - company: "Alaffia Health"
+    role: "Senior Engineering Manager (DevOps, IT, & Security)"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "220K-260K Annually"
+    job_url: "https://www.builtinnyc.com/job/director-engineering-devops-it-security/11995341"
+
+  - company: "Cambridge Associates"
+    role: "Desktop Support Analyst"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "74K-96K Annually"
+    job_url: "https://www.builtinnyc.com/job/desktop-support-analyst/11338483"
+
+  - company: "Doppel"
+    role: "IT Manager"
+    status: "new_lead"
+    priority: "medium"
+    location: "US Remote"
+    salary_range: "$130K – $170K • Offers Equity"
+    job_url: "https://jobs.ashbyhq.com/Doppel/1b37df30-3957-40a9-98f7-f608acaea83e"
+
+  - company: "Equinox"
+    role: "Help Desk Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "70K-75K Annually"
+    job_url: "https://www.builtinnyc.com/job/help-desk-engineer/12349867"
+
+  - company: "Invisible Technologies"
+    role: "Senior IT Manager"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "158K-186K Annually"
+    job_url: "https://www.builtinnyc.com/job/senior-it-manager/12331662"
+
+  - company: "PwC"
+    role: "Deals Accelerated Solutions IT Manager"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "99K-232K Annually"
+    job_url: "https://www.builtinnyc.com/job/deals-accelerated-solutions-it-manager/12132272"
+
+  - company: "Rain"
+    role: "IT Manager"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "160K-180K Annually"
+    job_url: "https://www.builtinnyc.com/job/it-manager/11980283"
+
+  - company: "Oscar Health"
+    role: "Senior Software Engineer, Cloud Infrastructure / SRE"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, New York, United States"
+    job_url: "https://oscarhealth.com/careers/jobs?gh_jid=7572045"
+
+  - company: "Shield Technology Partners"
+    role: "Client Services Help Desk"
+    status: "new_lead"
+    priority: "medium"
+    location: "Manhattan, New York, NY"
+    salary_range: "85K-95K Annually"
+    job_url: "https://www.builtinnyc.com/job/client-services-help-desk/12420086"
+
+  - company: "PAR Technology"
+    role: "Technical Support Specialist"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "24-26 Hourly"
+    job_url: "https://www.builtinnyc.com/job/technical-support-specialist/12377794"
+
+  - company: "Spsnorthamerica"
+    role: "IT Support"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, New York, United States"
+    job_url: "https://job-boards.greenhouse.io/spsnorthamerica/jobs/5462018008"
+
+  - company: "Teads1"
+    role: "IT Operations Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York City"
+    job_url: "https://job-boards.eu.greenhouse.io/teads1/jobs/5001479101"
+
+  - company: "Point72"
+    role: "Network Support Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY; Stamford, CT"
+    job_url: "https://boards.greenhouse.io/point72/jobs/8576951002?gh_jid=8576951002"
+
+  - company: "Abnormal Security"
+    role: "L1 Technical Support Engineer (Spanish-Speaking)"
+    status: "new_lead"
+    priority: "medium"
+    location: "USA"
+    salary_range: "31-44 Annually"
+    job_url: "https://www.builtinnyc.com/job/l1-technical-support-engineer-spanish-speaking/12164713"
+
+  - company: "Brain Corp"
+    role: "Technical Support Engineer, Spanish Bilingual (6 Month Contract, Remote)"
+    status: "new_lead"
+    priority: "medium"
+    location: "USA"
+    salary_range: "36-43 Hourly"
+    job_url: "https://www.builtinnyc.com/job/technical-support-engineer-spanish-bilingual-6-month-contract-remote/12259136"
+
+  - company: "City of New York"
+    role: "AV Desktop Technician, Bureau of IT Infrastructure and Support Services"
+    status: "new_lead"
+    priority: "medium"
+    location: "42-09 28th Street"
+
+  - company: "CoreWeave"
+    role: "Technical Support Engineer III"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "122K-163K Annually"
+    job_url: "https://www.builtinnyc.com/job/senior-cloud-support-engineer/7861179"
+
+  - company: "JeJu Noodle Bar - Nolita"
+    role: "Host"
+    status: "new_lead"
+    priority: "medium"
+    track: gig
+    location: "204 Elizabeth Street, New York, NY"
+    salary_range: "$20.00 - $24.00"
+    job_url: "https://culinaryagents.com/jobs/736791-Host"
+
+  - company: "anthropic"
+    role: "IT Systems Engineer, Client Platform Engineer, macOS"
+    status: "new_lead"
+    priority: "medium"
+    location: "Boston, MA; Remote-Friendly (Travel-Required) | San Francisco, CA | Seattle, WA | New York City, NY; Washington, DC"
+    job_url: "https://job-boards.greenhouse.io/anthropic/jobs/5445625008"
+
+  - company: "HRA/DEPT OF SOCIAL SERVICES"
+    role: "DESKTOP SUPPORT SPECIALIST"
+    status: "new_lead"
+    priority: "medium"
+    location: "15 Metrotech"
+    salary_range: "75000–127000 Annual"
+
+  - company: "CBIZ"
+    role: "Help Desk Support Specialist | Network Solutions"
+    status: "new_lead"
+    priority: "medium"
+    location: "United States"
+    job_url: "https://www.builtinnyc.com/job/help-desk-support-specialist-network-solutions/12479488"
+
+  - company: "Velera"
+    role: "IT Support Analyst I - Remote"
+    status: "new_lead"
+    priority: "medium"
+    location: "USA"
+    salary_range: "19-29 Hourly"
+    job_url: "https://www.builtinnyc.com/job/it-support-analyst-i-remote/12486103"
+
+  - company: "NYC Parks Arsenal West"
+    role: "COMPUTER ASSOCIATE (TECHNICAL SUPPORT)"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York, NY"
+    salary_range: "72K-82K Annually"
+    job_url: "https://www.builtinnyc.com/job/computer-associate-technical-support/12443901"
+
+  - company: "anthropic"
+    role: "IT Support Engineer"
+    status: "new_lead"
+    priority: "medium"
+    location: "New York City, NY; San Francisco, CA; Seattle, WA"
+    job_url: "https://job-boards.greenhouse.io/anthropic/jobs/5386949008"
+
+  - company: "FIRE DEPARTMENT"
+    role: "COMPUTER ASSOCIATE (TECHNICAL SUPPORT)"
+    status: "new_lead"
+    priority: "medium"
+    location: "9 Metrotech Center, Brooklyn N"
+    salary_range: "71577–82314 Annual"
+
+  - company: "MAYORS OFFICE OF CONTRACT SVCS"
+    role: "Analyst, Service Desk Operations"
+    status: "new_lead"
+    priority: "medium"
+    location: "255 Greenwich Street"
+    salary_range: "55000–60000 Annual"
+
+  - company: "La Victoria - NYC"
+    role: "Host"
+    status: "new_lead"
+    priority: "medium"
+    track: gig
+    location: "357 W 16th St, New York, NY 10011, United States"
+    salary_range: "$40.00 + tips"
+    job_url: "https://culinaryagents.com/jobs/738854-Host"
+
+  - company: "Mari Vanna"
+    role: "Host"
+    status: "new_lead"
+    priority: "medium"
+    track: gig
+    location: "41 E 20th St, New York, NY 10003, United States"
+    salary_range: "$25.00 - $30.00"
+    job_url: "https://culinaryagents.com/jobs/737225-Host"
+
+  - company: "Torien"
+    role: "Host"
+    status: "new_lead"
+    priority: "medium"
+    track: gig
+    location: "292 Elizabeth St, New York, NY 10012, United States"
+    salary_range: "$22.00 + tips"
+    job_url: "https://culinaryagents.com/jobs/732232-Host"
+
+  - company: "UOVO - NoMad"
+    role: "Host"
+    status: "new_lead"
+    priority: "medium"
+    track: gig
+    location: "13 West 28th Street, New York, NY"
+    salary_range: "$21.00"
+    job_url: "https://culinaryagents.com/jobs/739875-Host"
+
+  - company: "DEPT OF HEALTH/MENTAL HYGIENE"
+    role: "Help Desk Associate, Bureau of Early Intervention"
+    status: "new_lead"
+    priority: "medium"
+    location: "42-09 28th Street"
+    salary_range: "46503–53479 Annual"
+
+  - company: "DEPT OF HEALTH/MENTAL HYGIENE"
+    role: "AV Desktop Technician, Bureau of IT Infrastructure and Support Services"
+    status: "new_lead"
+    priority: "medium"
+    location: "42-09 28th Street"
+    salary_range: "71434–71434 Annual"
+
+  - company: "OFFICE OF CRIMINAL JUSTICE"
+    role: "Service Desk Technician"
+    status: "new_lead"
+    priority: "medium"
+    location: "1 Centre St., N.Y."
+    salary_range: "68213–80000 Annual"
+
+  - company: "TECHNOLOGY & INNOVATION"
+    role: "Service Desk Agent"
+    status: "new_lead"
+    priority: "medium"
+    location: "11 Metrotech Center"
+    salary_range: "70364–80919 Annual"
+
+  - company: "Parsons Corporation"
+    role: "IT Support II - Gateway Hudson Tunnel Project"
+    status: "new_lead"
+    priority: "medium"
+    location: "Manhattan, New York, NY, USA"
+    salary_range: "88K-155K Annually"
+    job_url: "https://www.builtinnyc.com/job/it-support-ii-gateway-hudson-tunnel-project/12432955"
+
+  - company: "BeyondTrust"
+    role: "Staff Software Development Engineer - Windows Endpoint"
+    status: "new_lead"
+    priority: "medium"
+    location: "United States"
+    job_url: "https://www.builtinnyc.com/job/staff-software-development-engineer-windows-endpoint/10293808"
+
+  - company: "anthropic"
+    role: "IT Systems Engineer, Client Platform Engineer, ChromeOS"
+    status: "new_lead"
+    priority: "medium"
+    location: "Boston, MA; Remote-Friendly (Travel-Required) | San Francisco, CA | Seattle, WA | New York City, NY; Washington, DC"
+    job_url: "https://job-boards.greenhouse.io/anthropic/jobs/5456018008"
+
+  - company: "Little Rebel"
+    role: "Host"
+    status: "new_lead"
+    priority: "medium"
+    track: gig
+    location: "219 2nd Avenue, New York, NY"
+    salary_range: "$20.00"
+    job_url: "https://culinaryagents.com/jobs/738955-Host"
+
+  - company: "In Tune Hospitality"
+    role: "Host"
+    status: "new_lead"
+    priority: "medium"
+    track: gig
+    location: "1488 2nd Avenue, New York, NY"
+    salary_range: "$24.00 - $25.00 + tips"
+    job_url: "https://culinaryagents.com/jobs/736841-Host"
+
+  - company: "A Pasta Bar"
+    role: "Host"
+    status: "new_lead"
+    priority: "medium"
+    track: gig
+    location: "330 West Broadway, New York, NY"
+    salary_range: "$20.00 - $24.00 + tips"
+    job_url: "https://culinaryagents.com/jobs/738606-Host"
+
+  - company: "Breakfast by Salt's Cure"
+    role: "Busser"
+    status: "new_lead"
+    priority: "medium"
+    track: gig
+    location: "27 1/2 Morton St, New York, NY 10014, United States"
+    salary_range: "$25.00 - $35.00"
+    job_url: "https://culinaryagents.com/jobs/738097-Busser"
+
+  - company: "Akari at Aman New York by F&B 575"
+    role: "Host"
+    status: "new_lead"
+    priority: "medium"
+    track: gig
+    location: "730 5th Avenue, New York, NY"
+    salary_range: "$24.00 + tips"
+    job_url: "https://culinaryagents.com/jobs/737230-Host"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

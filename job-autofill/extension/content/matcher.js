@@ -113,7 +113,8 @@
     return { key: null, questionStyle };
   }
 
-  const api = { matchField, isQuestionStyle, FIELD_MATCHERS, AUTOCOMPLETE };
+  // questionKey: the normalized label learned answers are stored under (helper/store.py learn).
+  const api = { matchField, isQuestionStyle, questionKey: words, FIELD_MATCHERS, AUTOCOMPLETE };
   root.AF = root.AF || {};
   Object.assign(root.AF, api);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

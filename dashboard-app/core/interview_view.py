@@ -13,7 +13,18 @@ from core.workspace_content import workspace_file_href
 # ── Interview dashboard ───────────────────────────────────────
 # interviews/job-applications.yml is the source of truth. Statuses the file
 # uses today: interviewing | assessment | screening | applied | new_lead
-# (rejected/withdrawn entries are closed and not shown as live work).
+# (rejected, withdrawn and archived entries are kept for history).
+def track(entry: dict) -> str:
+    """"gig" for a night-gig row; absent or anything else reads as the IT track."""
+    return "gig" if str(entry.get("track") or "").strip().casefold() == "gig" else "it"
+
+
+def it_only(jobs_data: dict) -> dict:
+    """The tracker with night-gig rows removed, for Today's and Career's IT job-search counts."""
+    apps = (jobs_data or {}).get("active_applications") or []
+    return {**(jobs_data or {}), "active_applications": [a for a in apps if not isinstance(a, dict) or track(a) == "it"]}
+
+
 INTERVIEW_STATUS_ORDER = {
     "offer": 0,
     "onsite": 1,
@@ -50,13 +61,11 @@ INTERVIEW_PRIORITY_BADGES = {
     "medium": "badge-p2",
     "low": "badge-p3",
 }
-# Everything except a bare lead has a live conversation to show first.
-INTERVIEW_ACTIVE_STATUSES = ("offer", "onsite", "interviewing", "assessment", "screening", "applied")
-# Closed threads stay in the file for history; Today must never point at one.
-INTERVIEW_CLOSED_STATUSES = ("rejected", "withdrawn")
+# A conversation with the employer is under way: a screen is booked or past.
+INTERVIEW_ACTIVE_STATUSES = ("offer", "onsite", "interviewing", "assessment", "screening")
 # Applied or interviewed, waiting to hear back: still tracked, but parked in
-# its own card and never offered as Today's next action.
-INTERVIEW_WAITING_STATUSES = ("waiting",)
+# its own group and not counted as a conversation.
+INTERVIEW_WAITING_STATUSES = ("applied", "waiting")
 
 
 def _iso_text(value) -> str:
@@ -164,8 +173,10 @@ def next_interview_action(rows: list[dict], today: date) -> dict | None:
         for r in rows
         if r.get("next_step")
         and _inter_date(r["next_step"].get("date"))
-        and r.get("status") not in INTERVIEW_CLOSED_STATUSES
-        and r.get("status") not in INTERVIEW_WAITING_STATUSES
+        and r.get("status") not in ie.CLOSED_STATUSES
+        # Only an explicitly parked thread is hidden; an applied one's
+        # follow-up is still Today's to offer.
+        and r.get("status") != "waiting"
     ]
     if not dated:
         return None
@@ -223,6 +234,9 @@ def build_interview_view(jobs_data: dict, today: date | None = None) -> dict:
                 "company": entry.get("company") or "Company not recorded",
                 "role": entry.get("role") or "Role not recorded",
                 "status": status,
+                "archived": status in ie.CLOSED_STATUSES,
+                "track": track(entry),
+                "job_id": forge_agents.row_job_id(entry),
                 "status_label": INTERVIEW_STATUS_LABELS.get(
                     status, status.replace("_", " ").capitalize()
                 ),
@@ -236,6 +250,7 @@ def build_interview_view(jobs_data: dict, today: date | None = None) -> dict:
                 "resume": entry.get("resume") or "",
                 "resume_href": _resume_href(entry.get("resume") or ""),
                 "application_date": _iso_text(entry.get("application_date")),
+                "sent_resume": _iso_text(entry.get("sent_resume")),
                 # Dashboard-owned blocks, each separate from the hand-written
                 # job-fit `notes:` so the tracker's own prose survives edits.
                 "notes": entry.get("interview_notes") or "",
@@ -283,6 +298,8 @@ def build_interview_view(jobs_data: dict, today: date | None = None) -> dict:
                     if isinstance(s, dict) and s.get("task")
                 ],
                 "overdue": bool(step_date and step_date < today),
+                # "Needs action": the next step is dated today or earlier.
+                "due": bool(step_date and step_date <= today),
                 "sheet_href": _interview_sheet_href(
                     entry.get("company") or "Company not recorded",
                     entry.get("role") or "Role not recorded",
@@ -296,15 +313,16 @@ def build_interview_view(jobs_data: dict, today: date | None = None) -> dict:
             INTERVIEW_PRIORITY_ORDER.get(r["priority"], 9),
         )
     )
-    # Closed threads (rejected/withdrawn) are kept for history but never shown
-    # as live work: they get their own collapsed card and stay out of the counts.
-    live = [r for r in rows if r["status"] not in INTERVIEW_CLOSED_STATUSES]
-    closed = [r for r in rows if r["status"] in INTERVIEW_CLOSED_STATUSES]
-    waiting = [r for r in live if r["status"] in INTERVIEW_WAITING_STATUSES]
-    active = [r for r in live if r["status"] in INTERVIEW_ACTIVE_STATUSES]
+    live = [r for r in rows if not r["archived"]]
+    closed = [r for r in rows if r["archived"]]
+    # Night gigs are their own live group; the IT groups and counts never see them.
+    gigs = [r for r in live if r["track"] == "gig"]
+    it_live = [r for r in live if r["track"] != "gig"]
+    waiting = [r for r in it_live if r["status"] in INTERVIEW_WAITING_STATUSES]
+    active = [r for r in it_live if r["status"] in INTERVIEW_ACTIVE_STATUSES]
     leads = [
         r
-        for r in live
+        for r in it_live
         if r["status"] not in INTERVIEW_ACTIVE_STATUSES
         and r["status"] not in INTERVIEW_WAITING_STATUSES
     ]
@@ -321,17 +339,20 @@ def build_interview_view(jobs_data: dict, today: date | None = None) -> dict:
         "interview_active": active,
         "interview_leads": leads,
         "interview_waiting": waiting,
+        "interview_gigs": gigs,
         "interview_closed": closed,
         "interview_counts": {
-            "tracked": len(live),
+            "tracked": len(it_live),
             "active": len(active),
             "leads": len(leads),
             "waiting": len(waiting),
-            "high": sum(1 for r in live if r["priority"] == "high"),
+            "high": sum(1 for r in it_live if r["priority"] == "high"),
+            "gigs": len(gigs),
             "closed": len(closed),
         },
         "interview_active_statuses": list(INTERVIEW_ACTIVE_STATUSES),
         "interview_waiting_statuses": list(INTERVIEW_WAITING_STATUSES),
+        "interview_closed_statuses": ie.CLOSED_STATUSES,
         "interview_statuses": [
             {
                 "value": status,
@@ -350,5 +371,5 @@ def build_interview_view(jobs_data: dict, today: date | None = None) -> dict:
 
 def attach_agents(row: dict) -> dict:
     """Add the Job Reader / CV Adapter state for one tracker row (read-only)."""
-    row["agent"] = forge_agents.application_agents(row["company"], row["role"], row.get("url") or "")
+    row["agent"] = forge_agents.application_agents(row["company"], row["role"], row.get("url") or "", row.get("job_id"))
     return row

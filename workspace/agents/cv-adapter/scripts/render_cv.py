@@ -22,15 +22,42 @@ MID = RGBColor(0x44, 0x44, 0x44)
 GREY = RGBColor(0x5A, 0x5A, 0x5A)
 
 
+def _dates(entry):
+    """A role/military 'dates' string, from 'dates' or from 'start'/'end'."""
+    return entry.get("dates") or " \u2013 ".join(p for p in (entry.get("start"), entry.get("end")) if p)
+
+
+def _normalize(t, b):
+    """Fill fields the renderer needs when a tailored JSON omits them (schema drift).
+
+    Derives only from data already present in the tailored JSON or the base CV;
+    invents nothing. Skills themselves always come from the base CV.
+    """
+    if not t.get("skills_order"):
+        t["skills_order"] = [s["category"] for s in b.get("skills", [])] + ["Languages"]
+    for role in t.get("experience", []):
+        if isinstance(role, dict):
+            role["dates"] = _dates(role)
+    mil = t.get("military_service")
+    if isinstance(mil, dict):
+        mil["dates"] = _dates(mil)
+        mil["bullets"] = [x.get("text", "") if isinstance(x, dict) else x for x in mil.get("bullets", [])]
+    job = t.get("job")
+    if not isinstance(job, dict) or not job.get("title"):
+        title = t.get("job_title") or t.get("headline") or b.get("identity", {}).get("name", "CV")
+        t["job"] = {**(job if isinstance(job, dict) else {}), "title": title}
+
+
 def load(tailored_path, base_path):
     t = json.loads(Path(tailored_path).read_text())
     b = json.loads(Path(base_path).read_text())
+    _normalize(t, b)
     skills = {s["category"]: s for s in b["skills"]}
     rows = []
     for cat in t["skills_order"]:
         if cat == "Languages":
             rows.append((cat, ", ".join(b["identity"]["languages"])))
-        else:
+        elif cat in skills:
             rows.append((cat, ", ".join(skills[cat]["items"])))
     return t, b, rows
 

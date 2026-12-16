@@ -1,7 +1,7 @@
-"""Opt-in, create-only calendar policy and browser-independent reconciliation."""
+"""Opt-in create-only automation, cached Google views and explicit direct edits."""
 from contextlib import contextmanager
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -14,18 +14,19 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from calendar_bridge import digest, failure, safe_link
+from calendar_bridge import CalendarEditError, digest, edit_fields, failure, opaque, safe_link
 from calendar_google import _atomic_json, _read_json
 from calendar_model import CalendarError, _body
 from core.calendar_sources import collect, pin_item, source_choices, validate_schedule
 from kb_runtime import ingest_lock
+from kb_privacy import redact
 
 RUNTIME = Path.home() / ".local-routines" / "personal-kb" / "calendar" / "dashboard"
 DISCLOSURE = ("Enable create-only automation for the named source files and destinations. "
               "Eligible sanitized titles and schedules, including this exact backlog and future qualifying items, "
               "will leave this Mac for Google. Tailnet dashboard viewers can see the selected agenda. "
-              "Edits and completion do not update or delete Google items. Calendar's owned-event scope also "
-              "permits modification and deletion, but this integration only creates.")
+              "Markdown edits and completion do not update or delete Google items. "
+              "Separate explicit Google controls edit only the selected task or eligible personal event; no deletion.")
 
 
 class SubprocessProvider:
@@ -53,6 +54,16 @@ class SubprocessProvider:
 
     def publish(self, item, config):
         return self._call("publish", {"item": item, "config": config})
+
+    def edit(self, item, config):
+        result = self._call("edit", {"item": item, "config": config})
+        if result.get("ok") is not True:
+            code = result.get("status_code", 503)
+            messages = {400: "Invalid Google edit fields.", 403: "Google item is read-only or authorization is unavailable.",
+                        409: "Google item changed. Refresh before editing.", 503: "Google edit could not be confirmed. Refresh before trying again."}
+            code = code if type(code) is int and code in messages else 503
+            raise CalendarEditError(messages[code], code)
+        return {"ok": True}
 
 def atomic_source(path, text):
     """Default writer for isolated use; the dashboard injects its locked writer."""
@@ -91,6 +102,7 @@ class CalendarService:
         self._choices = {"calendars": [], "tasklists": [], "errors": {}}
         self._connection = {"calendar": "disconnected", "tasks": "disconnected"}
         self._agenda = {"items": [], "state": "disconnected", "updated": None, "timezone": "", "errors": {}, "truncated": False}
+        self._google_tasks = {"items": [], "state": "disconnected", "updated": None}
 
     def _now(self):
         value = self.clock()
@@ -142,7 +154,7 @@ class CalendarService:
                 for value in values:
                     if not isinstance(value, dict) or not isinstance(value.get("id"), str) or not value["id"] or len(value["id"]) > 1024:
                         raise ValueError
-                    choice = {"id": value["id"], "name": str(value.get("name", value.get("title", "Unnamed destination")))[:1024]}
+                    choice = {"id": value["id"], "name": redact(str(value.get("name", value.get("title", "Unnamed destination"))))[:1024]}
                     if group == "calendars":
                         choice["writable"] = value.get("writable") is True
                     result[group].append(choice)
@@ -223,44 +235,165 @@ class CalendarService:
             current = {item["key"]: item["status"] for item in backlog}
             for outcome in outcomes:
                 outcome["status"] = current.get(outcome["key"], outcome["status"])
-            return {"enabled": state["enabled"], "config": deepcopy(state["config"]), "sources": source_choices(self.workspace, self.realms, self.jobs_file), "choices": deepcopy(self._choices), "connection": deepcopy(self._connection), "status": "reconnect" if state["blocked"] else "enabled" if state["enabled"] else "paused" if state.get("review") else "disabled", "agenda": deepcopy(self._agenda), "backlog": backlog, "outcomes": outcomes, "source_error": source_error, "pause_note": "Pause prevents queued creates. An already-started request may finish.", "disclosure": DISCLOSURE}
+            reviews = [
+                {"key": row["key"], "title": row["title"], "source": row["source"], "kind": row["kind"],
+                 "old_schedule": deepcopy(state["records"][row["key"]].get("schedule")), "new_schedule": deepcopy(row["schedule"]),
+                 "published": bool(state["records"][row["key"]].get("id")), "url": state["records"][row["key"]].get("url", "")}
+                for row in backlog if row["status"] == "needs_review" and row["key"] in state["records"]
+            ]
+            return {"enabled": state["enabled"], "config": deepcopy(state["config"]), "sources": source_choices(self.workspace, self.realms, self.jobs_file), "choices": deepcopy(self._choices), "connection": deepcopy(self._connection), "status": "reconnect" if state["blocked"] else "enabled" if state["enabled"] else "paused" if state.get("review") else "disabled", "agenda": deepcopy(self._agenda), "google_tasks": deepcopy(self._google_tasks), "backlog": backlog, "outcomes": outcomes, "needs_review": reviews, "source_error": source_error, "pause_note": "Pause prevents queued creates. An already-started request may finish.", "disclosure": DISCLOSURE}
+
+    def resolve_review(self, key, choice):
+        """Settle one needs_review record. Nothing here calls Google, and no Google item is ever deleted.
+
+        keep: the Google item stays as it is; the record now tracks the source as it reads today,
+        so it stops asking. publish: the old record is set aside (its Google item untouched) and
+        the source's new schedule becomes eligible, so the next sync pass creates a new item.
+        """
+        if choice not in {"keep", "publish"}:
+            raise CalendarError("Choose Keep Google as is or Publish the new schedule.")
+        with self._source_lock, self._transaction() as state:
+            items = {item["key"]: item for item in self._items(state["config"])} if state["config"] else {}
+            record, item = state["records"].get(key), items.get(key)
+            if record is None or item is None:
+                raise CalendarError("That item is no longer in the selected sources; nothing was changed.")
+            kind = self._kind(item)
+            destination = state["config"].get("tasklist" if kind == "task" else "event_calendar", "")
+            changed = record["binding"] != item["binding"] or record.get("destination") != destination or record.get("kind") != kind
+            if not changed and record["status"] != "needs_review":
+                raise CalendarError("That item no longer needs review; refresh the calendar card.")
+            if choice == "keep":
+                if not record.get("id"):
+                    raise CalendarError("This item was never published, so there is no Google item to keep; choose Publish.")
+                record.update(binding=deepcopy(item["binding"]), destination=destination, kind=kind, status="published")
+            else:
+                state.setdefault("superseded", []).append({**deepcopy(record), "superseded_at": self._now().isoformat()})
+                del state["records"][key]
+        return self.snapshot()
+
+    @staticmethod
+    def _rows(items, config, choices):
+        if not isinstance(items, list) or len(items) > 11000:
+            raise ValueError
+        result, seen = [], set()
+        owned = {item["id"] for item in choices["calendars"] if item["writable"]}
+        for item in items:
+            if not isinstance(item, dict) or item.get("kind") not in {"task", "event"}:
+                raise ValueError
+            row = {key: item.get(key, "") for key in ("id", "kind", "title", "date", "start", "end", "source", "calendar", "etag")}
+            if not all(isinstance(value, str) and len(value) <= 1024 for value in row.values()) or not opaque(row["id"]) or not opaque(row["calendar"]):
+                raise ValueError
+            if row["kind"] == "task":
+                if row["calendar"] != config.get("tasklist") or item.get("status", "needsAction") not in {"needsAction", "completed"}:
+                    raise ValueError
+                if row["date"] and date.fromisoformat(row["date"]).isoformat() != row["date"]:
+                    raise ValueError
+                row.update(status=item.get("status", "needsAction"), start=row["date"], end="", all_day=True)
+            else:
+                if row["calendar"] not in config.get("calendars", []):
+                    raise ValueError
+                if item.get("all_day"):
+                    begin, end = date.fromisoformat(row["start"]), date.fromisoformat(row["end"])
+                    row.update(start=begin.isoformat(), end=end.isoformat())
+                else:
+                    begin, end = datetime.fromisoformat(row["start"]), datetime.fromisoformat(row["end"])
+                    if begin.tzinfo is None or end.tzinfo is None:
+                        raise ValueError
+                    zone = ZoneInfo(config["timezone"])
+                    row.update(start=begin.astimezone(zone).isoformat(), end=end.astimezone(zone).isoformat())
+                if end <= begin or date.fromisoformat(row["date"]).isoformat() != row["date"]:
+                    raise ValueError
+                row["all_day"] = bool(item.get("all_day"))
+            identity = (row["kind"], row["calendar"], row["id"])
+            if identity in seen:
+                continue
+            seen.add(identity)
+            row.update(title=redact(row["title"]), source=redact(row["source"]), url=safe_link(item.get("url", "")),
+                       editable=item.get("editable") is True and opaque(row["etag"]) and not item.get("stale") and (row["kind"] == "task" or row["calendar"] in owned))
+            if item.get("stale"):
+                row["stale"] = True
+            result.append(row)
+        return result
 
     def refresh(self):
+        with self._guard:
+            return self._refresh()
+
+    def _refresh(self):
         choices = self._read_choices()
         config = self._load()["config"]
         if not config:
             return self.snapshot()
         expanded = {**config, "calendar_names": choices["calendars"], "tasklist_name": next((value["name"] for value in choices["tasklists"] if value["id"] == config["tasklist"]), "Google Tasks")}
-        previous = self._agenda
+        previous, previous_tasks = self._agenda, self._google_tasks
         try:
-            agenda = self.provider.agenda(expanded, self._now())
-            if not isinstance(agenda, dict) or not isinstance(agenda.get("items"), list) or len(agenda["items"]) > 11000 or not isinstance(agenda.get("errors", {}), dict):
+            now = self._now()
+            agenda = self.provider.agenda(expanded, now)
+            if not isinstance(agenda, dict) or not isinstance(agenda.get("errors", {}), dict):
                 raise ValueError
-            normalized = []
-            for item in agenda["items"]:
-                if not isinstance(item, dict) or item.get("kind") not in {"task", "event"}:
-                    raise ValueError
-                row = {key: item.get(key, "") for key in ("id", "kind", "title", "date", "start", "end", "source", "calendar")}
-                if not all(isinstance(value, str) for value in row.values()):
-                    raise ValueError
-                row.update(url=safe_link(item.get("url", "")), all_day=bool(item.get("all_day")))
-                normalized.append(row)
-            errors = {str(key): value if value in {"reconnect", "deferred", "needs_review", "unavailable"} else "unavailable" for key, value in agenda.get("errors", {}).items()}
+            normalized = self._rows(agenda.get("items"), config, choices)
+            errors = {key: value if value in {"reconnect", "deferred", "needs_review", "unavailable"} else "unavailable"
+                      for key, value in agenda.get("errors", {}).items() if key in set(config["calendars"]) | {"tasks", "provider"}}
+            for item in normalized:
+                if item["calendar"] in errors or item["kind"] == "task" and "tasks" in errors:
+                    item.update(stale=True, editable=False)
             for item in previous["items"]:
                 if (item.get("calendar") in errors or item.get("kind") == "task" and "tasks" in errors) and not any(value["id"] == item["id"] and value.get("calendar") == item.get("calendar") for value in normalized):
-                    normalized.append({**item, "stale": True})
+                    normalized.append({**item, "stale": True, "editable": False})
             normalized.sort(key=lambda item: (item["date"], not item["all_day"], item["start"], item["id"]))
             state = "partial" if errors and any(not item.get("stale") for item in normalized) else "stale" if errors and normalized else "unavailable" if errors else "ready" if normalized else "empty"
-            self._agenda = {"items": normalized, "state": state, "updated": previous["updated"] if state in {"stale", "unavailable"} else agenda.get("updated", self._now().isoformat()), "timezone": config["timezone"], "errors": errors, "truncated": bool(agenda.get("truncated"))}
+            task_view = agenda.get("google_tasks", {"items": [], "state": "unavailable", "updated": None})
+            if not isinstance(task_view, dict) or task_view.get("state") not in {"ready", "empty", "unavailable", "disconnected"}:
+                raise ValueError
+            task_rows = self._rows(task_view.get("items", []), config, choices)
+            if any(item["kind"] != "task" for item in task_rows):
+                raise ValueError
+            if not config.get("tasklist"):
+                self._google_tasks = {"items": [], "state": "disconnected", "updated": None}
+            elif "tasks" in errors or task_view["state"] in {"unavailable", "disconnected"}:
+                self._google_tasks = {**previous_tasks, "items": [{**item, "stale": True, "editable": False} for item in previous_tasks["items"]],
+                                      "state": "stale" if previous_tasks["items"] else "unavailable"}
+            else:
+                self._google_tasks = {"items": task_rows, "state": "ready" if task_rows else "empty", "updated": now.isoformat()}
+            self._agenda = {"items": normalized, "state": state, "updated": previous["updated"] if state in {"stale", "unavailable"} else now.isoformat(), "timezone": config["timezone"], "errors": errors, "truncated": bool(agenda.get("truncated"))}
         except Exception:
-            self._agenda = {**previous, "items": [{**item, "stale": True} for item in previous["items"]], "state": "stale" if previous["items"] else "unavailable", "timezone": config["timezone"], "errors": {"provider": "unavailable"}}
+            self._agenda = {**previous, "items": [{**item, "stale": True, "editable": False} for item in previous["items"]], "state": "stale" if previous["items"] else "unavailable", "timezone": config["timezone"], "errors": {"provider": "unavailable"}}
+            self._google_tasks = {**previous_tasks, "items": [{**item, "stale": True, "editable": False} for item in previous_tasks["items"]],
+                                  "state": "stale" if previous_tasks["items"] else "unavailable" if config.get("tasklist") else "disconnected"}
         return self.snapshot()
+
+    def edit(self, payload):
+        with self._guard:
+            config = self._load()["config"]
+            edit_fields(payload, config)
+            rows = self._agenda["items"] + self._google_tasks["items"]
+            item = next((row for row in rows if row["kind"] == payload["kind"] and row["id"] == payload["id"] and row["calendar"] == payload["calendar"] and row.get("etag") == payload["etag"] and row.get("editable") and not row.get("stale")), None)
+            if item is None:
+                raise CalendarEditError("Refresh and choose a current editable Google item.", 409)
+            choices = self._read_choices()
+            allowed = {row["id"] for row in choices["tasklists"]} if payload["kind"] == "task" else {row["id"] for row in choices["calendars"] if row["writable"]}
+            if payload["calendar"] not in allowed:
+                raise CalendarEditError("Google destination is unavailable or read-only.", 403)
+            try:
+                result = self.provider.edit(payload, config)
+                if not isinstance(result, dict) or result.get("ok") is not True:
+                    raise CalendarEditError("Google edit could not be confirmed. Refresh before trying again.", 503)
+            except CalendarError:
+                raise
+            except Exception:
+                raise CalendarEditError("Google edit could not be confirmed. Refresh before trying again.", 503) from None
+            finally:
+                for row in rows:
+                    if row["kind"] == payload["kind"] and row["id"] == payload["id"] and row["calendar"] == payload["calendar"]:
+                        row.update(editable=False, stale=True)
+            return {"ok": True}
 
     def configure(self, config):
         value = self._config(config, self._read_choices(), publishing=False)
         with self._transaction() as state:
             if state["config"] != value:
                 self._agenda = {"items": [], "state": "not_refreshed", "updated": None, "timezone": value["timezone"], "errors": {}, "truncated": False}
+                self._google_tasks = {"items": [], "state": "disconnected" if not value["tasklist"] else "unavailable", "updated": None}
             state.update(config=value, enabled=False, review=None, blocked=[])
         return self.snapshot()
 

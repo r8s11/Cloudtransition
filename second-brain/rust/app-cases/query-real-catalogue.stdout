@@ -1,0 +1,40 @@
+{
+  "status": "stale",
+  "question": "interview preparation",
+  "evidence": [],
+  "files_opened": 0,
+  [..],
+  "keywords": [
+    "interview",
+    "prepar"
+  ],
+  "source": {
+    "path": "second-brain/memories/2026-11-09-interview-editor-line-targeted-writes-to-job-app.md",
+    "title": "Interview editor — line-targeted writes to job-applications.yml",
+    "kind": "memory",
+    "area": "memory",
+    "score": 7.316
+  },
+  "pointer": null,
+  "candidates": [
+    {
+      "path": "second-brain/memories/2026-11-09-interview-editor-line-targeted-writes-to-job-app.md",
+      "score": 7.316
+    },
+    {
+      "path": "second-brain/memories/2026-11-09-dashboard-tabs-data-sources-for-every-tab-today.md",
+      "score": 7.273
+    },
+    {
+      "path": "plans/weekly-goals.md",
+      "score": 6.454
+    }
+  ],
+  "opened": [],
+  "bytes_opened": 0,
+  "redactions": 0,
+  "stale_paths": [
+    "second-brain/memories/2026-11-09-interview-editor-line-targeted-writes-to-job-app.md"
+  ],
+  "message": "second-brain/memories/2026-11-09-interview-editor-line-targeted-writes-to-job-app.md: missing, symlinked, or outside root; run `brain.py index`"
+}

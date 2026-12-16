@@ -121,6 +121,8 @@ Areas and one-line descriptions come from the existing routers (`OPERATIONS.md`,
 
 Included: `.md`, `.yml`, `.yaml`, `.txt` under the workspace that are curated knowledge: the operational core (`TASKS.md`, `DASHBOARD.md`, `routine.md`), the six area routers, plans, books, per-topic READMEs, `agentic-os/`, `visual-second-brain/`, dashboard docs, `IT Mgmt/` playbook, finance/goal/career trackers, `resume/master.md` and top-level resume files, interview/freelance/networking notes, `resources/` Markdown (including image caption sidecars), `tools/` Markdown, and this README.
 
+Linked projects: sibling folders listed in the workspace-root `linked-projects.json` (`{"Salsa": {"path": "../Salsa", "include": ["docs", "README.md"]}}`) are scanned too, but only their `include` parts and under the same exclusion policy. Their entries keep real root-relative paths such as `../Salsa/docs/x.md`, their area is the project folder name (`salsa`, `marketing`), and reads verify the file is still inside that project. A catalogue line that leaves the workspace any other way is a `bad_line`. Run `index` after editing the file.
+
 Excluded by policy (counted per reason in `index` output `skipped`):
 
 * secrets: `.env*`, credential/secret/password/token-named files, key/cert files, and any file containing a private-key header or a high-confidence token pattern (listed in `excluded_secret_paths`);

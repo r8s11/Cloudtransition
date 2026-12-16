@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lesson 7 — Test Agents Safely</title>
   <link rel="stylesheet" href="../assets/course.css">
+  <script src="../assets/course-motion.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#lesson-content">Skip to lesson</a>
@@ -15,6 +16,7 @@
     <details>
       <summary><span>Course map</span><span class="course-progress">Lesson 7 of 8</span></summary>
       <ol class="course-links">
+        <li><a href="0000-python-for-this-course.html">00 Python</a></li>
         <li><a href="0001-first-agent.html">01 First agent</a></li>
         <li><a href="0002-tools-and-dependencies.html">02 Tools</a></li>
         <li><a href="0003-gmail-reader.html">03 Gmail</a></li>
@@ -29,7 +31,16 @@
   </nav>
 </header>
 <main id="lesson-content">
-  <p class="meta">Time: 6 minutes · Win: make a test fail if an agent unexpectedly requests a live model</p>
+  <p class="meta">Time: 12 minutes · Win: make a test fail if an agent requests a live model, calls the wrong tool, or acts before approval</p>
+  <details class="python-help">
+    <summary>Python in this lesson</summary>
+    <ul>
+      <li><code>def test_…():</code> and <code>assert …</code>: a test is a function whose name starts with <code>test_</code>; <code>assert</code> fails it when the condition is false. Run them with <code>uv run pytest</code> once pytest is added.</li>
+      <li><code>with agent.override(model=…, deps=…):</code>: a temporary swap that undoes itself after the block. <a href="0000-python-for-this-course.html#with">with blocks</a></li>
+      <li><code>def calls_find_note(messages, info) -&gt; ModelResponse</code>: a plain function that plays the model's part. <a href="0000-python-for-this-course.html#functions">Functions</a></li>
+      <li><code>[part.tool_name for message in messages for part in message.parts if …]</code>: a comprehension with two loops; read it as nested <code>for</code> lines. <a href="0000-python-for-this-course.html#collections">Comprehensions</a></li>
+    </ul>
+  </details>
 
   <h2>Three layers to verify</h2>
   <ol>
@@ -68,6 +79,60 @@ async def test_greeting_agent_runs_offline():
   </ul>
   <p>Use a <code>FunctionModel</code> when a test must force a particular tool call or multi-step path. It lets the test define the model response deterministically.</p>
 
+  <h2>Script the model, run your real code</h2>
+  <p>A <code>FunctionModel</code> is a model you write as a Python function. It receives the messages so far and returns the next response, so a test can say “first call <code>find_note</code>, then answer”. Your real tool code runs in between, against fake dependencies. <code>capture_run_messages</code> records the whole run for assertions. <a href="https://pydantic.dev/docs/ai/testing/">Unit testing</a></p>
+  <pre><code>from pydantic_ai import capture_run_messages
+from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+def calls_find_note(messages, info: AgentInfo) -&gt; ModelResponse:
+    if len(messages) == 1:  # only the user prompt so far
+        return ModelResponse(parts=[ToolCallPart("find_note", {"topic": "NYC"})])
+    return ModelResponse(parts=[TextPart("Use official city sources.")])
+
+def test_find_note_is_the_only_tool_called():
+    fake_notes = Notes({"NYC": "Use official city sources."})
+    with agent.override(model=FunctionModel(calls_find_note), deps=fake_notes):
+        with capture_run_messages() as messages:
+            result = agent.run_sync("Find the NYC note.")
+    tool_calls = [
+        part.tool_name
+        for message in messages
+        for part in message.parts
+        if isinstance(part, ToolCallPart)
+    ]
+    assert tool_calls == ["find_note"]
+    assert result.output == "Use official city sources."</code></pre>
+  <p>This passes offline against the Lesson 2 agent. Script a call to any other tool and the assertion fails, which is the point: the test pins exactly which capability the agent used.</p>
+
+  <figure class="flow" id="test-flow" data-flow data-lanes="model:A test double plays the model|you:Your real code runs">
+    <figcaption class="flow-title">What runs during an offline agent test</figcaption>
+    <ol class="flow-steps">
+      <li data-owner="you"><strong>The test</strong> overrides the model and the dependencies with fakes.</li>
+      <li data-owner="model"><strong>FunctionModel</strong> returns the scripted call <code>find_note(topic="NYC")</code>.</li>
+      <li data-owner="you"><strong>Your real tool</strong> validates the arguments and reads the fake notes.</li>
+      <li data-owner="model"><strong>FunctionModel</strong> returns the scripted answer.</li>
+      <li data-owner="you"><strong>The test</strong> asserts the tool calls and the output. No network was touched.</li>
+    </ol>
+  </figure>
+
+  <h2>Test the approval gate</h2>
+  <p>For an approval-required tool, the assertion that matters is that nothing happens before approval. Give the tool a fake service that records calls, script the model to request it, and check the record is empty until your test supplies the decision.</p>
+  <pre><code>first = await home_agent.run("Turn on the study light.", deps=services)
+assert isinstance(first.output, DeferredToolRequests)
+assert services.calls == []          # nothing ran yet
+
+call = first.output.approvals[0]
+await home_agent.run(
+    message_history=first.all_messages(),
+    deferred_tool_results=DeferredToolResults(
+        approvals={call.tool_call_id: ToolDenied("The user declined.")},
+    ),
+    deps=services,
+)
+assert services.calls == []          # a denial never reaches the device</code></pre>
+  <p>Checked offline: the record stays empty after the request and after a denial, and holds <code>["on"]</code> only after an approval.</p>
+
   <h2>Never in tests</h2>
   <ul>
     <li>Real keys, API credentials, or device tokens.</li>
@@ -82,6 +147,10 @@ async def test_greeting_agent_runs_offline():
     <summary>Why is a passing TestModel run not proof the Gmail agent is safe?</summary>
     <p>The test model does not prove real prompt resistance, provider data handling, archive freshness, OAuth scope, or access-control behavior. Test each boundary with fake services, then review live access separately.</p>
   </details>
+  <details>
+    <summary>Why script the model instead of letting <code>TestModel</code> pick tools?</summary>
+    <p><code>TestModel</code> calls every tool it can, with made-up arguments. That proves the wiring runs. A scripted <code>FunctionModel</code> proves a specific path: this tool, these arguments, this order, and nothing else.</p>
+  </details>
 
   <nav class="lesson-nav" aria-label="Lesson navigation">
     <a href="0006-specialists-together.html"><span>Previous lesson</span><strong>Compose specialists</strong></a>
@@ -91,6 +160,7 @@ async def test_greeting_agent_runs_offline():
   <ul class="source-list">
     <li><a href="https://pydantic.dev/docs/ai/testing/">Pydantic AI testing guide</a></li>
     <li><a href="https://pydantic.dev/docs/ai/api/models/test/">TestModel API</a></li>
+    <li><a href="https://pydantic.dev/docs/ai/tools-toolsets/deferred-tools/">Deferred tools and approval</a></li>
   </ul>
 </main>
 <footer><p>Offline tests first. Live tests require a separate, explicit decision.</p></footer>

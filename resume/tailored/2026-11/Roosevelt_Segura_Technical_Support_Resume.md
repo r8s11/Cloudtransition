@@ -2,13 +2,13 @@
 
 **Technical Support · Windows & macOS · Microsoft 365 · Device Lifecycle**
 
-Brooklyn, NY | 978-444-0922 | mail@roosevelt.info | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
+Brooklyn, NY 11210 | 978-397-2353 | Roosevelt.bseg@gmail.com | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
 
 ---
 
 ## Professional Summary
 
-Technical support professional delivering desk-side and remote support across Windows, macOS, Microsoft 365, mobile devices, and conference-room A/V. Supported 200+ employees in a global 24/7 support model with 95%+ SLA compliance, and provided PC and mobile-device support to 500+ employees and lab staff. Experienced in incident escalation, Active Directory, Intune MDM, VPN troubleshooting, hardware deployment, asset inventory, and vendor coordination. Most recently refreshed and inventoried 100+ Windows endpoints for the NY Ross Buying Office. Bilingual English/Spanish. U.S. Army Reserve veteran.
+Technical support professional delivering desk-side and remote support across Windows, macOS, Microsoft 365, mobile devices, and conference-room A/V. Supported 200+ employees at Peak Scientific while maintaining 95%+ SLA compliance. Helped refresh approximately 100 Windows endpoints at the NY Ross Buying Office. Bilingual in English and Spanish; U.S. Army Reserve veteran.
 
 ---
 
@@ -41,9 +41,8 @@ Technical support professional delivering desk-side and remote support across Wi
 
 **Asset Inventories — Client: NY Ross Buying Office** — New York, NY | Jun 2026 – Oct 2026
 
-- **Refreshed, imaged, and inventoried 100+ Windows endpoints** for the NY Ross Buying Office computer refresh project
-- Provisioned devices with Windows Autopilot and traditional imaging, enrolling endpoints in Microsoft Intune and passing each build through QC before user handoff
-- Maintained accurate asset records for every device — serial, assigned user, location, and status — across the refresh lifecycle
+- **Helped refresh approximately 100 Windows endpoints** at the NY Ross Buying Office. Scheduled user appointments, provisioned devices with Autopilot or traditional imaging, enrolled endpoints in Intune, and ran quality checks before handoff.
+- Built a JavaScript tracker to replace Excel in the refresh queue I managed, using barcode scans to pair users with devices and track each handoff.
 
 ### IT Service Delivery Specialist
 
@@ -51,7 +50,7 @@ Technical support professional delivering desk-side and remote support across Wi
 
 - Delivered Tier 1/2 support to 200+ employees in a 24/7 model, collaborating with global IT teams in India and Europe; maintained 95%+ SLA compliance in Zendesk
 - Troubleshot hardware, software, network, and application issues end-to-end via Zoom, Teams, and remote-support tools
-- **Set up Apple Business Manager (ABM) integrated with Intune MDM**, enabling zero-touch provisioning for the macOS and iOS fleet
+- **Integrated Apple Business Manager with Microsoft Intune** for zero-touch Mac and iOS provisioning. The iPhone enrollment rollout targeted approximately 45–50 devices.
 - Managed complete new-hire equipment setups — laptops, mobile devices, printers, and software — ensuring day-one readiness
 - Coordinated cross-time-zone incident handovers via written async handoffs (Zendesk, Teams), reducing resolution gaps between regions
 
@@ -71,7 +70,7 @@ Technical support professional delivering desk-side and remote support across Wi
 
 - **Co-managed the Microsoft 365 tenant for 100+ users** — provisioning, licensing, security policies, and compliance configuration
 - Supported a mixed Windows/macOS endpoint fleet, including imaging, configuration, and lifecycle management
-- **Built Jira Service Management from the ground up** — workflows, SLAs, and request catalogs where no system existed
+- **Built Jira Service Management from scratch**, giving the three-person IT team one ticket queue for coverage across the U.S. and Canada.
 
 ### Sr. Desktop Support Specialist
 

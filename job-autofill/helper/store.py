@@ -1,27 +1,30 @@
 """Helper state under JOB_AUTOFILL_HOME (dir 0700, files 0600).
 
 Files: config.json, profile.json (manual fields), imported.json (last good resume import),
-token, answers.json (draft cache), runs.jsonl (run log), usage.json (AI calls per day).
+token, answers.json (draft cache), runs.jsonl (run log), usage.json (AI calls per day),
+learned.json (answers the user typed into fields AutoFill left empty).
 """
 import datetime
 import hashlib
 import json
 import os
+import re
 import secrets
 import tempfile
 import threading
 from pathlib import Path
 
 import profile_import
+import resume_extract
 
 WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_HOME = '~/.config/job-autofill'
 DEFAULT_PORT = 8766
-PROVIDERS = ('anthropic', 'openai')
+PROVIDERS = ('openrouter', 'anthropic', 'openai', 'claude-account', 'chatgpt-account')
 
 CONFIG_DEFAULTS = {
     'port': DEFAULT_PORT,
-    'provider': 'anthropic',
+    'provider': 'openrouter',
     'models': {},
     'daily_cap': 30,
     'resume_pdf': '',
@@ -35,8 +38,19 @@ RUN_KEYS = ('time', 'host', 'path', 'ats', 'green', 'yellow', 'ai_drafts', 'ai_c
             'steps', 'outcome')
 BLANK = 'Leave blank'
 
+# Profile keys AutoFill may learn from a field it left empty. EEO answers are set in the popup only.
+LEARNABLE_KEYS = profile_import.FIELD_KEYS + ('street', 'zip', 'country', 'workAuthorization',
+                                              'needsSponsorship')
+LEARN_MAX_VALUE = 2000  # paragraph answers reuse as yellow "check it fits this job", never green
+LEARN_MAX_QUESTION = 300
+# Never stored, even when typed: identity and money numbers, secrets, EEO questions.
+SENSITIVE_QUESTION = re.compile(
+    r'\b(ssn|social security|tax id|passport|licen[cs]e (number|no)|date of birth|birth ?date|dob|'
+    r'bank|routing|account number|card|cvv|security code|password|pin|gender|sex|race|ethnicity|'
+    r'hispanic|latino|veteran|disabilit(y|ies)|self identify|demographic)\b')
+
 _KNOWN_FILES = ('config.json', 'profile.json', 'imported.json', 'token',
-                'answers.json', 'runs.jsonl', 'usage.json')
+                'answers.json', 'runs.jsonl', 'usage.json', 'learned.json')
 
 
 def _now_iso():
@@ -216,15 +230,39 @@ class Store(object):
             if not isinstance(cached, dict) or not isinstance(cached.get('fields'), dict):
                 cached = {'fields': {k: '' for k in profile_import.FIELD_KEYS}, 'missing': [],
                           'grounding_hash': '', 'synced_at': None}
+            upload_src = self._upload_fields(cached)
+            if upload_src:
+                error = None  # the picked resume covers the missing markdown source
             return {
                 'imported': cached['fields'],
                 'manual': self._manual(),
                 'missing': cached.get('missing', []),
                 'synced_at': cached.get('synced_at'),
                 'grounding_hash': cached.get('grounding_hash', ''),
-                'source': self.resume_markdown()[1],
+                'source': self.resume_markdown()[1] + (' + ' + upload_src if upload_src else ''),
                 'error': error,
+                'learned': self.learned(),
             }
+
+    def _upload_fields(self, cached):
+        """Gap-fill the import from a resume picked in the popup; returns its name when used."""
+        path = self.resume_pdf()
+        if path is None or not str(path).startswith(str(self.home / 'uploads') + os.sep):
+            return ''
+        try:
+            md = resume_extract.extract(path.name, path.read_bytes())
+        except OSError:
+            return ''
+        if not md:
+            return ''
+        extra, _, _ = profile_import.parse(md)
+        fields = cached['fields']
+        added = {k: v for k, v in extra.items() if v and not fields.get(k)}
+        if not added:
+            return ''
+        fields.update(added)
+        cached['missing'] = [k for k in profile_import.FIELD_KEYS if not fields[k]]
+        return path.name
 
     def save_manual(self, values):
         if not isinstance(values, dict):
@@ -240,6 +278,110 @@ class Store(object):
                 merged[k] = '' if v.strip() == BLANK else v
             self._write_json('profile.json', merged)
             return merged
+
+    # ---- learned answers -------------------------------------------------------------
+    def learned(self):
+        """{keys: {profile key: value}, questions: {normalized question: value}}."""
+        data = self._read_json('learned.json', {})
+        data = data if isinstance(data, dict) else {}
+        out = {}
+        for part, allowed in (('keys', LEARNABLE_KEYS), ('questions', None)):
+            raw = data.get(part) if isinstance(data.get(part), dict) else {}
+            out[part] = {k: v for k, v in raw.items()
+                         if isinstance(v, str) and (allowed is None or k in allowed)}
+        return out
+
+    def learn(self, entry):
+        """Remember what the user typed into a field AutoFill left empty. A profile key fills the
+        profile gap (manual keys go to profile.json, so the popup shows and edits them); any other
+        field is remembered by its normalized question text."""
+        if not isinstance(entry, dict):
+            raise ValueError('learn entry must be a JSON object')
+        key, question, value = (entry.get(k, '') for k in ('key', 'question', 'value'))
+        if not all(isinstance(v, str) for v in (key, question, value)):
+            raise ValueError('learn fields must be strings')
+        value = value.strip()
+        if not value or len(value) > LEARN_MAX_VALUE or any(ord(c) < 32 and c not in '\n\t' for c in value):
+            raise ValueError('learn value must be 1-%d printable characters' % LEARN_MAX_VALUE)
+        question = ' '.join(question.lower().split())
+        if SENSITIVE_QUESTION.search(question):
+            raise ValueError('this question is never learned')
+        if key and key not in LEARNABLE_KEYS:
+            raise ValueError('profile field %s is never learned' % key)
+        if not key and not 0 < len(question) <= LEARN_MAX_QUESTION:
+            raise ValueError('learn question must be 1-%d characters' % LEARN_MAX_QUESTION)
+        with self._lock:
+            if key in MANUAL_KEYS:
+                self.save_manual({key: value})
+                return
+            data = self.learned()
+            if key:
+                data['keys'][key] = value
+            else:
+                data['questions'][question] = value
+            self._write_json('learned.json', data)
+
+    # ---- unanswered questions ----------------------------------------------------------
+    def questions(self):
+        """Questions a run left empty that the user has not answered yet, newest first."""
+        data = self._read_json('questions.json', {})
+        if not isinstance(data, dict):
+            data = {}
+        done = self.learned()['questions']
+        rows = [dict(question=q, **v) for q, v in data.items() if isinstance(v, dict) and q not in done]
+        rows.sort(key=lambda r: r.get('last_seen', ''), reverse=True)
+        return rows[:100]
+
+    def note_questions(self, entries):
+        """Remember the labels of questions a run left empty, so the popup can offer to answer them."""
+        if not isinstance(entries, list):
+            raise ValueError('entries must be a list')
+        data = self._read_json('questions.json', {})
+        if not isinstance(data, dict):
+            data = {}
+        done = self.learned()['questions']
+        now = _now_iso()
+        for e in entries[:40]:
+            if not isinstance(e, dict):
+                continue
+            q = ' '.join(str(e.get('question', '')).lower().split())
+            label = ' '.join(str(e.get('label', '')).split())
+            if not q or len(q) > LEARN_MAX_QUESTION or SENSITIVE_QUESTION.search(q):
+                continue
+            if q in done:
+                data.pop(q, None)
+                continue
+            if q in data:
+                data[q]['last_seen'] = now
+                continue
+            data[q] = {'label': label[:LEARN_MAX_QUESTION], 'kind': str(e.get('kind', ''))[:20], 'last_seen': now}
+        if len(data) > 300:
+            oldest = sorted(data, key=lambda k: data[k].get('last_seen', ''))[:len(data) - 300]
+            for q in oldest:
+                del data[q]
+        self._write_json('questions.json', data)
+
+    # ---- uploaded resume ---------------------------------------------------------------
+    def save_upload(self, name, data):
+        """Store a resume picked in the popup under home/uploads; returns its path."""
+        clean = os.path.basename(str(name).replace('\\', '/')).strip()
+        if not clean or clean.startswith('.') or not re.search(r'\.(pdf|doc|docx)$', clean, re.I):
+            raise ValueError('resume must be a .pdf, .doc or .docx file')
+        if not isinstance(data, bytes) or not data or len(data) > 10 * 1024 * 1024:
+            raise ValueError('resume must be between 1 byte and 10 MB')
+        folder = self.home / 'uploads'
+        os.makedirs(str(folder), mode=0o700, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=str(folder), prefix='.upload.')
+        try:
+            with os.fdopen(fd, 'wb') as f:
+                f.write(data)
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, str(folder / clean))
+        except BaseException:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+            raise
+        return folder / clean
 
     # ---- run log ---------------------------------------------------------------------
     def append_run(self, rec):

@@ -1,0 +1,5 @@
+{
+  "status": "error",
+  "error": "invalid_input",
+  "message": "question file not found: [CWD]/rust/fixtures/ws-empty/second-brain/benchmark-questions.json"
+}

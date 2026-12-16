@@ -1,0 +1,11 @@
+/* Fixed navy ground for the standalone viewers (reader, skills registry). */
+.page-ground {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background: radial-gradient(ellipse at center, rgba(28, 68, 119, 0.28), var(--void) 75%);
+}
+@media print {
+	.page-ground { display: none; }
+}

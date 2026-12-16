@@ -1,64 +1,387 @@
-{% from "_macros.html" import readout %}
+{%- macro label_of(item) -%}{{ item.category or item.name }}{%- endmacro %}
+{# Plan, bill and debt rows can share a name (Rent), and agents match a label by the words it holds;
+   the list word keeps "Edit Rent plan" and "Edit Rent bill" apart. #}
+{%- macro name_of(kind, item) -%}{{ label_of(item) }} {{ {'plan': 'plan', 'bills': 'bill', 'debts': 'debt'}[kind] }}{%- endmacro %}
+
+{# Badge + Edit + Verify for one plan row, bill or debt. Each row owns its edit dialog. #}
+{%- macro state(kind, item) -%}
+<span class="money-state">
+  {%- if item.verified %}<span class="badge badge-done">Verified <span class="mono">{{ item.verified }}</span></span>
+  {%- else %}<span class="badge badge-status-waiting">Draft</span>{% endif %}
+  {{ edit_dialog(kind, item, 'Edit ' ~ name_of(kind, item)) }}
+  <ui-button>
+    <button type="button" class="action-btn action-btn-ghost money-btn" data-money-verify data-kind="{{ kind }}" data-id="{{ item.id }}" data-rev="{{ item.rev or '' }}" data-verified="{{ item.verified or '' }}" data-name="{{ name_of(kind, item) }}" aria-label="{{ 'Undo verification of' if item.verified else 'Mark verified:' }} {{ name_of(kind, item) }}">{{ 'Undo' if item.verified else 'Verify' }}</button>
+  </ui-button>
+</span>
+{%- endmacro %}
+
+{# One form for add (item none) and edit; fields come from core.money.FIELDS. #}
+{%- macro edit_form(kind, item=none, title="") -%}
+<form class="money-edit" data-money-form data-kind="{{ kind }}" data-id="{{ item.id if item else '' }}" data-rev="{{ item.rev if item and item.rev else '' }}" aria-label="{{ ('Edit ' ~ name_of(kind, item)) if item else title }}">
+  <div class="money-edit-grid">
+    {% for f in money.fields[kind] %}
+    {%- set v = item.get(f.key) if item else none -%}
+    <ui-field class="interview-field{% if f.wide %} money-edit-wide{% endif %}">
+      <ui-field-label>{{ f.label }}{% if f.required %} *{% endif %}</ui-field-label>
+      {% if f.type in ('choice', 'autopay') %}
+      {%- set options = (('unknown', 'Unknown'), ('yes', 'Yes'), ('no', 'No')) if f.type == 'autopay' else f.options -%}
+      {%- set current = ('unknown' if v is none else ('yes' if v else 'no')) if f.type == 'autopay' else (v or f.options[0]) -%}
+      <ui-select name="{{ f.key }}" default-value="{{ current }}">
+        <ui-select-trigger><button type="button" class="run-select money-select"><ui-select-value></ui-select-value></button></ui-select-trigger>
+        <ui-select-content class="money-select-list" hidden>
+          {% for o in options %}{% set val, lab = (o if f.type == 'autopay' else (o, o)) %}<ui-select-item value="{{ val }}">{{ lab }}</ui-select-item>{% endfor %}
+        </ui-select-content>
+      </ui-select>
+      {% elif f.type == 'date' %}
+      <ui-input><input class="run-input" type="date" name="{{ f.key }}" value="{{ v if v is not none else '' }}"{% if f.required %} required{% endif %} autocomplete="off"></ui-input>
+      {% elif f.type == 'text' %}
+      <ui-input><input class="run-input" type="text" name="{{ f.key }}" value="{{ v if v is not none else '' }}" maxlength="200"{% if f.list %} list="{{ f.list }}"{% endif %}{% if f.required %} required{% endif %} autocomplete="off"></ui-input>
+      {% else %}
+      <ui-number-input name="{{ f.key }}"{% if v is not none %} default-value="{{ v }}"{% endif %}{% if f.required %} required{% endif %} {% if f.type == 'day' %}min="1" max="31" step="1"{% elif f.type == 'percent' %}min="0" max="100" step="0.01"{% else %}min="0" step="0.01"{% endif %}>
+        <ui-number-input-control><input class="run-input" inputmode="{{ 'numeric' if f.type == 'day' else 'decimal' }}" placeholder="{{ 'Not recorded' if not f.required else '' }}" autocomplete="off"></ui-number-input-control>
+      </ui-number-input>
+      {% endif %}
+      <ui-field-error></ui-field-error>
+    </ui-field>
+    {% endfor %}
+  </div>
+  <ui-field class="money-confirm">
+    <ui-checkbox name="verified" value="yes"{% if item and item.verified %} default-checked{% endif %}><ui-checkbox-indicator aria-hidden="true">✓</ui-checkbox-indicator></ui-checkbox>
+    <ui-field-label>Confirmed against a statement</ui-field-label>
+  </ui-field>
+  <div class="money-edit-actions">
+    <ui-button><button type="submit" class="action-btn">{{ 'Save' if item else 'Add' }}</button></ui-button>
+    <ui-dialog-close><button type="button" class="action-btn action-btn-ghost">Cancel</button></ui-dialog-close>
+    {% if item %}<ui-button><button type="button" class="action-btn action-btn-ghost money-remove" data-money-remove data-agent-confirm="Removes {{ name_of(kind, item) }} from finance/tracker.yml">Remove {{ name_of(kind, item) }}</button></ui-button>{% endif %}
+    <p class="run-status" data-money-form-status role="status" aria-live="polite"></p>
+  </div>
+</form>
+{%- endmacro %}
+
+{%- macro edit_dialog(kind, item, label, trigger_id='') -%}
+{%- set key = item.id if item else 'new' -%}
+<ui-dialog id="money-{{ kind }}-{{ key }}-dialog">
+  <ui-dialog-trigger><button type="button" class="action-btn action-btn-ghost{% if item %} money-btn{% endif %}"{% if trigger_id %} id="{{ trigger_id }}"{% endif %}{% if item %} aria-label="{{ label }}"{% endif %}>{{ 'Edit' if item else label }}</button></ui-dialog-trigger>
+  <ui-dialog-backdrop class="money-dialog-backdrop" hidden></ui-dialog-backdrop>
+  <ui-dialog-content class="money-dialog" initial-focus="input" hidden>
+    <div class="money-dialog-head">
+      <ui-dialog-title>{{ label }}</ui-dialog-title>
+      <ui-dialog-close><button type="button" class="action-btn action-btn-ghost money-btn" aria-label="Close {{ label }}">Close</button></ui-dialog-close>
+    </div>
+    {{ edit_form(kind, item, label) }}
+  </ui-dialog-content>
+</ui-dialog>
+{%- endmacro %}
+
+{%- macro plan_row(r) -%}
+<li class="money-item-wrap">
+  <div class="money-item" id="money-plan-{{ r.id }}">
+    <span class="money-item-name">{{ r.category }}{% if r.priority == 'Must verify' %} <span class="badge badge-status-pending">Must verify</span>{% endif %}</span>
+    <span class="mono money-item-amount">{{ r.amount|usd }}</span>
+    {% if r.note %}<span class="money-item-note">{{ r.note }}</span>{% endif %}
+    {{ state('plan', r) }}
+  </div>
+</li>
+{%- endmacro %}
+
+{%- macro add_box(kind, label) -%}
+<div class="money-add">{{ edit_dialog(kind, none, label, 'money-' ~ kind ~ '-add') }}</div>
+{%- endmacro %}
 <!-- ════════════════════════════════════════════════════════════ -->
 <!-- MONEY PAGE                                                  -->
 <!-- ════════════════════════════════════════════════════════════ -->
-<div class="page" id="page-money" role="tabpanel" aria-labelledby="tab-money">
+<div class="page money-page" id="page-money" role="tabpanel" aria-labelledby="tab-money">
   <div class="page-header hud-header">
     <div class="hud-title">
-      <h2>Money</h2>
-      <p>The weekend fold &mdash; debt, savings, and the plan behind the paycheck</p>
+      <h2 tabindex="-1">Money</h2>
+      {% if money.available %}
+      <p>{{ money.month }} plan &middot; edit any row; Verify once it matches a statement</p>
+      {% else %}
+      <p>The weekend fold &mdash; budget, debt and savings</p>
+      {% endif %}
     </div>
-    {{ readout([
-      ("Tracker", "Ready" if money_available else "Not set", "color-green" if money_available else "color-muted"),
-      ("Check", "Weekly", none),
-    ]) }}
-  </div>
-
-  <div class="hud-stage">
-  <section class="card span-8" aria-labelledby="debtTitle">
-    <h3 class="card-title" id="debtTitle">Debt tracker</h3>
-    {% if money_available %}
-    <div class="empty-state">
-      <div class="empty-icon">&#x1F4B0;</div>
-      <p>Money data found. This fold is ready to be drawn &mdash; extend this page to render it.</p>
-    </div>
-    {% else %}
-    <div class="empty-state">
-      <div class="empty-icon">&#x1F9FE;</div>
-      <p>No money tracker yet. Every fold is recoverable &mdash; start the sheet.</p>
-      <p style="margin-top: 8px; opacity: 0.8;">Create <strong>finance/tracker.yml</strong> (or <strong>goals/money-goals.yml</strong>) with debts, payments, and savings to enable this fold. It appears on the dashboard automatically &mdash; the files are the database.</p>
-    </div>
+    {% if money.available %}
+    <dl class="hud-readout" aria-label="Planned month">
+      <div><dt>Planned in</dt><dd class="money-ink" data-tone="in">{{ money.income|usd }}</dd></div>
+      <div><dt>Planned out</dt><dd class="money-ink" data-tone="out-1">{{ money.outflow|usd }}</dd></div>
+      <div><dt>{{ 'Shortfall' if money.gap < 0 else 'Surplus' }}</dt><dd class="{{ 'color-red' if money.gap < 0 else 'color-green' }}">{{ money.gap|usd }}</dd></div>
+      <div><dt>Verified</dt><dd>{{ money.verified }}/{{ money.checkable }}</dd></div>
+    </dl>
     {% endif %}
-
-    <div class="card-actions">
-      <button type="button" class="action-btn" data-copy-prompt data-prompt-id="actualize-money-prompt" data-label="&#x1F4E4; Actualize &mdash; prompt for opencode" title="Copy an opencode prompt that scans this workspace for real money facts and updates finance/tracker.yml">
-        &#x1F4E4; Actualize &mdash; prompt for opencode
-      </button>
-      <span class="action-status" data-copy-status role="status" aria-live="polite"></span>
-    </div>
-  </section>
-
-  <template id="actualize-money-prompt">Scan the Cloudtransition workspace for real, current money facts and update finance/tracker.yml so the Money page reflects reality.
-
-Read, relative to /Users/roosevelt/work/Cloudtransition:
-- TASKS.md - the debt plan section: each debt's balance, APR, minimum payment, and the method choice (avalanche or snowball)
-- DASHBOARD.md - job/pay status, the $3,000 net income sprint, and the debt paydown section
-- routine.md - the weekend "Money + review" cadence
-- freelance/profiles-2026-08.md - sprint running total, hourly lanes, TargetTask/flat rates
-- freelance/lane-a-services.md - Lane A package pricing (P1/P2/P3)
-- docs/plans/2026-03-19-consulting-capex-opex.md - the 30% consulting tax set-aside rule
-- finance/tracker.yml - the current file; preserve its schema and inline comments
-
-Rules:
-1. Only write figures that actually appear in those sources. Never invent a balance, APR, minimum payment, income, or savings amount.
-2. If the "List all debts: balance, APR, minimum payment" step in TASKS.md is still unchecked, leave the debts list empty and say so - do not fabricate entries.
-3. Update income.notes and any sprint/lane totals only with amounts you can cite from the files.
-4. Keep every existing key and comment; fill fields you can source, leave the rest unchanged.
-5. No code blocks, no YAML dump back - just a short bullet summary: what you filled in, and which fields you deliberately left empty and why.</template>
-
-  <section class="card card-dark span-4" aria-labelledby="weeklyCheckTitle">
-    <h3 class="card-title" id="weeklyCheckTitle">&#x1F4B8; Weekly check</h3>
-    <p>The routine holds one money fold a week: debt payments on track, TASKS.md tidy, note the next A/B project week. Automated payments are part of the routine, not a someday project.</p>
-  </section>
   </div>
+
+  {% if not money.available %}
+  <div class="hud-stage">
+    <section class="card span-12" aria-labelledby="moneyEmptyTitle">
+      <h3 class="card-title" id="moneyEmptyTitle">No money tracker</h3>
+      <p>{{ money.error or "Create finance/tracker.yml with a budget plan, bills and debts; this tab draws it on the next page load." }}</p>
+    </section>
+  </div>
+  {% else %}
+  <datalist id="moneyGroups">{% for g in money.groups %}<option value="{{ g }}">{% endfor %}</datalist>
+  <div class="hud-stage">
+    <!-- Focal: the planned month at true scale -->
+    <section class="card span-8 money-gap" aria-labelledby="moneyGapTitle">
+      <h3 class="card-title" id="moneyGapTitle">Planned month <span class="mono">{{ money.month }}</span> <span class="badge badge-status-pending">{{ money.status|capitalize or 'Draft' }}</span></h3>
+      {% if money.gap < 0 %}
+      <p class="money-lede">Planned outflows run <strong class="mono">{{ (-money.gap)|usd }}</strong> a month past planned income.</p>
+      {% else %}
+      <p class="money-lede">Planned income covers outflows with <strong class="mono color-green">{{ money.gap|usd }}</strong> to spare.</p>
+      {% endif %}
+
+      <figure class="money-rule">
+        {% if money.gap < 0 %}
+        {# The shortfall drawn as a dimension: a coral bracket over exactly the run past income. #}
+        <div class="money-dim" style="--at: {{ money.income_pct }}%" aria-hidden="true">
+          <span class="money-dim-figure"><span class="mono">{{ money.gap|usd }}</span><span class="money-dim-unit">a month past income</span></span>
+        </div>
+        {% endif %}
+        <div class="money-track" role="img" aria-label="Planned outflows {{ money.outflow|usd }} by section against planned income {{ money.income|usd }}{% if money.gap < 0 %}, {{ (-money.gap)|usd }} short{% endif %}">
+          {% for s in money.sections %}
+          <div class="money-seg{% if s.width < 11 %} is-narrow{% elif s.width < 22 %} is-small{% endif %}" data-tone="{{ s.tone }}" style="--w: {{ s.width }}%; --v: {{ s.verified_pct }}%" title="{{ s.name }} {{ s.planned|usd }}">
+            <span>{{ s.name }}</span>
+          </div>
+          {% endfor %}
+          {% if money.gap < 0 %}
+          <div class="money-short" style="--at: {{ money.income_pct }}%"></div>
+          {% endif %}
+          <div class="money-mark" style="--at: {{ money.income_pct }}%"></div>
+        </div>
+        <div class="money-scale" aria-hidden="true">
+          <span class="money-scale-income mono" style="--at: {{ money.income_pct }}%">Income {{ money.income|usd }}</span>
+          {% if money.gap >= 0 %}<span class="money-scale-surplus mono color-green">Surplus {{ money.gap|usd }}</span>{% endif %}
+        </div>
+        <figcaption class="money-legend">
+          <span><i class="money-key is-draft" aria-hidden="true"></i>Draft amount</span>
+          <span><i class="money-key is-verified" aria-hidden="true"></i>Verified amount</span>
+          {% if money.gap < 0 %}<span><i class="money-key is-short" aria-hidden="true"></i>Past income</span>{% endif %}
+        </figcaption>
+      </figure>
+
+      <p class="run-status" id="moneyStatus" role="status" aria-live="polite"></p>
+
+      <div class="money-sections">
+        <details class="money-section" data-money-key="Income">
+          <summary>
+            <span class="money-section-name"><i class="money-swatch" data-tone="in" aria-hidden="true"></i>Income</span>
+            <span class="mono money-section-amount">{{ money.income|usd }}</span>
+            <span class="money-section-share"></span>
+            <span class="mono money-section-count">{{ money.income_rows|selectattr('verified')|list|length }}/{{ money.income_rows|length }} verified</span>
+          </summary>
+          <ul class="money-items">{% for r in money.income_rows %}{{ plan_row(r) }}{% endfor %}</ul>
+        </details>
+        {% for s in money.sections %}
+        <details class="money-section" data-money-key="{{ s.name }}">
+          <summary>
+            <span class="money-section-name"><i class="money-swatch" data-tone="{{ s.tone }}" aria-hidden="true"></i>{{ s.name }}</span>
+            <span class="mono money-section-amount">{{ s.planned|usd }}</span>
+            <span class="mono money-section-share">{{ s.share }}% of out</span>
+            <span class="mono money-section-count">{{ s.verified_count }}/{{ s.rows|length }} verified</span>
+          </summary>
+          <ul class="money-items">{% for r in s.rows %}{{ plan_row(r) }}{% endfor %}</ul>
+        </details>
+        {% endfor %}
+      </div>
+      {{ add_box('plan', 'Add plan row') }}
+    </section>
+
+    <!-- Wing: why income is uncertain, and when this gets looked at -->
+    <div class="span-4 hud-wing">
+      <section class="card" aria-labelledby="moneyIncomeTitle">
+        <h3 class="card-title" id="moneyIncomeTitle"><span><i class="money-swatch" data-tone="in" aria-hidden="true"></i>Income</span></h3>
+        <p>{{ money.income_status }}</p>
+        {% if money.tax_rate %}
+        <dl class="money-facts">
+          <div><dt>Tax set-aside</dt><dd class="mono">{{ (money.tax_rate * 100)|round|int }}% of each consulting payment</dd></div>
+          <div><dt>Logged this month</dt><dd class="mono">None entered</dd></div>
+        </dl>
+        {% endif %}
+      </section>
+      <section class="card card-dark" aria-labelledby="moneyWeeklyTitle">
+        <h3 class="card-title" id="moneyWeeklyTitle">Sunday check</h3>
+        <p>{{ money.weekly }}</p>
+        <p>Edits and Verify write straight to <span class="mono">{{ money.file }}</span>; the workbook <span class="mono">finance/budget.xlsx</span> is an archive.</p>
+      </section>
+    </div>
+
+    <!-- Charts -->
+    <section class="card span-6" aria-labelledby="moneyWhereTitle">
+      <h3 class="card-title" id="moneyWhereTitle">Where the plan goes <span class="mono money-title-figure">top {{ money.top_categories|length }}</span></h3>
+      <ol class="money-bars">
+        {% for r in money.top_categories %}
+        <li class="money-bar{% if r.verified %} is-verified{% endif %}" data-tone="{{ r.tone }}">
+          <span class="money-bar-label">{{ r.category }}<span class="sr-only">, {{ 'verified' if r.verified else 'draft' }}</span></span>
+          <span class="money-bar-track" aria-hidden="true"><span style="--w: {{ r.bar }}%"></span></span>
+          <span class="mono">{{ r.amount|usd }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+      {% if money.rest_count %}<p class="money-note">{{ money.rest_count }} smaller rows add <span class="mono">{{ money.rest_total|usd }}</span>.</p>{% endif %}
+      <p class="money-legend">
+        <span><i class="money-key is-draft" aria-hidden="true"></i>Draft</span>
+        <span><i class="money-key is-verified" aria-hidden="true"></i>Verified</span>
+      </p>
+    </section>
+
+    <section class="card span-6" aria-labelledby="moneyHistoryTitle">
+      <h3 class="card-title" id="moneyHistoryTitle">2026 history <span class="badge badge-status-waiting">Unverified</span></h3>
+      <p class="money-note">Reported totals from the old monthly sheets. May&ndash;Sep repeat the same figures; do not read trends from them.</p>
+      {% if money.history %}
+      <figure class="money-hist">
+        <div class="money-hist-plot" role="img" aria-label="Reported income and outflow by month, {{ money.history[0].month }} to {{ money.history[-1].month }}; figures in the table below">
+          {% for t in money.history_ticks %}
+          <span class="money-hist-tick mono" style="--at: {{ (t / money.history_ticks[0] * 100) if money.history_ticks[0] else 0 }}%">{{ t|usd }}</span>
+          {% endfor %}
+          <div class="money-hist-cols">
+            {% for h in money.history %}
+            <div class="money-hist-col">
+              <span class="money-hist-bar is-in" style="--h: {{ h.in_h }}%"></span>
+              <span class="money-hist-bar is-out" style="--h: {{ h.out_h }}%"></span>
+              <span class="money-hist-plan" style="--at: {{ h.plan_h }}%"></span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="money-hist-axis" aria-hidden="true">
+          {% for h in money.history %}<span class="mono">{{ h.month[:3] }}</span>{% endfor %}
+        </div>
+        <figcaption class="money-legend">
+          <span><i class="money-key is-in" aria-hidden="true"></i>Reported in</span>
+          <span><i class="money-key is-out" aria-hidden="true"></i>Reported out</span>
+          <span><i class="money-key is-plan" aria-hidden="true"></i>Planned out</span>
+        </figcaption>
+      </figure>
+      <details class="money-figures">
+        <summary>Show figures</summary>
+        <div class="money-table money-history" role="table" aria-label="Legacy monthly totals">
+          <div class="money-row money-head" role="row">
+            <span role="columnheader">Month</span><span role="columnheader">Reported in</span><span role="columnheader">Reported out</span><span role="columnheader">Margin</span>
+          </div>
+          {% for h in money.history %}
+          <div class="money-row" role="row">
+            <span role="cell" class="mono">{{ h.month }}</span>
+            <span role="cell" class="mono">{{ h.reported_income|usd }}</span>
+            <span role="cell" class="mono">{{ h.reported_outflow|usd }}</span>
+            <span role="cell" class="mono{% if h.margin < 0 %} color-red{% endif %}">{{ h.margin|usd }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </details>
+      {% endif %}
+    </section>
+
+    <!-- Docks -->
+    <section class="card span-12" aria-labelledby="moneyDebtTitle">
+      <h3 class="card-title" id="moneyDebtTitle"><span><i class="money-swatch" data-tone="debt" aria-hidden="true"></i>Debts</span> <span class="mono money-title-figure">{{ money.debt_payments|usd }}/mo planned</span></h3>
+      {%- set known = money.debts|selectattr('balance')|list %}
+      {% if not known %}
+      <p class="money-note">No balances recorded yet. Edit a debt to add its balance, APR and minimum.</p>
+      {% endif %}
+      <div class="money-dtable-wrap">
+        <table class="money-dtable">
+          <caption class="sr-only">Debts with monthly payment, balance, APR, minimum, payments left and status</caption>
+          <thead>
+            <tr>
+              <th scope="col">Debt</th>
+              <th scope="col" class="num">Payment</th>
+              <th scope="col" class="num">Balance</th>
+              <th scope="col" class="num">APR</th>
+              <th scope="col" class="num">Minimum</th>
+              <th scope="col">Payments left</th>
+              <th scope="col"><span class="sr-only">Status and actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in money.debts %}
+            {%- set left = ((d.balance / d.draft_payment)|round(0, 'ceil')|int) if (d.balance and d.draft_payment) else none %}
+            <tr id="money-debts-{{ d.id }}">
+              <th scope="row">{{ d.name }}{% if d.note %}<span class="money-item-note">{{ d.note }}</span>{% endif %}</th>
+              <td class="num mono">{{ d.draft_payment|usd }}</td>
+              <td class="num mono">{{ d.balance|usd }}</td>
+              <td class="num mono">{{ (d.apr ~ '%') if d.apr is not none else '—' }}</td>
+              <td class="num mono">{{ d.minimum|usd }}</td>
+              <td>
+                {% if left %}
+                <span class="money-runway"><span class="money-runway-ticks" style="--n: {{ [left, 24]|min }}" aria-hidden="true"></span><span class="money-payoff"><span class="mono">{{ left }}</span>{% if left > 24 %}+{% endif %}</span></span>
+                <span class="money-payoff-note">{{ 'before interest' if d.apr is none else 'excludes interest' }}</span>
+                {% elif d.balance %}<span class="money-payoff-missing">No payment planned</span>
+                {% else %}<span class="money-runway"><span class="money-runway-ticks is-unknown" aria-hidden="true"></span><span class="money-payoff-missing">Needs balance</span></span>{% endif %}
+              </td>
+              <td>{{ state('debts', d) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td class="num mono">{{ money.debt_payments|usd }}</td>
+              <td class="num mono">{{ (known|sum(attribute='balance'))|usd if known else '—' }}</td>
+              <td colspan="4" class="money-dtable-foot">{{ known|length }} of {{ money.debts|length }} balances recorded</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      {{ add_box('debts', 'Add debt') }}
+    </section>
+
+    <section class="card span-12" aria-labelledby="moneyBillsTitle">
+      <h3 class="card-title" id="moneyBillsTitle">Recurring bills <span class="mono money-title-figure">{{ money.bills|length }}</span></h3>
+      <p class="money-note">Reminder inventory; amounts are typicals and are not added to the plan.</p>
+      {% if money.subscriptions_count %}
+      <p class="money-note" data-subscriptions>AI &amp; app subscriptions: <span class="mono">{{ money.subscriptions_total|usd }}/mo</span> across {{ money.subscriptions_count }} tagged bill{{ '' if money.subscriptions_count == 1 else 's' }}.</p>
+      {% for o in money.subscription_overlaps %}
+      <p class="money-note" role="note" data-subscription-overlap>Overlap: {{ o.names|join(', ') }} all do the same job ({{ o.kind }} &middot; {{ o.job }}). Keep one?</p>
+      {% endfor %}
+      {% endif %}
+      <ul class="money-items money-bills">
+        {% for b in money.bills %}
+        <li class="money-item-wrap">
+          <div class="money-item" id="money-bills-{{ b.id }}">
+            <span class="money-item-name">{{ b.name }}</span>
+            <span class="mono money-item-amount">{{ b.typical|usd }}</span>
+            <span class="money-item-note">{% if not b.due_day and b.autopay is none %}No due day or autopay on file{% else %}Due {{ ('day ' ~ b.due_day) if b.due_day else 'day unknown' }} &middot; autopay {{ ('yes' if b.autopay else 'no') if b.autopay is not none else 'unknown' }}{% endif %}{% if b.kind %} &middot; {{ b.kind }}{% if b.job %} ({{ b.job }}){% endif %}{% endif %}{% if b.overlap %} &middot; overlaps{% endif %}</span>
+            {{ state('bills', b) }}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {{ add_box('bills', 'Add bill') }}
+    </section>
+
+    <section class="card span-12" aria-labelledby="moneyExperimentTitle">
+      <h3 class="card-title" id="moneyExperimentTitle">Buyer experiment <span class="mono money-title-figure">{{ money.experiments|length }}</span></h3>
+      <p class="money-note">One chosen idea, one offer, one audience, one price, one review date. Outcomes recorded here never touch plan totals.</p>
+      <ul class="money-items money-experiments">
+        {% for e in money.experiments %}
+        <li class="money-item-wrap">
+          <div class="money-item" id="money-experiments-{{ e.id }}">
+            <span class="money-item-name">{{ e.offer }}</span>
+            <span class="mono money-item-amount">{{ e.price|usd if e.price is not none else '—' }}</span>
+            <span class="money-item-note">Idea: {{ e.idea }} &middot; For {{ e.audience }} &middot; Review {{ e.review_date or 'no date' }} &middot; Outcome: {{ {'none': 'not reviewed', 'no_reply': 'no reply', 'conversation': 'conversation', 'payment': 'payment observed'}[e.outcome or 'none'] }} &middot; {{ 'stopped' if e.status == 'stopped' else 'active' }}</span>
+            {{ edit_dialog('experiments', e, 'Review ' ~ e.offer) }}
+          </div>
+        </li>
+        {% else %}
+        <li class="money-item-wrap"><p class="money-note">No experiment yet. Add the money-path winner as one experiment with a review date.</p></li>
+        {% endfor %}
+      </ul>
+      {{ add_box('experiments', 'Test an idea with a buyer') }}
+    </section>
+
+    <section class="card span-12" aria-labelledby="moneyAuditTitle">
+      <h3 class="card-title" id="moneyAuditTitle">Data audit <span class="mono money-title-figure">{{ money.audit|length }} open</span></h3>
+      <ul class="money-audit">
+        {% for a in money.audit %}
+        <li>
+          <span class="badge money-priority" data-priority="{{ a.priority }}">{{ a.priority|capitalize }}</span>
+          <div>
+            <p class="money-audit-issue">{{ a.issue }} <span class="money-item-note">{{ a.consequence }}</span></p>
+            <p class="money-audit-fix">{{ a.fix }} <span class="mono">{{ a.where }}</span></p>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+  {% endif %}
 </div>

@@ -9,6 +9,7 @@
   const status = document.getElementById("workSearchStatus");
   const saveStatus = document.getElementById("workSearchSaveStatus");
   const copyWeek = document.getElementById("workSearchCopy");
+  const csvLink = document.getElementById("workSearchCsv");
   const reportText = document.getElementById("workSearchText");
   const editor = document.getElementById("workSearchEditor");
   const application = document.getElementById("workSearchApplication");
@@ -67,12 +68,42 @@
     editor.open = true;
     form.elements.date.focus();
   }
+  // A prefilled new activity from an application the tracker logged; the user reviews and presses Save.
+  function prefill(offer) {
+    if (saving) return;
+    reset();
+    form.elements.date.value = offer.date;
+    form.elements.activity_type.value = "Employer Contact";
+    form.elements.description.value = "Submitted a job application";
+    form.elements.employer.value = offer.employer;
+    form.elements.position.value = offer.position;
+    say(saveStatus, "Prefilled from the tracker. Add the employer address and result if you have them, then Save.");
+    editor.open = true;
+    form.elements.address.focus();
+  }
   function render(data) {
     period.elements.start.value = data.start;
     reportText.value = data.text;
     copyWeek.disabled = data.activities.length === 0;
+    csvLink.href = `/api/career/work-search.csv?start=${data.start}`;
+    csvLink.download = `work-search-activities-${data.start}.csv`;
+    csvLink.hidden = data.activities.length === 0;
     summary.textContent = `${data.start} – ${data.end} · ${data.activities.length} recorded ${data.activities.length === 1 ? "activity" : "activities"}`;
     list.replaceChildren();
+    // Rows the server skipped (bad date or shape) are named, never silently dropped.
+    for (const warning of data.warnings || []) list.append(element("p", "run-status is-failed", warning));
+    // Applications live in the tracker, activities here; offer each unlogged one prefilled. Nothing writes until Save.
+    if (data.applied_count) {
+      list.append(element("p", "interview-note", `${data.applied_count} applied, ${data.logged_count} logged this week`));
+      for (const offer of data.offers || []) {
+        const row = element("p", "work-search-offer", `${offer.date} · ${offer.employer} — ${offer.position} `);
+        const button = element("button", "action-btn action-btn-ghost", "Log this application");
+        button.type = "button";
+        button.addEventListener("click", () => prefill(offer));
+        row.append(button);
+        list.append(row);
+      }
+    }
     if (!data.activities.length) {
       list.append(element("p", "run-empty", "No completed activities recorded for this week. Log an activity below; missing records do not prove no activity occurred."));
       return;
@@ -108,9 +139,10 @@
       list.append(article);
     }
   }
-  async function load(start = "") {
+  async function load(start = "", around = "") {
     const current = ++generation;
     copyWeek.disabled = true;
+    csvLink.hidden = true;
     document.getElementById("workSearchManual").hidden = true;
     list.replaceChildren();
     reportText.value = "";
@@ -118,7 +150,8 @@
     summary.textContent = "Loading recorded activities…";
     say(status, "");
     try {
-      const data = await request(`/api/career/work-search${start ? `?start=${encodeURIComponent(start)}` : ""}`);
+      const query = start ? `?start=${encodeURIComponent(start)}` : around ? `?around=${encodeURIComponent(around)}` : "";
+      const data = await request(`/api/career/work-search${query}`);
       if (current !== generation) return;
       render(data);
     } catch (error) {
@@ -161,13 +194,16 @@
       // Keep the ID after save so retrying or correcting does not duplicate it.
       editor.querySelector("summary").textContent = "Edit completed activity";
       say(saveStatus, "Activity saved. Choose New activity to log another.");
+      document.dispatchEvent(new CustomEvent("tracker:changed", { detail: { area: "work-search" } }));
+      // A known claim week keeps its own start day; otherwise the server picks the Monday week.
       const start = period.elements.start.value;
-      const day = new Date(`${payload.date}T12:00:00Z`);
-      const first = new Date(`${start}T12:00:00Z`);
-      const weekStart = start
-        ? new Date(first.getTime() + Math.floor((day - first) / (7 * 86400000)) * 7 * 86400000).toISOString().slice(0, 10)
-        : payload.date;
-      await load(weekStart);
+      if (start) {
+        const day = new Date(`${payload.date}T12:00:00Z`);
+        const first = new Date(`${start}T12:00:00Z`);
+        await load(new Date(first.getTime() + Math.floor((day - first) / (7 * 86400000)) * 7 * 86400000).toISOString().slice(0, 10));
+      } else {
+        await load("", payload.date);
+      }
     } catch (error) {
       say(saveStatus, `Not saved: ${error.message}`, true);
     } finally {

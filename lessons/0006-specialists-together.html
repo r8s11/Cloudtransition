@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lesson 6 — Compose Specialists</title>
   <link rel="stylesheet" href="../assets/course.css">
+  <script src="../assets/course-motion.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#lesson-content">Skip to lesson</a>
@@ -15,6 +16,7 @@
     <details>
       <summary><span>Course map</span><span class="course-progress">Lesson 6 of 8</span></summary>
       <ol class="course-links">
+        <li><a href="0000-python-for-this-course.html">00 Python</a></li>
         <li><a href="0001-first-agent.html">01 First agent</a></li>
         <li><a href="0002-tools-and-dependencies.html">02 Tools</a></li>
         <li><a href="0003-gmail-reader.html">03 Gmail</a></li>
@@ -29,7 +31,16 @@
   </nav>
 </header>
 <main id="lesson-content">
-  <p class="meta">Time: 5 minutes · Win: choose a simple, least-privilege architecture</p>
+  <p class="meta">Time: 10 minutes · Win: choose a simple, least-privilege architecture and route in code</p>
+  <details class="python-help">
+    <summary>Python in this lesson</summary>
+    <ul>
+      <li><code>Route = Literal["gmail", "nyc", "home", "none"]</code>: the router can only answer with one of four words. <a href="0000-python-for-this-course.html#literal">Literal</a></li>
+      <li><code>SPECIALISTS.get(route)</code>: a dict lookup that gives <code>None</code> instead of an error for a missing key. <a href="0000-python-for-this-course.html#collections">Dicts</a></li>
+      <li><code>(await router.run(question)).output</code>: wait for the run, then read its output. <a href="0000-python-for-this-course.html#async">async and await</a></li>
+      <li><code>usage=ctx.usage</code>: passing the parent run's usage counter into the child, so limits cover both.</li>
+    </ul>
+  </details>
 
   <h2>Do not start with a mega-agent</h2>
   <p>Build and test the Gmail reader, home controller, and NYC specialist independently. A deterministic app route can select among them. This keeps private email, physical controls, and public data from sharing unnecessary tools.</p>
@@ -102,10 +113,51 @@ result = await router.run(
     <li><strong>Tests:</strong> one normal case, one missing-source case, one boundary case. All run with fake services; no live mailbox, device, or endpoint.</li>
   </ol>
 
+  <h2>Route in code with a typed choice</h2>
+  <p>Between “call one agent directly” and “let an agent delegate” sits a useful middle: a small router agent whose only output is a choice from a fixed list. It has no tools and sees no data. Your Python code reads the choice and calls the specialist, so the permission decision stays in code. Pydantic AI calls this programmatic hand-off. <a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">Multi-agent applications</a></p>
+  <pre><code>from typing import Literal
+
+Route = Literal["gmail", "nyc", "home", "none"]
+
+router = Agent(
+    "provider:model",
+    output_type=Route,
+    instructions="Pick the one specialist that owns this request, or none.",
+)
+
+# Home control stays out until its approval step exists.
+SPECIALISTS = {"gmail": gmail_agent, "nyc": nyc_agent}
+
+async def answer(question: str) -&gt; str:
+    route = (await router.run(question)).output
+    specialist = SPECIALISTS.get(route)
+    if specialist is None:
+        return "No enabled specialist handles that yet."
+    result = await specialist.run(question, deps=deps_for(route))
+    return str(result.output)</code></pre>
+  <p><code>deps_for(route)</code> stands for your own function that builds only that specialist's dependencies. Offline, the router's output is always one of the four words: a <code>Literal</code> output type cannot return “gmail and home”. A route the dictionary does not hold, including <code>"home"</code> today, falls through to a plain refusal.</p>
+
+  <figure class="flow" id="routing-flow" data-flow data-lanes="model:The model proposes|you:Your code decides">
+    <figcaption class="flow-title">Routing a question to one specialist</figcaption>
+    <ol class="flow-steps">
+      <li data-owner="you"><strong>Your app</strong> sends only the question to the router. No tools, no data.</li>
+      <li data-owner="model"><strong>The router model</strong> picks one word: <code>"nyc"</code>.</li>
+      <li data-owner="you"><strong>Your app</strong> looks the word up in its own table of enabled specialists.</li>
+      <li data-owner="you"><strong>Your app</strong> builds that specialist's dependencies, and only those.</li>
+      <li data-owner="model"><strong>The NYC specialist</strong> calls its one read-only tool and answers.</li>
+      <li data-owner="you"><strong>Your app</strong> checks the citation before showing the answer.</li>
+    </ol>
+  </figure>
+  <p>The cost is one extra, small model request per question. In exchange the router can never hand Gmail data to the home agent, because no agent holds both.</p>
+
   <h2>Self-check</h2>
   <details>
     <summary>Should one default agent receive Gmail search and smart-home tools?</summary>
     <p>No. Keep those permissions in separate agents. Route to a capability only when the user's request requires it.</p>
+  </details>
+  <details>
+    <summary>The router answers <code>"home"</code> for “turn on the study light”. What happens with the table above?</summary>
+    <p>The user gets “No enabled specialist handles that yet.” The router's choice is only a proposal; the table of enabled specialists in your code decides.</p>
   </details>
 
   <nav class="lesson-nav" aria-label="Lesson navigation">

@@ -1,0 +1,4 @@
+bin.name = "brain"
+args = ["--root", "rust/fixtures/ws", "query", "İstanbul café 👍🏽 é"]
+status.code = 0
+fs.sandbox = true

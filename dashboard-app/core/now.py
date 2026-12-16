@@ -13,6 +13,8 @@ from __future__ import annotations
 import re
 from datetime import date, datetime, time, timedelta
 
+from core.interview_editor import CLOSED_STATUSES
+
 # routine.md names the slots (workday mornings, afternoons, Saturday blocks,
 # Sunday review) but not clock times; these boundaries are the dashboard's.
 MORNING_START = time(6, 0)
@@ -82,6 +84,28 @@ def application_counts(log: dict[str, list[date]], today: date) -> dict:
         "today": sum(d == today for d in dates),
         "week": sum(monday <= d <= today for d in dates),
     }
+
+
+def _feedback_counts(jobs_data: dict, today: date) -> dict:
+    """Count jobs with a recorded employer outcome this week, not our outreach."""
+    monday = today - timedelta(days=today.weekday())
+    advancing = {
+        *LIVE_STAGES, "assessment_requested", "hiring_manager_interview",
+        "hiring_manager_screen_offered", "interview_requested", "preliminary_interview",
+        "recruiter_screen",
+    }
+    result = {"advanced": 0, "rejected": 0}
+    for entry in (jobs_data or {}).get("active_applications") or []:
+        if not isinstance(entry, dict):
+            continue
+        stages = {
+            str(item.get("stage") or "").strip().casefold()
+            for item in entry.get("timeline") or []
+            if isinstance(item, dict) and (when := _day(item.get("date"))) and monday <= when <= today
+        }
+        result["advanced"] += bool(stages & advancing)
+        result["rejected"] += "rejected" in stages
+    return result
 
 
 def block(now: datetime) -> tuple[str, datetime]:
@@ -159,7 +183,7 @@ def _overdue_items(rows: list[dict], today: date, routine: dict) -> list[dict]:
 
 
 def lead_queue(rows: list[dict], log: dict[str, list[date]]) -> list[dict]:
-    """New leads not yet applied to: priority, then a tailored CV, then a
+    """New leads not yet applied to: priority, then a current tailored CV, then a
     posting link, then the oldest target date; tracker order breaks ties."""
     leads = [
         (i, r)
@@ -172,7 +196,7 @@ def lead_queue(rows: list[dict], log: dict[str, list[date]]) -> list[dict]:
         when = _day((r.get("next_step") or {}).get("date"))
         return (
             PRIORITY.get(r.get("priority"), 3),
-            0 if (r.get("agent") or {}).get("tailored") else 1,
+            0 if ((r.get("agent") or {}).get("export") or {}).get("state") == "current" else 1,
             0 if r.get("url") else 1,
             when or date.max,
             i,
@@ -186,8 +210,16 @@ def _apply_item(lead: dict, counts: dict, day_goal: int, routine: dict, late: bo
     detail = lead["role"]
     if lead.get("location"):
         detail += f" · {lead['location']}"
-    tailored = (lead.get("agent") or {}).get("tailored")
-    detail += " · tailored CV ready" if tailored else " · standard résumé variant"
+    agent = lead.get("agent") or {}
+    export = (agent.get("export") or {}).get("state")
+    if export == "current":
+        detail += " · tailored CV ready"
+    elif export == "outdated":
+        detail += " · tailored CV outdated"
+    elif export == "unverified" or agent.get("tailored"):
+        detail += " · tailored CV unverified"
+    else:
+        detail += " · standard résumé variant"
     if late:
         detail += f" · morning slot passed, {day_goal - counts['today']} still to send today"
     return {
@@ -297,7 +329,7 @@ def build_now(
     log = application_log(jobs_data)
     counts = application_counts(log, today)
     slot, until = block(now)
-    rows = [r for r in rows if r.get("status") not in ("rejected", "withdrawn")]
+    rows = [r for r in rows if r.get("status") not in CLOSED_STATUSES]
 
     urgent = _prep_items(rows, today, routine) + _overdue_items(rows, today, routine)
     follow_ups = _follow_up_items(rows, log, today, routine)
@@ -379,4 +411,5 @@ def build_now(
         "as_of": now.strftime("%H:%M"),
         "counts": {**counts, "day_goal": day_goal, "week_goal": week_goal},
         "leads_left": len(leads),
+        "feedback": _feedback_counts(jobs_data, today),
     }

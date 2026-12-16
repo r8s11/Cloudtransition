@@ -115,13 +115,20 @@
     partial = { runId: msg.runId, step, items: [] };
     const result = await AF.fillPage(root.document, msg.profile || {}, resume, {
       adapter, resumeError, fallback: msg.fallback, signal: cancellation.signal,
-      aiEnabled: !!config?.models?.[config.provider], items: partial.items, runId: msg.runId,
+      aiEnabled: !!config?.models?.[config.provider], items: partial.items, runId: msg.runId, learned: msg.learned,
     });
     if (currentRun !== msg.runId || cancellation.signal.aborted) return;
     partial = null;
     signIn = !!result.signIn;
     for (const it of result.items) AF.highlight(it.el, it.level, it.reason);
     lastItems = result.items;
+    AF.watchMissing(result.missing);
+    // Questions this run could not answer: the popup offers to remember them for next time.
+    chrome.runtime.sendMessage({
+      type: 'NOTE_QUESTIONS',
+      entries: result.missing.filter((m) => !m.key && m.label && m.kind !== 'radio').slice(0, 40)
+        .map((m) => ({ question: m.question, label: m.label, kind: m.kind })),
+    }).catch(() => {});
     lastStep = step;
     await report(msg, step, result);
   }

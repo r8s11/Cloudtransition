@@ -5,7 +5,14 @@ template keys its tab reads. Today, Interviews and Agents have their own
 builders in core/today.py, core/interview_view.py and core/agents.py.
 """
 
+import html
+import re
+from pathlib import Path
+
 from core import config
+
+_LESSON_TITLE_RE = re.compile(r"<title>\s*Lesson\s+(\d+)\s*[—-]\s*(.*?)\s*</title>", re.S)
+_LESSON_TIME_RE = re.compile(r'<p class="meta">\s*Time:\s*([^·<]+?)\s*·', re.S)
 
 
 def build_skills_view(skills_data: dict) -> dict:
@@ -20,7 +27,9 @@ def build_skills_view(skills_data: dict) -> dict:
                     "name": sk.get("name", ""),
                     "category": category_name,
                     "proficiency": sk.get("proficiency", "beginner"),
-                    "years": sk.get("years_experience", 0),
+                    # Absent years stays None: the template hides it rather than
+                    # printing "0 yrs" for a skill whose length is unknown.
+                    "years": sk.get("years_experience"),
                     "last_used": sk.get("last_used", ""),
                 }
             )
@@ -54,17 +63,6 @@ def build_skills_view(skills_data: dict) -> dict:
 
 def build_career_view(jobs_data: dict, goals_data: dict, network_data: dict) -> dict:
     """Career tab: tracker statistics and checklist, networking goals, vision."""
-    # Job stats
-    stats = jobs_data.get("statistics", {}).get("2026", {})
-    job_stats = {
-        "applied": stats.get("applications_sent", 0),
-        "screening": stats.get("screening_calls", 0),
-        "interviews": stats.get("technical_interviews", 0),
-        "onsites": stats.get("onsites", 0),
-        "offers": stats.get("offers", 0),
-        "rejections": stats.get("rejections", 0),
-        "pending": stats.get("pending", 0),
-    }
 
     # Networking goals
     net_goals = []
@@ -85,7 +83,7 @@ def build_career_view(jobs_data: dict, goals_data: dict, network_data: dict) -> 
         "application_checklist", []
     )
     return {
-        "job_stats": job_stats,
+        "career_pipeline_available": isinstance(jobs_data.get("active_applications"), list),
         "net_goals": net_goals,
         "has_goals": has_goals,
         "vision": vision,
@@ -262,6 +260,34 @@ def build_education_view(edu_data: dict) -> dict:
         "credits_completed": credits_completed,
         "credits_planned": credits_planned,
     }
+
+
+def build_course_view(lessons_dir: Path) -> dict:
+    """Education tab: the Pydantic AI course, read from the lesson files themselves.
+
+    Number and topic come from each page's <title>, time from its meta line, so
+    adding or retitling a lesson needs no dashboard edit. Unreadable or
+    unrecognised files are skipped rather than guessed.
+    """
+    lessons = []
+    for path in sorted(lessons_dir.glob("[0-9][0-9][0-9][0-9]-*.html")):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        title = _LESSON_TITLE_RE.search(text)
+        if not title:
+            continue
+        time = _LESSON_TIME_RE.search(text)
+        lessons.append(
+            {
+                "number": int(title.group(1)),
+                "title": html.unescape(title.group(2)),
+                "time": html.unescape(time.group(1)) if time else "",
+                "href": f"/learn/pydantic-ai/lessons/{path.name}",
+            }
+        )
+    return {"course_lessons": lessons}
 
 
 def build_books_view(books_data: dict) -> dict:

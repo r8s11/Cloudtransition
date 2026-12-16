@@ -1,8 +1,8 @@
 # Roosevelt Segura
 
-**IT Support Specialist · Microsoft 365 · Entra ID, Okta & Intune**
+**IT Systems & Endpoint Engineer · Microsoft 365 · Entra ID, Okta & Intune**
 
-Brooklyn, NY | 978-444-0922 | mail@roosevelt.info | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
+Brooklyn, NY 11210 | 978-397-2353 | Roosevelt.bseg@gmail.com | [chinola.app](https://www.chinola.app) | [GitHub](https://github.com/r8s11) | [LinkedIn](https://www.linkedin.com/in/rooseveltbsegura)
 
 Open to on-site (NYC), hybrid, or remote
 
@@ -10,7 +10,7 @@ Open to on-site (NYC), hybrid, or remote
 
 ## Professional Summary
 
-IT Support Specialist with 10+ years supporting distributed and remote teams across biotech, healthcare, and scientific organizations — including a remote role supporting 200+ employees across North America with global IT teams in India and Europe. Skilled in Microsoft 365, Entra ID, SSO (Okta, CyberArk), and Intune MDM for macOS and Windows, with new-hire onboarding, access provisioning, and asset inventory experience. Built a browser-based tracker in JavaScript that replaced manual Excel workbooks, and works in Bash and JavaScript (currently building Python). Maintained 95%+ SLA compliance in Zendesk. Bilingual English/Spanish. U.S. Army Reserve veteran.
+IT systems and endpoint engineer focused on Microsoft 365, identity, and endpoint management. Supported 200+ employees across North America alongside global IT teams in India and Europe, and works hands-on with Entra ID, SSO (Okta, CyberArk), and Intune MDM for macOS and Windows. Onboarded new hires, provisioned access, and maintained asset inventory; built a browser-based tracker in JavaScript that replaced manual Excel workbooks. Maintained 95%+ SLA compliance in Zendesk. Bilingual English/Spanish. U.S. Army Reserve veteran.
 
 ---
 

@@ -1,4 +1,0 @@
-[build]
-  base = "React/tictac"
-  command = "npm install && npm run build"
-  publish = "build"

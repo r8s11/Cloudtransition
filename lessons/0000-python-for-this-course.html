@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson 0 — The Python You Need for This Course</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<a class="skip-link" href="#lesson-content">Skip to lesson</a>
+<header>
+  <h1>The Python you need</h1>
+  <p class="dek">Every Python feature the agent lessons use, one at a time, each with code you can run and the output it prints.</p>
+  <nav class="course-nav" aria-label="Course contents">
+    <details>
+      <summary><span>Course map</span><span class="course-progress">Before lesson 1</span></summary>
+      <ol class="course-links">
+        <li><a aria-current="step" href="0000-python-for-this-course.html">00 Python</a></li>
+        <li><a href="0001-first-agent.html">01 First agent</a></li>
+        <li><a href="0002-tools-and-dependencies.html">02 Tools</a></li>
+        <li><a href="0003-gmail-reader.html">03 Gmail</a></li>
+        <li><a href="0004-smart-home.html">04 Smart home</a></li>
+        <li><a href="0005-nyc-specialist.html">05 NYC</a></li>
+        <li><a href="0006-specialists-together.html">06 Specialists</a></li>
+        <li><a href="0007-testing-agents.html">07 Tests</a></li>
+        <li><a href="0008-operating-your-agents.html">08 Operate</a></li>
+        <li><a href="../reference/personal-agents.html">Field reference</a></li>
+      </ol>
+    </details>
+  </nav>
+</header>
+<main id="lesson-content">
+  <p class="meta">Time: 30–45 minutes, in pieces · Win: read any code block in the course and say what each line does</p>
+
+  <p>The agent lessons assume Python you may not use every day: type hints, dataclasses, decorators, <code>async</code>. This page teaches exactly those pieces and nothing else. Read it once now, then come back to a section whenever a lesson's <strong>Python in this lesson</strong> box points here. Every output below was printed by the course's own Python.</p>
+
+  <nav class="primer-toc" aria-label="On this page">
+    <ol>
+      <li><a href="#which-python">Which Python runs your code</a></li>
+      <li><a href="#run-an-example">Run an example yourself</a></li>
+      <li><a href="#functions">Functions and type hints</a></li>
+      <li><a href="#none">None and “one of these types”</a></li>
+      <li><a href="#collections">Lists, dicts and comprehensions</a></li>
+      <li><a href="#dataclasses">Dataclasses</a></li>
+      <li><a href="#literal">Literal: a fixed set of choices</a></li>
+      <li><a href="#basemodel">Pydantic models</a></li>
+      <li><a href="#annotated">Annotated and Field: limits on a value</a></li>
+      <li><a href="#decorators">Decorators</a></li>
+      <li><a href="#errors">Errors: try, except, raise</a></li>
+      <li><a href="#with">with blocks</a></li>
+      <li><a href="#async">async and await</a></li>
+      <li><a href="#environment">Environment variables</a></li>
+      <li><a href="#read-a-tool">Read a whole lesson example</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="which-python">Which Python runs your code</h2>
+  <p>“Python” on this Mac is not one program. Typing <code>python3</code> runs whichever copy comes first on your <code>PATH</code>, and there are several:</p>
+  <pre><code>$ which -a python3
+/Library/Frameworks/Python.framework/Versions/3.14/bin/python3
+/Library/Frameworks/Python.framework/Versions/3.13/bin/python3
+/opt/homebrew/bin/python3
+/usr/local/bin/python3
+/usr/bin/python3
+
+$ python3 --version
+Python 3.14.0
+
+$ python3 -c "import pydantic_ai"
+ModuleNotFoundError: No module named 'pydantic_ai'</code></pre>
+  <p>Nothing is broken. Pydantic AI is installed only in the course project, inside its own virtual environment: a private folder of Python plus packages that belongs to one project. The course project is <code>lessons/personal-agent/</code>, and it pins Python 3.11. <code>uv</code> picks the right one for you:</p>
+  <pre><code>$ cd lessons/personal-agent
+$ uv run python --version
+Python 3.11.16
+
+$ uv run python -c "import pydantic_ai; print(pydantic_ai.__version__)"
+2.71.0</code></pre>
+  <div class="callout">
+    <p><strong>Rule for the whole course:</strong> run lesson code with <code>uv run python …</code> from inside <code>lessons/personal-agent/</code>. Plain <code>python3</code> is a different Python without the course's packages. There is no plain <code>python</code> command on this Mac at all.</p>
+  </div>
+
+  <h2 id="run-an-example">Run an example yourself</h2>
+  <ol>
+    <li>Open a terminal and go to the project: <code>cd "/Volumes/SANDISK USB/work/Cloudtransition/lessons/personal-agent"</code>. The quotes matter because the drive name has a space.</li>
+    <li>Create a file called <code>scratch.py</code> in that folder and paste one example into it.</li>
+    <li>Run it: <code>uv run python scratch.py</code>.</li>
+    <li>Change one thing, run it again, and predict the output before you look. That prediction is where the learning happens.</li>
+  </ol>
+  <p>Every example on this page runs offline. None of them calls a model, so none of them costs anything.</p>
+
+  <h2 id="functions">Functions and type hints</h2>
+  <p>A function takes inputs and returns a value. The words after a colon are <em>type hints</em>: notes saying what kind of value goes in. The arrow says what comes out. Python itself does not enforce hints, but Pydantic AI reads them to build tool schemas, so in this course they do real work.</p>
+  <pre><code>def greet(name: str, times: int = 1) -&gt; str:
+    return " ".join([f"Hello, {name}!"] * times)
+
+print(greet("Roosevelt"))
+print(greet("Roosevelt", times=2))</code></pre>
+  <pre class="output"><code>Hello, Roosevelt!
+Hello, Roosevelt! Hello, Roosevelt!</code></pre>
+  <ul>
+    <li><code>times: int = 1</code> is a default: leave it out and it is 1.</li>
+    <li><code>times=2</code> is a <em>keyword argument</em>: named at the call. The lessons pass most settings this way, as in <code>Agent("test", instructions="…")</code>.</li>
+    <li><code>f"Hello, {name}!"</code> is an <em>f-string</em>: the value of <code>name</code> is put into the text. <code>{topic!r}</code> prints it with quotes, which is useful in error messages.</li>
+  </ul>
+
+  <h2 id="none">None and “one of these types”</h2>
+  <p><code>None</code> means “no value”. A vertical bar in a type hint means “either”. So <code>str | None</code> reads “a string, or nothing”.</p>
+  <pre><code>def first_word(text: str) -&gt; str | None:
+    words = text.split()
+    return words[0] if words else None
+
+print(first_word("renew passport"), first_word(""))</code></pre>
+  <pre class="output"><code>renew None</code></pre>
+  <p>The line <code>words[0] if words else None</code> is a one-line if: the first value when the condition is true, otherwise the second. Lesson 4 uses the same shape: <code>True if person_approved else ToolDenied(…)</code>.</p>
+
+  <h2 id="collections">Lists, dicts and comprehensions</h2>
+  <p>A <em>list</em> is an ordered row of values: <code>list[str]</code>. A <em>dict</em> maps keys to values: <code>dict[str, str]</code> maps a text key to a text value. A <em>comprehension</em> builds a new list from an old one in one line.</p>
+  <pre><code>notes: dict[str, str] = {"NYC": "Use official city sources.", "Gmail": "Read-only."}
+
+print(sorted(notes))                               # keys, alphabetical
+print([len(text) for text in notes.values()])      # one length per value
+print([topic for topic, text in notes.items() if len(text) &gt; 12])</code></pre>
+  <pre class="output"><code>['Gmail', 'NYC']
+[26, 10]
+['NYC']</code></pre>
+  <p>Read a comprehension right to left: “for each <code>topic, text</code> in the notes, if the text is long, keep the <code>topic</code>.” Lessons 3, 7 and 8 use exactly this pattern to pull tool names out of a run's messages.</p>
+  <ul>
+    <li><code>notes["NYC"]</code> fails with <code>KeyError</code> if the key is missing.</li>
+    <li><code>notes.get("NYC")</code> returns <code>None</code> instead. Lesson 6 relies on this: <code>SPECIALISTS.get(route)</code> is <code>None</code> for a route that is not enabled.</li>
+    <li><code>{"a", "b"}</code> with no colons is a <em>set</em>: an unordered group used for fast “is this in it?” checks, like Lesson 5's <code>ALLOWED_SOURCES</code>.</li>
+  </ul>
+
+  <h2 id="dataclasses">Dataclasses</h2>
+  <p>A <em>class</em> describes a kind of object. <code>@dataclass</code> writes the boring parts for you: you list the fields with their types and Python creates the object for you. The lessons use dataclasses to bundle dependencies, such as an HTTP client and a token, into one object.</p>
+  <pre><code>from dataclasses import dataclass
+
+@dataclass
+class Notes:
+    by_topic: dict[str, str]
+
+n = Notes({"NYC": "Use official city sources."})
+print(n.by_topic["NYC"])
+print(n)</code></pre>
+  <pre class="output"><code>Use official city sources.
+Notes(by_topic={'NYC': 'Use official city sources.'})</code></pre>
+  <p><code>n.by_topic</code> reads a field with a dot. In a tool, <code>ctx.deps.by_topic</code> is the same thing one step further: <code>ctx</code> is the run context, <code>ctx.deps</code> is your <code>Notes</code> object.</p>
+
+  <h2 id="literal">Literal: a fixed set of choices</h2>
+  <p><code>Literal["on", "off"]</code> means “exactly one of these values”. In ordinary Python it is only a hint. In a Pydantic AI tool it becomes a rule the framework enforces, which is why the lessons use it for anything the model must not invent: light actions, borough names, router choices.</p>
+  <pre><code>from typing import Literal
+
+Action = Literal["on", "off"]   # a name for the type, reused below
+
+def set_light(action: Action) -&gt; str:
+    return f"light {action}"
+
+print(set_light("on"))</code></pre>
+  <pre class="output"><code>light on</code></pre>
+
+  <h2 id="basemodel">Pydantic models</h2>
+  <p>A Pydantic <code>BaseModel</code> looks like a dataclass but <em>checks</em> its values when it is created. This is the piece that makes agent output trustworthy in shape: a value that does not fit is refused with a clear message.</p>
+  <pre><code>from typing import Literal
+from pydantic import BaseModel, ValidationError
+
+class TaskSummary(BaseModel):
+    title: str
+    confidence: Literal["low", "medium", "high"]
+
+print(TaskSummary(title="Renew passport", confidence="high"))
+
+try:
+    TaskSummary(title="Renew passport", confidence="very")
+except ValidationError as exc:
+    print(exc.error_count(), "validation error:", exc.errors()[0]["msg"])</code></pre>
+  <pre class="output"><code>title='Renew passport' confidence='high'
+1 validation error: Input should be 'low', 'medium' or 'high'</code></pre>
+  <p>In the agent lessons you rarely create these yourself. You set <code>output_type=TaskSummary</code> and the framework validates what the model returns, asking the model again when it does not fit.</p>
+
+  <h2 id="annotated">Annotated and Field: limits on a value</h2>
+  <p><code>Annotated[int, Field(ge=1, le=5)]</code> reads “an integer, greater than or equal to 1 and less than or equal to 5”. The type comes first, the limits after. Lesson 3 uses this so the model cannot ask for a thousand search results.</p>
+  <pre><code>from typing import Annotated
+from pydantic import BaseModel, Field, ValidationError
+
+class Search(BaseModel):
+    query: Annotated[str, Field(min_length=2, max_length=160)]
+    limit: Annotated[int, Field(ge=1, le=5)] = 3
+
+print(Search(query="lease"))
+try:
+    Search(query="lease", limit=50)
+except ValidationError as exc:
+    print(exc.errors()[0]["msg"])</code></pre>
+  <pre class="output"><code>query='lease' limit=3
+Input should be less than or equal to 5</code></pre>
+
+  <h2 id="decorators">Decorators</h2>
+  <p>A line starting with <code>@</code> above a function is a <em>decorator</em>. It hands the function to something else as soon as Python reads it. <code>@agent.tool</code> means “register this function as a tool on that agent”. This tiny version shows the idea with a plain list:</p>
+  <pre><code>registry: list[str] = []
+
+def tool(func):
+    registry.append(func.__name__)   # remember the function's name
+    return func                      # give the function back unchanged
+
+@tool
+def find_note(topic: str) -&gt; str:
+    return notes.get(topic, "No note.")
+
+print(registry, find_note("NYC"))</code></pre>
+  <pre class="output"><code>['find_note'] Use official city sources.</code></pre>
+  <p>Pydantic AI's decorator does more: it reads the type hints and docstring to build the tool definition the model sees. The idea is the same: writing <code>@agent.tool</code> is how a function gets on the agent's list, and a function without it is invisible to the model.</p>
+
+  <h2 id="errors">Errors: try, except, raise</h2>
+  <p><code>raise</code> stops the current function with an error. <code>try</code>/<code>except</code> catches a specific error and decides what to do instead. <code>from None</code> hides the original error so the message stays clean.</p>
+  <pre><code>def read_note(topic: str) -&gt; str:
+    try:
+        return notes[topic]
+    except KeyError:
+        raise ValueError(f"No note named {topic!r}") from None
+
+try:
+    read_note("Weather")
+except ValueError as exc:
+    print("caught:", exc)</code></pre>
+  <pre class="output"><code>caught: No note named 'Weather'</code></pre>
+  <p>Lessons 2 and 3 build on this: raise <code>ModelRetry</code> when the <em>model</em> made a fixable mistake; raise your own error, like <code>ArchiveUnavailable</code>, when <em>your system</em> failed. A class like <code>class ArchiveUnavailable(RuntimeError):</code> is a new kind of error built on an existing one.</p>
+
+  <h2 id="with">with blocks</h2>
+  <p><code>with</code> sets something up, runs the indented block, and always cleans up afterwards, even if the block fails. Opening a file is the classic case; the file is closed for you.</p>
+  <pre><code>with open("scratch.py", encoding="utf-8") as fh:
+    print(fh.readline().strip())</code></pre>
+  <p>The testing lesson uses <code>with</code> for temporary changes: <code>with agent.override(model=TestModel()):</code> swaps in the fake model only inside the block, and <code>with capture_run_messages() as messages:</code> records a run only inside it.</p>
+
+  <h2 id="async">async and await</h2>
+  <p>Some work spends most of its time waiting: a web request, a smart-home call. <code>async def</code> marks a function that can wait without blocking everything else, and <code>await</code> marks the spot where it waits. You can only use <code>await</code> inside an <code>async def</code>, and a script starts the whole thing with <code>asyncio.run(…)</code>.</p>
+  <pre><code>import asyncio
+
+async def fetch(topic: str) -&gt; str:
+    await asyncio.sleep(0.01)          # stands in for a network call
+    return notes.get(topic, "No note.")
+
+async def main() -&gt; None:
+    a, b = await asyncio.gather(fetch("NYC"), fetch("Gmail"))
+    print(a, "|", b)
+
+asyncio.run(main())</code></pre>
+  <pre class="output"><code>Use official city sources. | Read-only.</code></pre>
+  <p>In the lessons: <code>agent.run_sync(…)</code> is the no-async version for scripts; <code>await agent.run(…)</code> is the same run inside async code. A line like <code>result = await router.run(question)</code> outside any <code>async def</code> is shorthand; in a real script, put it inside <code>async def main()</code> and call <code>asyncio.run(main())</code>.</p>
+
+  <h2 id="environment">Environment variables</h2>
+  <p>Settings that should not live in code, like file paths and secrets, come from <em>environment variables</em>: named values your terminal passes to the program.</p>
+  <pre><code>import os
+
+print(os.environ["KB_CLI"])                      # fails with KeyError if not set
+print(os.environ.get("MISSING_VAR", "not set"))  # safe default instead</code></pre>
+  <p>Set one for a single run with <code>KB_CLI=~/path/to/kb.py uv run python scratch.py</code>. Never paste a real key into a file you might share or commit.</p>
+
+  <h2 id="read-a-tool">Read a whole lesson example</h2>
+  <p>Here is the Lesson 2 tool again. Every line uses a piece from this page.</p>
+  <pre><code>@agent.tool                                             # decorators
+def find_note(ctx: RunContext[Notes], topic: str) -&gt; str:   # type hints
+    """Find a note by its exact topic name."""          # becomes the tool description
+    if topic not in ctx.deps.by_topic:                  # dict membership, dataclass field
+        return "No note matches that topic."
+    return ctx.deps.by_topic[topic]                     # dict lookup</code></pre>
+  <table>
+    <thead>
+      <tr><th>Piece</th><th>What it means here</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>@agent.tool</code></td><td>Put this function on the agent's list of tools.</td></tr>
+      <tr><td><code>RunContext[Notes]</code></td><td>The square brackets say what is inside: a run context whose <code>deps</code> is a <code>Notes</code>. Pydantic AI fills it in; the model never sees it.</td></tr>
+      <tr><td><code>topic: str</code></td><td>The one argument the model may choose. It must be text.</td></tr>
+      <tr><td><code>"""…"""</code></td><td>A <em>docstring</em>: the first text inside a function. Here it is the description the model reads.</td></tr>
+      <tr><td><code>-&gt; str</code></td><td>The tool returns text, which goes back to the model as the tool result.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Self-check</h2>
+  <details>
+    <summary>You run <code>python3 scratch.py</code> and get <code>ModuleNotFoundError: No module named 'pydantic_ai'</code>. What happened?</summary>
+    <p>You ran the Mac's default Python 3.14, which does not have the course packages. Run <code>uv run python scratch.py</code> from <code>lessons/personal-agent/</code> instead.</p>
+  </details>
+  <details>
+    <summary>What does <code>limit: Annotated[int, Field(ge=1, le=5)] = 3</code> allow?</summary>
+    <p>A whole number from 1 to 5, defaulting to 3 when it is left out. Anything else is refused with a validation error.</p>
+  </details>
+  <details>
+    <summary>Why can the model not set <code>ctx</code> in a tool?</summary>
+    <p>Only the tool's other arguments go into the schema the model sees. <code>ctx: RunContext[…]</code> is filled in by your application at run time.</p>
+  </details>
+
+  <nav class="lesson-nav" aria-label="Lesson navigation">
+    <a href="../reference/personal-agents.html"><span>Course reference</span><strong>Build pattern</strong></a>
+    <a href="0001-first-agent.html"><span>Next lesson</span><strong>Your first agent</strong></a>
+  </nav>
+  <ul class="source-list">
+    <li><a href="https://docs.python.org/3.11/tutorial/">The official Python 3.11 tutorial</a></li>
+    <li><a href="https://docs.python.org/3.11/library/dataclasses.html">dataclasses</a></li>
+    <li><a href="https://docs.python.org/3.11/library/asyncio.html">asyncio</a></li>
+    <li><a href="https://docs.pydantic.dev/latest/concepts/models/">Pydantic models</a></li>
+    <li><a href="https://docs.astral.sh/uv/guides/projects/">uv projects</a></li>
+  </ul>
+</main>
+<footer><p>Course mission: create safe personal agents for Gmail search, supported smart-home control, NYC questions, and future specialists.</p></footer>
+</body>
+</html>

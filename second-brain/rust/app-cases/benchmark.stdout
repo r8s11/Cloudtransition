@@ -1,0 +1,88 @@
+{
+  "status": "ok",
+  "disclaimer": "PROXY MEASUREMENT ONLY. Sizes are UTF-8 bytes; 'token proxy' = ceil(bytes/4). This is NOT a Claude /context reading and NOT billing. The baseline is a deterministic keyword scan that reads the top-K files whole; it is not a real default Claude session. Elapsed times measure this Python process only, with no model latency on either side. Answer correctness means an expected string from the question file appears in the text each side would hand to a model.",
+  "questions_file": "[CWD]/rust/fixtures/ws/second-brain/benchmark-questions.json",
+  "repeat": 1,
+  "baseline_files": 1,
+  "totals": {
+    "questions": 2,
+    "brain_answer_found": 2,
+    "baseline_answer_found": 1,
+    "brain_model_context_bytes": 500,
+    "baseline_model_context_bytes": 508,
+    "brain_token_proxy": 125,
+    "baseline_token_proxy": 127,
+    "context_ratio_baseline_over_brain": 1.02,
+    "brain_bytes_opened": 540,
+    "baseline_bytes_opened": 4104,
+    "brain_files_opened": 2,
+    "baseline_files_opened": 24,
+    "brain_elapsed_ms_median_per_question": [..]
+    "baseline_elapsed_ms_median_per_question": [..]
+    "brain_cheaper_questions": 1
+  },
+  "totals_technical_only": {
+    "questions": 0
+  },
+  "results": [
+    {
+      "id": "nebulizer",
+      "question": "what pressure does the nebulizer run at",
+      "technical": false,
+      "category": "",
+      "brain": {
+        "status": "ok",
+        "answer_found": true,
+        "files_opened": 1,
+        "bytes_opened": 159,
+        "model_context_bytes": 158,
+        "token_proxy": 40,
+        [..],
+        "source_path": "second-brain/memories/2026-11-10-nebulizer-settings-update.md",
+        "pointer": null,
+        "expected_path_hit": null
+      },
+      "baseline": {
+        "answer_found": false,
+        "files_opened": 12,
+        "bytes_opened": 2052,
+        "files_read_whole": [
+          "second-brain/memories/2026-11-09-nebulizer-settings.md"
+        ],
+        "model_context_bytes": 127,
+        "token_proxy": 32,
+        [..]
+      }
+    },
+    {
+      "id": "salsa",
+      "question": "how long do salsa peppers ferment",
+      "technical": false,
+      "category": "",
+      "brain": {
+        "status": "ok",
+        "answer_found": true,
+        "files_opened": 1,
+        "bytes_opened": 381,
+        "model_context_bytes": 342,
+        "token_proxy": 86,
+        [..],
+        "source_path": "projects/salsa/README.md",
+        "pointer": null,
+        "expected_path_hit": null
+      },
+      "baseline": {
+        "answer_found": true,
+        "files_opened": 12,
+        "bytes_opened": 2052,
+        "files_read_whole": [
+          "projects/salsa/README.md"
+        ],
+        "model_context_bytes": 381,
+        "token_proxy": 96,
+        [..]
+      }
+    }
+  ],
+  [..]
+}

@@ -1,0 +1,5 @@
+{
+  "status": "error",
+  "error": "invalid_input",
+  "message": "title must not be empty"
+}

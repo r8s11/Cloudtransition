@@ -86,7 +86,8 @@
 	align-items: start;
 }
 .host-panel {
-	background: var(--panel-hi);
+	background: var(--glass-hi);
+	backdrop-filter: var(--glass-blur);
 	border: 1px solid var(--border);
 	border-radius: var(--radius);
 	padding: 12px;

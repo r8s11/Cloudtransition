@@ -15,6 +15,7 @@
     <details>
       <summary><span>Course map</span><span class="course-progress">Lesson 2 of 8</span></summary>
       <ol class="course-links">
+        <li><a href="0000-python-for-this-course.html">00 Python</a></li>
         <li><a href="0001-first-agent.html">01 First agent</a></li>
         <li><a aria-current="step" href="0002-tools-and-dependencies.html">02 Tools</a></li>
         <li><a href="0003-gmail-reader.html">03 Gmail</a></li>
@@ -29,7 +30,17 @@
   </nav>
 </header>
 <main id="lesson-content">
-  <p class="meta">Time: 6 minutes · Win: expose a read-only lookup without handing the model a database</p>
+  <p class="meta">Time: 10 minutes · Win: expose a read-only lookup without handing the model a database, and let the model fix its own bad calls</p>
+  <details class="python-help">
+    <summary>Python in this lesson</summary>
+    <ul>
+      <li><code>@dataclass class Notes</code>: a small object that bundles your dependencies. <a href="0000-python-for-this-course.html#dataclasses">Dataclasses</a></li>
+      <li><code>dict[str, str]</code> and <code>topic not in ctx.deps.by_topic</code>: a dict and a membership test. <a href="0000-python-for-this-course.html#collections">Dicts</a></li>
+      <li><code>@agent.tool</code>: the decorator that puts a function on the agent's tool list. <a href="0000-python-for-this-course.html#decorators">Decorators</a></li>
+      <li><code>RunContext[Notes]</code> and <code>-&gt; str</code>: type hints the framework reads to build the tool. <a href="0000-python-for-this-course.html#read-a-tool">Read a whole tool</a></li>
+      <li><code>raise ModelRetry(f"No note named {topic!r}.")</code>: stop with an error message, built with an f-string. <a href="0000-python-for-this-course.html#errors">Errors</a></li>
+    </ul>
+  </details>
 
   <h2>Two different things</h2>
   <table>
@@ -75,6 +86,52 @@ result = agent.run_sync(
 )</code></pre>
   <p>The model sees the tool name, description, argument schema, and returned value. It does not receive the <code>Notes</code> object itself.</p>
 
+  <h2>What the model actually sees</h2>
+  <p>The function signature and docstring become the tool definition sent to the model. Document each argument in the docstring and that text becomes part of the schema too. This is the real definition the installed library builds for <code>find_note</code> once an <code>Args:</code> section is added:</p>
+  <pre><code>name:        find_note
+description: Find a note by its exact topic name.
+parameters:  {
+  "type": "object",
+  "properties": {
+    "topic": {
+      "type": "string",
+      "description": "One of the topic names the user already mentioned."
+    }
+  },
+  "required": ["topic"],
+  "additionalProperties": false
+}</code></pre>
+  <p>Two consequences follow. First, the docstring is model-facing text: write it for a reader that will act on it, and never put secrets or internal notes there. Second, <code>ctx: RunContext[Notes]</code> is absent from the schema. The model cannot see or set the dependency, whatever the prompt says.</p>
+
+  <h2>Let the model correct a bad call</h2>
+  <p>Models misspell arguments. When the mistake is the model's and it can fix it, raise <code>ModelRetry</code> with a message that says what was wrong. The framework hands that message back as the tool result and the model tries again. <a href="https://pydantic.dev/docs/ai/tools-toolsets/tools-advanced/#tool-retries">Tool retries</a></p>
+  <pre><code>from pydantic_ai import ModelRetry
+
+agent = Agent("test", deps_type=Notes, retries=2)
+
+@agent.tool
+def find_note(ctx: RunContext[Notes], topic: str) -&gt; str:
+    """Find a note by its exact topic name.
+
+    Args:
+        topic: One of the topic names the user already mentioned.
+    """
+    if topic not in ctx.deps.by_topic:
+        known = ", ".join(sorted(ctx.deps.by_topic))
+        raise ModelRetry(f"No note named {topic!r}. Known topics: {known}.")
+    return ctx.deps.by_topic[topic]</code></pre>
+  <p>In an offline run where the model first asks for <code>"nyc"</code>, the model receives <code>No note named 'nyc'. Known topics: NYC.</code>, asks again for <code>"NYC"</code>, and gets the note. If every attempt fails, the run stops with <code>UnexpectedModelBehavior</code> after <code>retries</code> tries instead of looping.</p>
+  <table>
+    <thead>
+      <tr><th>Situation</th><th>Do this</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>The model asked for something that does not exist, or used a wrong format.</td><td>Raise <code>ModelRetry</code> with the valid choices.</td></tr>
+      <tr><td>The archive, network or device failed.</td><td>Let the exception propagate, or return an explicit limitation. Retrying the model will not fix your infrastructure.</td></tr>
+      <tr><td>The request is outside what the tool is allowed to do.</td><td>Refuse in code. Do not list forbidden options in the retry message.</td></tr>
+    </tbody>
+  </table>
+
   <h2>Design the seam</h2>
   <ol>
     <li><strong>One read or one action.</strong> Write a normal function that does a single, bounded thing. Do: fetch one note by topic. Don't: "search my whole life and decide what to do."</li>
@@ -96,6 +153,10 @@ result = agent.run_sync(
     <summary>Why pass a client through dependencies?</summary>
     <p>It makes the resource explicit, replaceable in tests, and controlled by the app. It keeps secrets and connection setup out of model-facing instructions.</p>
   </details>
+  <details>
+    <summary>The note store is unreachable. Should the tool raise <code>ModelRetry</code>?</summary>
+    <p>No. <code>ModelRetry</code> is for mistakes the model can correct. An outage is your system's failure: let it surface as an error or an explicit limitation so the answer does not pretend the search succeeded.</p>
+  </details>
 
   <nav class="lesson-nav" aria-label="Lesson navigation">
     <a href="0001-first-agent.html"><span>Previous lesson</span><strong>Your first agent</strong></a>
@@ -105,6 +166,7 @@ result = agent.run_sync(
   <ul class="source-list">
     <li><a href="https://pydantic.dev/docs/ai/tools-toolsets/tools/">Function tools</a></li>
     <li><a href="https://pydantic.dev/docs/ai/core-concepts/dependencies/">Typed dependencies</a></li>
+    <li><a href="https://pydantic.dev/docs/ai/tools-toolsets/tools-advanced/">Tool retries and schemas</a></li>
   </ul>
 </main>
 <footer><p>One agent, one job, one narrow toolset. Expand only after the boundary is tested.</p></footer>

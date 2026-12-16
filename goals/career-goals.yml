@@ -10,7 +10,7 @@ vision:
     and Azure cloud services. Leverage existing AWS experience (Cloud Practitioner)
     and IT Support background to stand out as a well-rounded engineer who can bridge
     development, operations, and infrastructure support. Differentiate with cloud
-    security (AZ-500) and AI/ML foundations (AI-102) — the two fastest-growing
+    security (SC-500) and AI foundations (AI-901 → AI-103) — the two fastest-growing
     skill demands in the NYC market.
 
 long_term_goals:
@@ -27,254 +27,240 @@ long_term_goals:
       - LT-03 # Portfolio projects
 
   - id: LT-02
-    goal: Earn Azure DevOps Engineer Expert certification (AZ-400)
-    target_date: 2027-06
+    goal: Earn Agentic DevOps Engineer Expert certification (AZ-401)
+    target_date: 2027-12
     status: not_started
     success_criteria:
-      - Pass AZ-204 (Developer Associate) as prerequisite
-      - Pass AZ-400 exam
+      - Hold Azure Administrator Associate (AZ-104) as the prerequisite
+      - Pass AZ-401 exam
       - Update LinkedIn and resume with credential
     dependencies:
-      - ST-03 # AZ-204 prep
+      - ST-03 # AZ-104
+    # AZ-204 retired 2026-07-31 and AZ-400 retires 2027-02-01.
+    # AZ-401 (GA Dec 2026) accepts AZ-104 or GH-300 as the prerequisite.
 
   - id: LT-03
     goal: Build a production-quality portfolio with 3+ deployed cloud projects
-    target_date: 2027-01
+    target_date: 2027-12
     status: in_progress
     success_criteria:
-      - 3 projects live with public GitHub repos (20+ commits each)
+      - "3 projects live with public GitHub repos (20+ commits each):
+        dashboard-app on Azure Container Apps, az104-labs (Bicep + CLI), and a CI/CD pipeline project"
       - Each project uses CI/CD, IaC, and Azure deployment
       - Portfolio site live and linked on resume/LinkedIn
     dependencies:
-      - ST-01 # Task Manager MVP
-      - ST-02 # Docker & CI/CD skills
+      - ST-02 # Docker, ACR, Container Apps, GitHub Actions
+      - ST-03 # az104-labs repo
 
   - id: LT-04
     goal: Reach advanced proficiency in Python and JavaScript
-    target_date: 2027-12
+    target_date: 2028-06
     status: in_progress
     success_criteria:
       - Comfortable building REST APIs with FastAPI (Python)
       - Comfortable with React functional components and hooks
       - At least one full-stack project deployed per language
-    dependencies: []
+    dependencies:
+      - ST-01
+      - ST-04a
 
   - id: LT-05
-    goal: Earn Azure Security Engineer Associate certification (AZ-500)
-    target_date: 2027-03
+    goal: Earn Cloud and AI Security Engineer Associate certification (SC-500)
+    target_date: 2028-06
     status: not_started
     success_criteria:
-      - Complete Microsoft Learn AZ-500 learning path
-      - Pass AZ-500 exam
+      - Complete Microsoft Learn SC-500 learning path
+      - Pass SC-500 exam
       - Demonstrate cloud security skills in at least one portfolio project
     dependencies:
-      - ST-03  # AZ-204 builds Azure fluency first
+      - ST-03  # AZ-104 builds Azure fluency first
+    # AZ-500 retired 2026-08-31; SC-500 replaced it.
 
   - id: LT-06
-    goal: Build AI/ML foundational skills and earn AI-102 certification
-    target_date: 2027-06
+    goal: Build AI foundational skills and earn AI-103 certification
+    target_date: 2028-12
     status: not_started
     success_criteria:
-      - Complete AI-900 (Azure AI Fundamentals) as stepping stone
-      - Pass AI-102 (Azure AI Engineer Associate)
+      - Pass AI-901 (Azure AI Fundamentals) as stepping stone
+      - Pass AI-103 (Azure AI Apps and Agents Developer Associate)
       - Integrate an AI feature into one portfolio project
     dependencies:
-      - ST-03  # AZ-204 prerequisite Azure knowledge
+      - ST-07  # AI-901 first
+    # AI-900 and AI-102 retired 2026-06-30; AI-901 and AI-103 replaced them.
 
 short_term_goals:
   - id: ST-01
-    goal: Python foundations + SQL fundamentals + first automation script
-    target_date: 2026-04-15
+    goal: Python foundations + first automation script
+    target_date: 2027-01-31
     status: in_progress
     success_criteria:
       - Python Crash Course Ch 1-8 complete
-      - SQLBolt lessons 1-18 done
       - One Python automation script pushed to GitHub with clean README
       - GitHub repo with 20+ commits
     milestones:
       - task: Python Crash Course Ch 1-4 (variables, lists, loops, functions)
-        due_date: 2026-03-24
-        status: not_started
+        due_date: 2026-12-31
+        status: in_progress
       - task: Python Crash Course Ch 5-8 (dictionaries, classes, files, exceptions)
-        due_date: 2026-03-31
+        due_date: 2027-01-31
         status: not_started
-      - task: SQLBolt lessons 1-12
-        due_date: 2026-03-31
-        status: not_started
-      - task: SQLBolt lessons 13-18 (JOINs, subqueries, aggregations)
-        due_date: 2026-04-07
-        status: not_started
-      - task: Write and push first Python automation script
-        due_date: 2026-04-15
+      - task: Write and push first Python automation script (Saturday DevOps block)
+        due_date: 2027-01-31
         status: not_started
     dependencies: []
     blockers: []
+    # 2026-11-27: SQLBolt moved out; SQL now lives in ST-05 (skill-gaps plan).
 
   - id: ST-02
-    goal: Build FastAPI backend + Docker + CI/CD pipeline
-    target_date: 2026-05-31
+    goal: Containerize dashboard-app (FastAPI), deploy to Azure, add CI/CD
+    target_date: 2027-09-30
     status: not_started
     success_criteria:
-      - FastAPI REST API deployed to Azure App Service
-      - Containerized with Docker, image pushed to Azure Container Registry
+      - Dockerfile for dashboard-app; image pushed to Azure Container Registry
+      - Running on Azure Container Apps, deployed with Bicep
       - GitHub Actions CI/CD pipeline (lint, test, deploy)
-      - PostgreSQL or SQLite database with SQLAlchemy
     milestones:
-      - task: Build FastAPI CRUD API (Task Manager backend)
-        due_date: 2026-04-30
+      - task: Dockerfile for dashboard-app, run locally (AZ-104 compute lab)
+        due_date: 2027-02-28
         status: not_started
-      - task: Add database integration (SQLAlchemy + PostgreSQL/SQLite)
-        due_date: 2026-05-07
+      - task: az acr build + deploy to Container Apps with Bicep (AZ-104 compute lab)
+        due_date: 2027-03-31
         status: not_started
-      - task: Write basic tests with pytest
-        due_date: 2026-05-14
-        status: not_started
-      - task: Docker basics — build and run containers
-        due_date: 2026-05-14
-        status: not_started
-      - task: Write Dockerfile for FastAPI project
-        due_date: 2026-05-21
-        status: not_started
-      - task: GitHub Actions workflow for auto-deploy
-        due_date: 2026-05-28
-        status: not_started
-      - task: Deploy to Azure App Service
-        due_date: 2026-05-31
+      - task: GitHub Actions workflow — pytest, build image, deploy (AZ-401 prep)
+        due_date: 2027-09-30
         status: not_started
     dependencies:
-      - ST-01
+      - ST-03
     blockers: []
+    # 2026-11-27: the Task Manager backend is replaced by dashboard-app, which is
+    # already a FastAPI app with a pytest suite.
 
   - id: ST-03
-    goal: Begin AZ-204 Azure Developer Associate exam preparation
-    target_date: 2026-09-30
+    goal: Pass AZ-104 Azure Administrator Associate (prerequisite for AZ-401)
+    target_date: 2027-07-31
     status: not_started
     success_criteria:
-      - Complete Microsoft Learn AZ-204 learning path
-      - Score 70%+ on practice exams consistently
-      - Pass AZ-204 exam
+      - Work through plans/az104-study-plan.md (Linux VM labs, Azure CLI + Python, Bicep)
+      - Score 70%+ on the free Microsoft Learn practice assessment consistently
+      - Pass AZ-104 exam
     milestones:
-      - task: Enroll in AZ-204 learning path on Microsoft Learn
-        due_date: 2026-06-01
+      - task: Start AZ-104 in the Fri 1:00–2:30 slot + Saturday DevOps block (~2.5 h/week)
+        due_date: 2027-02-05
         status: not_started
-      - task: Complete Azure Functions and App Service modules
-        due_date: 2026-07-31
+      - task: Compute and container labs (ACR, Container Apps, Linux VMs)
+        due_date: 2027-03-31
         status: not_started
-      - task: Complete Cosmos DB and storage modules
-        due_date: 2026-08-31
+      - task: Identity/governance, storage and networking labs
+        due_date: 2027-06-30
         status: not_started
-      - task: Take and pass AZ-204 exam
-        due_date: 2026-09-30
+      - task: Monitoring labs, practice assessment at 70%+, take the exam
+        due_date: 2027-07-31
         status: not_started
-    dependencies:
-      - ST-01
+    dependencies: []
     blockers: []
+    # Mon/Wed learning slots stay on plans/skill-gaps-learning-plan.md (Feb–Jun 2027).
 
   - id: ST-04a
-    goal: Learn React and build full-stack portfolio project
-    target_date: 2026-09-30
+    goal: Learn React and build a frontend for dashboard-app's API
+    target_date: 2028-03-31
     status: not_started
     success_criteria:
       - React fundamentals complete (JSX, components, props, useState, useEffect)
-      - React frontend connected to FastAPI backend (from ST-02)
-      - Full-stack Task Manager deployed (React + FastAPI + PostgreSQL)
+      - React frontend calling the dashboard-app API
+      - Deployed (Static Web Apps + Container Apps)
     milestones:
       - task: React fundamentals — JSX, components, props
-        due_date: 2026-08-15
+        due_date: 2028-01-31
         status: not_started
-      - task: useState, useEffect, and API calls with fetch/axios
-        due_date: 2026-08-31
+      - task: useState, useEffect, and API calls with fetch
+        due_date: 2028-02-29
         status: not_started
-      - task: Build React frontend for FastAPI Task Manager backend
-        due_date: 2026-09-15
-        status: not_started
-      - task: Deploy full-stack app (React Static Web Apps + API App Service)
-        due_date: 2026-09-30
+      - task: Build and deploy the React frontend
+        due_date: 2028-03-31
         status: not_started
     dependencies:
-      - ST-02  # Python backend must exist before adding React frontend
+      - ST-02  # backend must be deployed before adding a React frontend
     blockers: []
+    # Deferred behind the cert spine: the 2026-05 job plan ruled out full-stack dev roles.
 
   - id: ST-05
     goal: Complete SQL to intermediate level with a real project
-    target_date: 2026-06-30
+    target_date: 2027-06-02
     status: not_started
     success_criteria:
-      - SQLBolt all lessons completed
+      - Learn SQL in a Month of Lunches, lessons 1-24
       - Write complex queries (JOINs, subqueries, aggregations)
-      - Use SQL in at least one portfolio project backend
+      - "Proof: 10 saved queries over job-search data (skill-gaps plan track 5)"
     milestones:
-      - task: Complete SQLBolt lessons 1-18
-        due_date: 2026-04-30
+      - task: Lessons 1-12
+        due_date: 2027-05-24
         status: not_started
-      - task: Practice with Mode Analytics SQL tutorial
-        due_date: 2026-05-31
-        status: not_started
-      - task: Integrate PostgreSQL into FastAPI project (ST-04a)
-        due_date: 2026-06-30
+      - task: Lessons 13-24 + 10 saved queries
+        due_date: 2027-06-02
         status: not_started
     dependencies: []
     blockers: []
+    # Scheduled by plans/skill-gaps-learning-plan.md (Mon/Wed slots).
 
   - id: ST-06
-    goal: Begin cloud security learning path toward AZ-500
-    target_date: 2026-12-31
+    goal: Begin cloud security learning path toward SC-500
+    target_date: 2028-03-31
     status: not_started
     success_criteria:
-      - Complete Microsoft Learn AZ-500 modules (identity, platform protection, data/app security)
+      - Complete Microsoft Learn SC-500 modules
       - Set up a security-hardened Azure project with RBAC and Key Vault
     milestones:
       - task: Review Security+ concepts (refresh expired knowledge)
-        due_date: 2026-10-15
+        due_date: 2028-01-31
         status: not_started
-      - task: Complete AZ-500 identity & access management modules
-        due_date: 2026-11-15
+      - task: Complete first half of the SC-500 learning path
+        due_date: 2028-02-29
         status: not_started
-      - task: Complete AZ-500 platform protection modules
-        due_date: 2026-12-15
+      - task: Complete second half of the SC-500 learning path
+        due_date: 2028-03-31
         status: not_started
     dependencies:
       - ST-03
     blockers: []
 
   - id: ST-07
-    goal: Start AI foundations with AI-900 Azure AI Fundamentals
-    target_date: 2027-03-31
+    goal: Start AI foundations with AI-901 Azure AI Fundamentals
+    target_date: 2028-09-30
     status: not_started
     success_criteria:
-      - Complete Microsoft Learn AI-900 learning path
-      - Pass AI-900 certification exam
-      - Understand core AI/ML concepts (NLP, computer vision, generative AI)
+      - Complete Microsoft Learn AI-901 learning path
+      - Pass AI-901 certification exam
+      - Understand core AI concepts (generative and agentic AI, NLP, computer vision)
     milestones:
-      - task: Enroll in AI-900 learning path on Microsoft Learn
-        due_date: 2027-01-15
+      - task: Enroll in AI-901 learning path on Microsoft Learn
+        due_date: 2028-07-15
         status: not_started
-      - task: Complete all AI-900 modules
-        due_date: 2027-02-28
+      - task: Complete all AI-901 modules
+        due_date: 2028-08-31
         status: not_started
-      - task: Take and pass AI-900 exam
-        due_date: 2027-03-31
+      - task: Take and pass AI-901 exam
+        due_date: 2028-09-30
         status: not_started
     dependencies: []
     blockers: []
 
   - id: ST-04
-    goal: Read The Phoenix Project and Python Crash Course (Ch 1-8+)
-    target_date: 2026-03-31
-    status: in_progress
+    goal: Read The Phoenix Project
+    target_date: 2027-02-28
+    status: not_started
     success_criteria:
-      - The Phoenix Project Ch 1-8 read by end of Week 1
-      - Python Crash Course Ch 1-4 read by end of Week 1
-      - Brief reflection notes written after each book
+      - The Phoenix Project read
+      - Brief reflection notes written
     milestones:
-      - task: The Phoenix Project — Ch 1-8
-        due_date: 2026-03-09
+      - task: The Phoenix Project — Ch 1-17
+        due_date: 2027-01-31
         status: not_started
-      - task: Python Crash Course — Ch 1-4
-        due_date: 2026-03-09
+      - task: Finish the book + reflection notes
+        due_date: 2027-02-28
         status: not_started
     dependencies: []
     blockers: []
+    # Leisure reading, outside the learning slots. Python Crash Course tracked in ST-01.
 
 quarterly_objectives:
   q1_2026:
@@ -295,18 +281,33 @@ quarterly_objectives:
     - Start Kubernetes / AKS fundamentals
     - Begin AZ-204 study and practice exams
   q4_2026:
-    - Pass AZ-204 Azure Developer Associate exam
-    - "Begin AZ-500 cloud security learning path (ST-06)"
-    - Deploy full-stack app (React + FastAPI + Docker + CI/CD)
-    - Polish portfolio — 3 live projects, README docs, LinkedIn updated
+    - "Renew AWS CCP (deadline Dec 23) and take the SC-900 practice check (current learning block)"
+    - "Python Crash Course Ch 1-4 (ST-01)"
   q1_2027:
-    - Continue AZ-500 preparation and take exam
-    - Start AZ-400 DevOps Engineer Expert preparation
-    - "Begin AI-900 Azure AI Fundamentals (ST-07)"
+    - "Jan: PowerShell, Entra/Intune case study, macOS/Jamf (TASKS.md); Python Ch 5-8 + first script (ST-01)"
+    - "Feb–Mar: AZ-104 compute labs on Fri + Sat — Dockerize dashboard-app, deploy to Container Apps (ST-02, ST-03)"
+    - "Feb–Mar: skill-gaps plan on Mon/Wed — Google Workspace, APIs, networking"
+    - Read The Phoenix Project (ST-04)
   q2_2027:
-    - Pass AI-900 and begin AI-102 preparation
-    - Pass AZ-400 DevOps Engineer Expert exam
-    - Integrate AI feature into one portfolio project
+    - "AZ-104 identity, storage and networking labs (ST-03)"
+    - "Skill-gaps plan: security ops, SQL (ST-05), ITIL — ends mid-June"
+  q3_2027:
+    - "Pass AZ-104 by Jul 31 (ST-03)"
+    - "Aug–Sep: AZ-401 prep — GitHub Actions pipeline for dashboard-app (ST-02)"
+    - "Mon/Wed: Intune deepening — compliance, Autopilot, app protection (by Aug 31)"
+  q4_2027:
+    - "AZ-401 prep: Azure DevOps + GitHub, GitHub Copilot, YAML/KQL/Bicep; pass by Dec 31 (LT-02)"
+    - "Portfolio: 3 live projects, README docs, LinkedIn updated (LT-03)"
+    - "Mon/Wed: Active Directory + Group Policy (by Oct 29)"
+  q1_2028:
+    - "SC-500 learning path (ST-06); React frontend for dashboard-app (ST-04a)"
+  q2_2028:
+    - "Pass SC-500 (LT-05)"
+    - "Land a DevOps / Cloud Engineer role (LT-01)"
+  q3_2028:
+    - "Pass AI-901 (ST-07)"
+  q4_2028:
+    - "Pass AI-103 and integrate an AI feature into one portfolio project (LT-06)"
 
 reviews:
   - date: 2026-02-27
@@ -317,6 +318,18 @@ reviews:
       GitHub account and Azure free account created.
       First React app built with Vite.
       Holding AWS Solutions Architect cert (expires 2026-12) and AZ-900.
+  - date: 2026-11-27
+    notes: |
+      Re-committed to the DevOps vision after the 2026 job-search pause.
+      Cert path rebuilt for Microsoft's 2026 retirements:
+        AZ-204 → retired 2026-07-31 (replacement AI-200 is not an AZ-401 prerequisite)
+        AZ-400 → retires 2027-02-01; replaced by AZ-401 Agentic DevOps Engineer Expert
+        AZ-500 → SC-500; AI-900 → AI-901; AI-102 → AI-103
+      New spine: AZ-104 (by 2027-07-31) → AZ-401 (by 2027-12). SC-500 and AI tracks follow in 2028.
+      Learning slots split Feb–Jul 2027: Mon/Wed = skill-gaps plan, Fri + Sat = AZ-104.
+      Progress (self-reported): ST-01 partly done; ST-02, ST-04, ST-04a, ST-05 not started.
+      ST-02 now targets dashboard-app instead of the unbuilt Task Manager; SQL moved to ST-05;
+      React (ST-04a) deferred to 2028.
 
 notes: |
   Review this file monthly to track progress and adjust timelines.
@@ -324,7 +337,7 @@ notes: |
   Celebrate completed milestones!
 
   Current strengths to leverage:
-    - AWS Solutions Architect cert (intermediate AWS experience)
+    - AWS Certified Cloud Practitioner (renewal due 2026-12-23)
     - Azure Fundamentals (AZ-900)
     - IT Support Engineer experience (troubleshooting, infrastructure, systems)
     - Git (advanced, 5 years)
@@ -337,7 +350,7 @@ notes: |
     - Python / FastAPI (back-end fundamentals)
 
   NYC market differentiators (added 2026-03-16):
-    - Cloud Security (AZ-500) — leverages expired Security+ foundation
-    - AI/ML Foundations (AI-900 → AI-102) — 1 in 5 NYC tech jobs require AI skills
+    - Cloud Security (SC-500) — leverages expired Security+ foundation
+    - AI Foundations (AI-901 → AI-103) — 1 in 5 NYC tech jobs require AI skills
     - SQL intermediate+ — near-universal requirement across roles
     - Python acceleration — scripting fluency critical for DevOps automation

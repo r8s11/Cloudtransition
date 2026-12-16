@@ -48,7 +48,7 @@ Reliable IT Engineer with 7+ years of experience delivering hands-on technical s
 
 **Peak Scientific** — Westford, MA (Remote) | Apr 2024 – Feb 2026
 
-- Deliver Tier 1 and Tier 2 IT support to 200+ employees across North America, collaborating with global IT teams in India and Europe
+- Resolve Tier 1 and Tier 2 issues for 200+ employees across North America, collaborating with global IT teams in India and Europe
 - Maintain 95%+ SLA compliance by efficiently triaging and resolving service requests and incidents in Zendesk
 - Provide end-to-end troubleshooting for hardware, software, network, and application issues — in person and remote
 - Manage complete new-hire equipment setups: laptops, mobile devices, printers, software installations, and account provisioning
@@ -81,7 +81,7 @@ Reliable IT Engineer with 7+ years of experience delivering hands-on technical s
 **Ventus Therapeutics** — Waltham, MA | Jul 2022 – Jun 2023
 
 - Co-managed the Microsoft 365 tenant for 100+ users: provisioning, licensing, security, and compliance configurations
-- **Built Jira Service Management from the ground up** — designed workflows, SLAs, and categories to formalize IT support
+- **Built Jira Service Management from the ground up** — designed workflows, SLAs, and categories to formalize service management
 - **Introduced GitHub Enterprise** for the development team, enabling modern version control and collaboration
 - **Created centralized SQL Server infrastructure** for lab data management, improving researcher accessibility
 - Managed IT inventory and hardware tracking; ensured accurate asset records across the organization

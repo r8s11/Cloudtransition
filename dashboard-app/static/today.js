@@ -29,25 +29,16 @@
 	const inboxCount = document.getElementById("inboxCount");
 	const inboxEmpty = document.getElementById("inboxEmpty");
 
-	captureForm.addEventListener("submit", (e) => {
-		e.preventDefault();
-		const submit = captureForm.querySelector("button");
-		submit.disabled = true;
-		let schedule;
-		try {
-			schedule = window.dashboardCalendar.readSchedule(captureForm);
-		} catch (error) {
-			captureStatus.textContent = error.message;
-			submit.disabled = false;
-			return;
-		}
-		post("/api/capture", { text: captureInput.value, schedule })
+	/** POST one capture and add its row to the Inbox. Resolves with the server
+	 *  body; rejects with an Error carrying the message to show. Global so the
+	 *  neon calendar's "add to this day" form (neon-today.js) reuses it. */
+	function capture(text, schedule) {
+		return post("/api/capture", { text, schedule })
+			.catch(() => {
+				throw new Error("network error");
+			})
 			.then(({ ok, body }) => {
-				if (!ok) {
-					captureStatus.textContent = errorText(body);
-					captureStatus.className = "run-status is-failed";
-					return;
-				}
+				if (!ok) throw new Error(errorText(body));
 				const row = document.createElement("div");
 				row.className = "task-item";
 				const box = document.createElement("div");
@@ -70,12 +61,31 @@
 				bindTaskCheck(box);
 				inboxCount.textContent = String(inboxList.children.length);
 				inboxEmpty.hidden = true;
+				return body;
+			});
+	}
+	window.dashboardCapture = capture;
+
+	captureForm.addEventListener("submit", (e) => {
+		e.preventDefault();
+		const submit = captureForm.querySelector("button");
+		submit.disabled = true;
+		let schedule;
+		try {
+			schedule = window.dashboardCalendar.readSchedule(captureForm);
+		} catch (error) {
+			captureStatus.textContent = error.message;
+			submit.disabled = false;
+			return;
+		}
+		capture(captureInput.value, schedule)
+			.then((body) => {
 				captureForm.reset();
-				captureStatus.textContent = `Saved locally to TASKS.md:${body.line}. Google outcome appears in Upcoming calendar.`;
+				captureStatus.textContent = `Saved locally to TASKS.md:${body.line}. Google outcome appears in the calendar.`;
 				captureStatus.className = "run-status is-done";
 			})
-			.catch(() => {
-				captureStatus.textContent = "network error";
+			.catch((error) => {
+				captureStatus.textContent = error.message;
 				captureStatus.className = "run-status is-failed";
 			})
 			.finally(() => {

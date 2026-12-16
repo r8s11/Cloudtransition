@@ -2,6 +2,94 @@
 {% set role = skill_gaps.role %}
 {% set kinds = {"required": "Required", "preferred": "Preferred", "alternative": "Alternative"} %}
 {% set sections = {"technical_skills": "Technical skills", "soft_skills": "Soft skills", "certifications": "Certifications", "skills_to_develop": "Skills to develop"} %}
+{# Master skills rows a demanded skill can join; empty when master.md is missing or its Skills section is unreadable. #}
+{% set cv_rows = base_cv.doc.skills | map(attribute="category") | list if base_cv and "skills" not in (base_cv.doc.errors | map(attribute="section") | list) else [] %}
+{% macro cv_add(skill, rows, pick, inv_category="") %}
+<form class="skill-add-form skill-cv-form" data-skill-cv-add data-skill-name="{{ skill }}" data-inventory-category="{{ inv_category }}">
+  <label class="skill-cv-row">
+    <span class="skill-gap-sr">Skills row in master.md for {{ skill }}</span>
+    <select class="run-select" name="category">
+      {% for category in rows %}<option value="{{ category }}"{% if category == pick %} selected{% endif %}>{{ category }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="skill-add-check"><input type="checkbox" name="building"> Currently building</label>
+  <button type="submit" aria-label="Add {{ skill }} to base CV">Add to base CV</button>
+</form>
+{% endmacro %}
+{% macro confirm_btn(row) %}
+<button type="button" class="skill-gap-confirm{% if row.confirmed %} is-confirmed{% endif %}" data-skill-confirm="{{ row.skill }}" aria-pressed="{{ 'true' if row.confirmed else 'false' }}" title="{{ 'You marked this as a skill you have. Select to undo.' if row.confirmed else 'Mark this as a skill you have and are comfortable with. It moves down the priorities.' }}">{{ "Have it" if row.confirmed else "I have this" }}</button>
+{% endmacro %}
+{# "4 required · 1 preferred only": zero counts are left out; numbers are measured values. #}
+{% macro demand(row) %}{% for n, label in [(row.required, "required"), (row.preferred, "preferred only"), (row.alternative, "as an alternative")] if n %}{% if not loop.first %} · {% endif %}<span class="skill-gap-num">{{ n }}</span> {{ label }}{% endfor %}{% endmacro %}
+{% macro requirement(item, kinds, sections, stale=false) %}
+{# Colour repeats the label: green covered, yellow needs your action, blue already planned; system states stay grey. #}
+{% set states = {"Evidence found": "ok", "Practice or verify": "act", "Document evidence": "act", "Not recorded": "act", "Learn or improve": "plan"} %}
+<li>
+  <details>
+    <summary>
+      <strong>{{ item.skill or "Unresolved requirement" }}</strong>
+      <span class="skill-gap-note">{{ kinds.get(item.kind, "Required" if item.section == "required_skills" else "Preferred") }}{% if not (stale and item.label == "Evidence unavailable") %} <span class="skill-gap-state"{% if states[item.label] %} data-state="{{ states[item.label] }}"{% endif %}>{{ item.label }}</span>{% endif %}</span>
+    </summary>
+    <p class="skill-gap-quote">{{ item.text }}</p>
+    {% if item.evidence is defined %}
+      {% for ref in [item.evidence.inventory, item.evidence.target] if ref %}
+      <p class="skill-gap-note">Inventory · {{ sections[ref.section] }} · {{ ref.name }}{% if ref.proficiency %} ({{ ref.proficiency }}){% endif %}</p>
+      {% endfor %}
+      {% if item.evidence.cv %}
+      <p class="skill-gap-note">Base CV · {{ item.evidence.cv.name }}{% if item.evidence.cv.lines %} · master lines {{ item.evidence.cv.lines|join(', ') }}{% endif %}</p>
+      {% elif item.evidence.in_progress %}
+      <p class="skill-gap-note">Base CV · {{ item.evidence.in_progress.name }} (in progress)</p>
+      {% endif %}
+    {% endif %}
+      {% for ex in item.linked if item.linked is defined %}
+      <p class="skill-gap-note">Your example · {{ ex.kind }} · {{ ex.example }}</p>
+      {% endfor %}
+  </details>
+</li>
+{% endmacro %}
+{# Chart status -> (pill state, word). The word says what to do; the colour repeats it. #}
+{% set chart_states = {"add": ("act", "Add to CV"), "record": ("act", "Not recorded"), "verify": ("act", "Verify"), "learning": ("plan", "Learning")} %}
+{% set chart = skill_gaps.analysis.chart %}
+{% if not coverage.base_cv_available %}
+<section class="card skill-gap-stale" role="alert" aria-labelledby="skill-gap-stale-title">
+  <h3 class="card-title" id="skill-gap-stale-title">Agent copy out of date</h3>
+  <p class="skill-gap-note">base-cv.json no longer matches master.md, so evidence is hidden below. Missing evidence does not prove a gap. Rebuild the copy to bring the evidence back.</p>
+  <div class="skill-gap-bulk">
+    <button type="button" class="action-btn" data-skill-rebuild>Rebuild agent copy</button>
+    <span class="skill-gap-note" data-skill-rebuild-status role="status"></span>
+  </div>
+</section>
+{% endif %}
+{% if chart %}
+{% set ns = namespace(top=1) %}
+{% for row in chart %}{% set ns.top = [ns.top, row.required + row.preferred + row.alternative] | max %}{% endfor %}
+<section class="card skill-gap-chart" aria-labelledby="skill-gap-chart-title">
+  <div class="skill-gap-chart-head">
+    <h3 class="card-title" id="skill-gap-chart-title">Most asked for in saved postings</h3>
+    <p class="skill-gap-legend" aria-hidden="true"><span data-kind="required">Required</span><span data-kind="preferred">Preferred only</span><span data-kind="alternative">Alternative</span></p>
+  </div>
+  <p class="skill-gap-note">Bar length is how many saved postings ask for the skill; the pill says what to do with it. Select a bar to open its row below. Ranked by required mentions, then preferred.</p>
+  <ol class="skill-gap-bars">
+    {% for row in chart %}
+    {% set total = row.required + row.preferred + row.alternative %}
+    {% set state, word = ("ok", "Have it") if row.have else chart_states[row.status] %}
+    <li>
+      <button type="button" class="skill-gap-bar" data-gap-jump="{{ row.anchor }}"
+        aria-label="{{ row.skill }}: {{ row.required }} required, {{ row.preferred }} preferred only, {{ row.alternative }} as an alternative. {{ word }}. Open its row.">
+        <span class="skill-gap-bar-name" title="{{ row.skill }}">{{ row.skill }}</span>
+        <span class="skill-gap-bar-track" aria-hidden="true">
+          {% for kind, n in [("required", row.required), ("preferred", row.preferred), ("alternative", row.alternative)] if n %}
+          <span data-kind="{{ kind }}" style="width: {{ (n / ns.top * 100) | round(2) }}%"></span>
+          {% endfor %}
+        </span>
+        <span class="skill-gap-bar-total skill-gap-num" aria-hidden="true">{{ total }}</span>
+        <span class="skill-gap-state" data-state="{{ state }}" aria-hidden="true">{{ word }}</span>
+      </button>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
 <div class="skill-gap-columns">
   <section class="card" aria-labelledby="skill-gap-prep-title">
     <h3 class="card-title" id="skill-gap-prep-title">Role prep</h3>
@@ -17,30 +105,26 @@
     </label>
     {% if role.has_reading %}
       {% if role.source_url %}<p class="skill-gap-note"><a href="{{ role.source_url }}" target="_blank" rel="noopener noreferrer">Source posting</a></p>{% endif %}
+      {% if not role.status %}
+      {# Not in the tracker: a learning target. Its skills already count in the demand list. #}
+      <p class="skill-gap-note">Learning target: its skills count toward demand. Not in your tracker. <button type="button" class="action-btn action-btn-ghost" data-skill-lead data-job-id="{{ role.job_id }}" data-company="{{ role.company }}" data-title="{{ role.title }}" data-url="{{ role.source_url }}">Add as a lead</button></p>
+      <p class="skill-gap-note" data-skill-lead-status role="status"></p>
+      {% endif %}
       {% if role.requirements %}
-      <ul class="skill-gap-list">
-        {% for item in role.requirements %}
-        <li>
-          <details>
-            <summary>
-              <strong>{{ item.skill or "Unresolved requirement" }}</strong>
-              <span class="skill-gap-note">{{ kinds.get(item.kind, "Required" if item.section == "required_skills" else "Preferred") }} · {{ item.label }}</span>
-            </summary>
-            <p class="skill-gap-quote">{{ item.text }}</p>
-            {% if item.evidence is defined %}
-              {% for ref in [item.evidence.inventory, item.evidence.target] if ref %}
-              <p class="skill-gap-note">Inventory · {{ sections[ref.section] }} · {{ ref.name }}{% if ref.proficiency %} ({{ ref.proficiency }}){% endif %}</p>
-              {% endfor %}
-              {% if item.evidence.cv %}
-              <p class="skill-gap-note">Base CV · {{ item.evidence.cv.name }}{% if item.evidence.cv.lines %} · master lines {{ item.evidence.cv.lines|join(', ') }}{% endif %}</p>
-              {% elif item.evidence.in_progress %}
-              <p class="skill-gap-note">Base CV · {{ item.evidence.in_progress.name }} (in progress)</p>
-              {% endif %}
-            {% endif %}
-          </details>
-        </li>
-        {% endfor %}
-      </ul>
+      {# Gaps lead; requirements your evidence covers, and ones the reader could not parse, wait behind a count. #}
+      {% set settled = ["Evidence found", "Needs review"] %}
+      {% set open_items = role.requirements | rejectattr("label", "in", settled) | list %}
+      {% set covered = role.requirements | selectattr("label", "equalto", "Evidence found") | list %}
+      {% set review = role.requirements | selectattr("label", "equalto", "Needs review") | list %}
+      {% if open_items %}
+      <ul class="skill-gap-list">{% for item in open_items %}{{ requirement(item, kinds, sections, not coverage.base_cv_available) }}{% endfor %}</ul>
+      {% else %}<p class="skill-gap-note">Your evidence covers every requirement read from this posting.</p>{% endif %}
+      {% for group, label in [(covered, "covered by your evidence"), (review, "need review (not parsed into a skill)")] if group %}
+      <details class="skill-gap-fold">
+        <summary><span class="skill-gap-num">{{ group | length }}</span> {{ label }}</summary>
+        <ul class="skill-gap-list">{% for item in group %}{{ requirement(item, kinds, sections, not coverage.base_cv_available) }}{% endfor %}</ul>
+      </details>
+      {% endfor %}
       {% else %}<p class="skill-gap-note">No skill requirements were identified in this reading.</p>{% endif %}
     {% else %}
       <p class="skill-gap-note">No saved reading for this role. <a href="/#interviews">Read posting in Interviews</a>.</p>
@@ -52,41 +136,107 @@
     </ul>
     {% endif %}
     {% else %}
-    <p class="skill-gap-note">No roles to prepare for yet. <a href="/#interviews">Read a posting in Interviews</a>.</p>
+    <p class="skill-gap-note">No roles to prepare for yet. Paste a posting link into Read a posting above.</p>
     {% endif %}
   </section>
   <section class="card" aria-labelledby="skill-gap-demand-title">
     <h3 class="card-title" id="skill-gap-demand-title">Demand across postings</h3>
     {% if coverage.readings_available %}
-    <p class="skill-gap-note"><strong>{{ coverage.readings }} distinct saved {{ "posting" if coverage.readings == 1 else "postings" }}</strong> · Ranked by required mentions, then preferred.</p>
+    <p class="skill-gap-note"><strong>{{ coverage.readings }} distinct saved {{ "posting" if coverage.readings == 1 else "postings" }}</strong> · Ranked by required mentions, then preferred.{% if coverage.invalid or coverage.unresolved %} Partial coverage: {{ coverage.invalid }} skipped, {{ coverage.unresolved }} with unresolved requirements.{% endif %}</p>
     {% else %}<p class="skill-gap-note">Saved readings unavailable. Check the workspace and run again.</p>{% endif %}
     {% if not coverage.inventory_available %}<p class="skill-gap-note">Skills inventory unavailable. Missing evidence does not prove a gap.</p>{% endif %}
     {% if not coverage.base_cv_available %}<p class="skill-gap-note">Current base CV unavailable. Rebuild it if the master résumé changed.</p>{% endif %}
-    {% if coverage.invalid or coverage.unresolved %}
-    <p class="skill-gap-note">Partial coverage · {{ coverage.invalid }} skipped · {{ coverage.unresolved }} with unresolved requirements.</p>
+    {% if skill_gaps.analysis.on_hand and cv_rows %}
+    <h4 class="skill-gap-subhead" id="skill-gap-on-hand-title">Yours already, missing from the base CV</h4>
+    <p class="skill-gap-note">Postings ask for these and your skills inventory records them, but master.md does not list them. Check each Skills row, or ask Jev to pick them, then add. Each add offers the change to your ready-to-send résumés in the Base CV tab.</p>
+    {% set n_on_hand = skill_gaps.analysis.on_hand | length %}
+    <div class="skill-gap-bulk">
+      <button type="button" class="action-btn" data-skill-add-all>Add all {{ n_on_hand }} to base CV</button>
+      <button type="button" class="action-btn action-btn-ghost" data-skill-jev-rows>Ask Jev for rows</button>
+      <span class="skill-gap-note">Jev API · paid · one request for all {{ n_on_hand }}</span>
+    </div>
+    <ul class="skill-gap-list" aria-labelledby="skill-gap-on-hand-title" data-skill-on-hand>
+      {% for row in skill_gaps.analysis.on_hand %}
+      <li id="{{ row.anchor }}" tabindex="-1">
+        <p class="skill-gap-head"><strong>{{ row.skill }}</strong> <span class="skill-gap-note">· {{ demand(row) }} · in your inventory{% if row.inventory and row.inventory.proficiency %} as <span class="skill-gap-level" data-level="{{ row.inventory.proficiency | lower }}">{{ row.inventory.proficiency }}</span>{% endif %}</span></p>
+        {{ cv_add(row.skill, cv_rows, cv_row(row.inventory.category if row.inventory else "", cv_rows), row.inventory.category if row.inventory else "") }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% if skill_gaps.analysis.ranking %}<h4 class="skill-gap-subhead">To learn or verify</h4>{% endif %}
     {% endif %}
     {% if skill_gaps.analysis.ranking %}
+    {% set missing = skill_gaps.analysis.ranking | rejectattr("have") | list %}
+    {% if missing %}
+    <div class="skill-gap-bulk">
+      <button type="button" class="action-btn" data-skill-learning>Add selected to learning plan</button>
+      <span class="skill-gap-note">Tick the skills you're missing, then add them to your learning/review plan to hand to an AI.</span>
+    </div>
+    {% endif %}
     <ol class="skill-gap-list skill-gap-ranking">
       {% for row in skill_gaps.analysis.ranking %}
-      <li>
-        <strong>{{ row.skill }}</strong>
-        {% if row.unverified %}<span class="skill-gap-note">· Unverified gap</span>{% endif %}
-        <dl class="skill-gap-counts">
-          <div><dt>Required</dt><dd>{{ row.required }}</dd></div>
-          <div><dt>Preferred only</dt><dd>{{ row.preferred }}</dd></div>
-          <div><dt>Alternative</dt><dd>{{ row.alternative }}</dd></div>
-        </dl>
-        <details>
-          <summary>Source postings</summary>
-          <ul class="skill-gap-sources">
-            {% for source in row.source_roles %}
-            <li><a href="{{ source.source_url }}" target="_blank" rel="noopener noreferrer">{{ source.company }} · {{ source.title }}</a> <span class="skill-gap-note">{{ kinds[source.kind] }}</span></li>
-            {% endfor %}
-          </ul>
-        </details>
+      <li id="{{ row.anchor }}" tabindex="-1"{% if row.have %} class="is-have"{% endif %}>
+        {% if row.have %}
+        <p class="skill-gap-head"><strong>{{ row.skill }}</strong> <span class="skill-gap-note">· {{ demand(row) }}</span> <span class="skill-gap-state" data-state="ok">Have it</span>{% if row.confirmed %} <button type="button" class="skill-gap-confirm is-confirmed" data-skill-confirm="{{ row.skill }}" aria-pressed="true" title="Select to undo.">Undo</button>{% endif %}</p>
+        <p class="skill-gap-note">{{ "On your base CV." if row.on_cv else "You marked this as a skill you have." }} No action needed.</p>
+        {% else %}
+        <p class="skill-gap-head">{% if row.status != "learning" %}<label class="skill-gap-pick"><input type="checkbox" data-skill-pick value="{{ row.skill }}"><span class="skill-gap-sr">Select {{ row.skill }} for the learning plan</span><strong>{{ row.skill }}</strong></label>{% else %}<strong>{{ row.skill }}</strong>{% endif %} <span class="skill-gap-note">· {{ demand(row) }}{% if row.unverified %} · <span class="skill-gap-state" data-state="act">unverified gap</span>{% endif %}{% if row.status == "learning" %} · <span class="skill-gap-state" data-state="plan">{{ "On your CV" if row.on_cv else "in learning plan" }}</span>{% endif %}</span> {{ confirm_btn(row) }}</p>
+        {% if row.status == "learning" and row.on_cv %}
+        <p class="skill-gap-note">This skill is on your base CV, so the plan entry can be closed.
+          <button type="button" class="action-btn action-btn-ghost" data-remove-plan="{{ row.skill }}" data-rev="{{ inventory_rev }}">Remove from plan</button></p>
+        {% endif %}
+        {% if row.inventory %}
+        <p class="skill-gap-note">In your inventory · {{ row.inventory.section | replace("_", " ") }}{% if row.inventory.proficiency %} · <span class="skill-gap-level" data-level="{{ row.inventory.proficiency | lower }}">{{ row.inventory.proficiency }}</span>{% endif %}</p>
+        {% endif %}
+        <div class="skill-gap-actions">
+          {% if not row.inventory and skill_categories %}
+          <details class="skill-add">
+            <summary>Add to inventory</summary>
+            <form class="skill-add-form" data-skill-add data-skill-name="{{ row.skill }}">
+              <div class="skill-add-fields">
+                <label class="run-field">
+                  <span class="run-field-label">Category</span>
+                  <select class="run-select" name="category">
+                    {% for category in skill_categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}
+                  </select>
+                </label>
+                <label class="run-field">
+                  <span class="run-field-label">Level</span>
+                  <select class="run-select" name="proficiency">
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="advanced">Advanced</option>
+                  </select>
+                </label>
+              </div>
+              <button type="submit">Add to inventory</button>
+            </form>
+          </details>
+          {% endif %}
+          {% if not row.on_cv and cv_rows %}
+          <details class="skill-add">
+            <summary>Add to base CV</summary>
+            {{ cv_add(row.skill, cv_rows, cv_row(row.inventory.category if row.inventory else "", cv_rows)) }}
+          </details>
+          {% endif %}
+          <details>
+            <summary>Source postings <span class="skill-gap-num">{{ row.source_roles | length }}</span></summary>
+            <ul class="skill-gap-sources">
+              {% for source in row.source_roles %}
+              <li><a href="{{ source.source_url }}" target="_blank" rel="noopener noreferrer">{{ source.company }} · {{ source.title }}</a> <span class="skill-gap-note">{{ kinds[source.kind] }} · {{ "open application" if source.attached else "link reading, not in tracker" }}</span></li>
+              {% endfor %}
+            </ul>
+          </details>
+        </div>
+        {% endif %}
       </li>
       {% endfor %}
     </ol>
+    <div class="skill-gap-tickbar" data-skill-tickbar hidden>
+      <span class="skill-gap-note" data-skill-tickcount></span>
+      <button type="button" class="action-btn" data-skill-learning>Add to learning plan</button>
+    </div>
+    <p class="skill-gap-note skill-gap-tick-result" data-skill-tick-result role="status"></p>
     {% elif coverage.readings %}<p class="skill-gap-note">No learning priorities ranked from the available evidence.</p>
     {% elif coverage.readings_available %}<p class="skill-gap-note">Read a posting to start tracking demand.</p>{% endif %}
   </section>

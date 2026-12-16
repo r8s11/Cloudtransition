@@ -1,0 +1,5 @@
+{
+  "status": "error",
+  "error": "invalid_arguments",
+  "message": "argument cmd: invalid choice: 'frobnicate' (choose from index, query, remember, check, benchmark)"
+}

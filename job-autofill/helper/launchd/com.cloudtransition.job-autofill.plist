@@ -6,12 +6,14 @@
   <string>com.cloudtransition.job-autofill</string>
   <key>WorkingDirectory</key>
   <string>/Volumes/SANDISK USB/work/Cloudtransition/job-autofill/helper</string>
-  <!-- launchd does not expand ~, so the shell resolves the default JOB_AUTOFILL_HOME and its log. -->
+  <!-- launchd does not expand ~, so the shell resolves the default JOB_AUTOFILL_HOME and its log.
+       python.org Python, as the dashboard's LaunchAgent uses: /usr/bin/python3 gets "Operation not
+       permitted" reading this USB volume under launchd. -->
   <key>ProgramArguments</key>
   <array>
     <string>/bin/sh</string>
     <string>-c</string>
-    <string>d="${JOB_AUTOFILL_HOME:-$HOME/.config/job-autofill}"; mkdir -p "$d" &amp;&amp; chmod 700 "$d" &amp;&amp; exec /usr/bin/python3 server.py serve &gt;&gt; "$d/helper.log" 2&gt;&amp;1</string>
+    <string>d="${JOB_AUTOFILL_HOME:-$HOME/.config/job-autofill}"; mkdir -p "$d" &amp;&amp; chmod 700 "$d" &amp;&amp; exec /Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14 server.py serve &gt;&gt; "$d/helper.log" 2&gt;&amp;1</string>
   </array>
   <key>RunAtLoad</key>
   <true/>

@@ -6,11 +6,40 @@
     <title>Reader &mdash; CloudTransition</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/static/tokens.css?v=command-20261118" />
+    <link rel="stylesheet" href="/static/tokens.css?v=findings-1" />
+    <link rel="stylesheet" href="/static/ground.css?v=ground-1" />
     <style>
+      /* Interface and mono faces are the dashboard's self-hosted files, so the
+         reader's chrome matches the documented type system instead of loading
+         a second sans. The reading serif is Newsreader (DESIGN.md, Typography
+         → Reader). */
+      @font-face {
+        font-family: "Inter";
+        src: local("Inter"), local("Inter Variable"),
+          url("/static/fonts/InterVariable.woff2") format("woff2");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Inter";
+        src: local("Inter Italic"), local("Inter Variable Italic"),
+          url("/static/fonts/InterVariable-Italic.woff2") format("woff2");
+        font-weight: 100 900;
+        font-style: italic;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: local("JetBrains Mono"),
+          url("/static/fonts/JetBrainsMono.woff2") format("woff2");
+        font-weight: 100 800;
+        font-display: swap;
+      }
+
       /* ── Foundation ────────────────────────────────────────────── */
       /* Shared palette, type, and shape tokens come from /static/tokens.css.
          Only reader-specific overrides live here. */
@@ -26,7 +55,6 @@
         --sidebar-w: 280px;
         --header-h: 52px;
         --serif: "Newsreader", "Georgia", serif;
-        --sans: "DM Sans", -apple-system, sans-serif;
       }
 
       *,
@@ -54,7 +82,8 @@
         right: 0;
         z-index: 50;
         height: var(--header-h);
-        background: var(--bg);
+        background: var(--glass-deep);
+        backdrop-filter: var(--glass-blur);
         border-bottom: 1px solid var(--border-light);
         display: flex;
         align-items: center;
@@ -147,7 +176,8 @@
       .sidebar {
         width: var(--sidebar-w);
         flex-shrink: 0;
-        background: var(--surface);
+        background: var(--glass);
+        backdrop-filter: var(--glass-blur);
         border-right: 1px solid var(--border-light);
         display: flex;
         flex-direction: column;
@@ -202,7 +232,7 @@
 
       .file-count {
         padding: 8px 16px 6px;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.8px;
@@ -232,7 +262,7 @@
         padding: 6px 8px;
         cursor: pointer;
         font-family: var(--sans);
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.6px;
@@ -290,7 +320,7 @@
 
       .file-size {
         margin-left: auto;
-        font-size: 10px;
+        font-size: 12px;
         color: var(--text-muted);
         font-family: var(--mono);
       }
@@ -360,7 +390,7 @@
         background: var(--surface);
         border: 1px solid var(--border);
         font-family: var(--mono);
-        font-size: 11px;
+        font-size: 12px;
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
       }
 
@@ -469,6 +499,7 @@
         line-height: 1.8;
         margin-bottom: 16px;
         color: var(--text);
+        max-width: 68ch;
       }
 
       .prose a {
@@ -497,6 +528,7 @@
         line-height: 1.8;
         margin-bottom: 16px;
         padding-left: 24px;
+        max-width: 68ch;
       }
       .prose li {
         margin-bottom: 4px;
@@ -515,6 +547,7 @@
         font-style: italic;
         color: var(--text-mid);
         font-size: 15px;
+        max-width: 68ch;
       }
 
       .prose hr {
@@ -579,7 +612,7 @@
         padding: 10px 14px;
         background: var(--surface-alt);
         font-weight: 600;
-        font-size: 11px;
+        font-size: 12px;
         text-transform: uppercase;
         letter-spacing: 0.5px;
         color: var(--text-mid);
@@ -619,7 +652,7 @@
         top: -1px;
         left: 2px;
         color: var(--on-ember);
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 700;
       }
 
@@ -724,6 +757,7 @@
     </style>
   </head>
   <body>
+    {% include "_ground.html" %}
     <!-- ── Header ──────────────────────────────────────────────── -->
     <header class="reader-header">
       <a href="/" class="header-back">
@@ -1149,6 +1183,9 @@
           .then(function (files) {
             allFiles = files;
             buildTree(files);
+            // Deep link from the command palette: /reader?file=<workspace-relative path>
+            var wanted = new URLSearchParams(location.search).get("file");
+            if (wanted) loadFile(wanted);
           });
       })();
     </script>

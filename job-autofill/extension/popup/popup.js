@@ -8,7 +8,8 @@ const DEFAULT_PORT = 8766;
 const STALE_RUN_MS = 60_000; // a "running" run with no report for this long no longer blocks the button
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const LONG_SUBMIT_HINT = "This run only. Clicks Next or Submit only when there's no CAPTCHA, nothing to review, no empty required field and every value checked on the page.";
-const PROVIDER_NAMES = { anthropic: 'Anthropic', openai: 'OpenAI' };
+const PROVIDER_NAMES = { openrouter: 'OpenRouter', anthropic: 'Anthropic', openai: 'OpenAI', 'claude-account': 'Claude account', 'chatgpt-account': 'ChatGPT account' };
+const ACCOUNT_CLI = { 'claude-account': 'claude', 'chatgpt-account': 'codex' }; // no key: the signed-in CLI
 
 const MANUAL_SELECTS = {
   workAuthorization: ['Yes', 'No'],
@@ -215,7 +216,7 @@ function renderProfile() {
   if (!p) return;
   const imp = p.imported || {};
   const man = p.manual || {};
-  setText($('profile-src'), `From resume/master.md · read-only${local.syncedAt ? ' · synced ' + fmtDate(local.syncedAt) : ''}`);
+  setText($('profile-src'), `From ${p.source || 'resume/master.md'} · read-only${local.syncedAt ? ' · synced ' + fmtDate(local.syncedAt) : ''}`);
   $('p-first').value = imp.firstName || '';
   $('p-last').value = imp.lastName || '';
   $('p-email').value = imp.email || '';
@@ -233,9 +234,13 @@ function renderProfile() {
   setText(err, p.error || '');
   const missing = Array.isArray(p.missing) ? p.missing : [];
   show($('profile-missing'), missing.length > 0);
-  setText($('profile-missing'), `Not found in resume/master.md: ${missing.join(', ')}`);
+  setText($('profile-missing'), `Not found in ${p.source || 'your resume'}: ${missing.join(', ')}`);
   show($('profile-hint'), missing.length > 0 || !!p.error || !!local.resumeError);
+  const learned = p.learned || {};
+  const n = Object.keys(learned.keys || {}).length + Object.keys(learned.questions || {}).length;
+  if (n) setText($('profile-learned'), `Learned ${n} answer${n === 1 ? '' : 's'} from forms you filled; AutoFill fills ${n === 1 ? 'it' : 'them'} on the next form.`);
   renderResume();
+  void renderQuestions();
 }
 
 function renderResume() {
@@ -275,6 +280,62 @@ async function onSetResume() {
   else { msg.classList.add('ok'); setText(msg, 'Resume file saved'); show($('resume-edit'), false); $('resume-change').setAttribute('aria-expanded', 'false'); }
 }
 
+async function onPickResume(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const msg = $('profile-msg');
+  msg.className = 'msg';
+  setText(msg, 'Uploading…');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  const res = await send({ type: 'UPLOAD_RESUME', name: file.name, b64: btoa(s) });
+  ev.target.value = '';
+  if (res && res.ok) {
+    await refresh();
+    renderResume();
+    msg.classList.add('ok');
+    setText(msg, 'Resume file saved');
+    show($('resume-edit'), false);
+    $('resume-change').setAttribute('aria-expanded', 'false');
+  } else { msg.classList.add('err'); setText(msg, (res && res.error) || 'Not saved'); }
+}
+
+// Questions a run left empty: answer here once, and every later form gets the answer.
+async function renderQuestions() {
+  const wrap = $('questions-list');
+  const title = $('questions-title');
+  wrap.textContent = '';
+  const res = await send({ type: 'QUESTIONS' });
+  const rows = (res && res.questions) || [];
+  title.hidden = rows.length === 0;
+  for (const q of rows.slice(0, 20)) {
+    const box = document.createElement('div');
+    box.className = 'field';
+    const lab = document.createElement('label');
+    lab.textContent = q.label || q.question;
+    const input = document.createElement('textarea');
+    input.rows = 2;
+    input.placeholder = 'Your answer — remembered for future forms';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Remember answer';
+    btn.addEventListener('click', async () => {
+      const value = input.value.trim();
+      if (!value) return;
+      btn.disabled = true;
+      const r = await send({ type: 'LEARN', entry: { key: '', question: q.question, value } });
+      if (r && r.ok) {
+        box.remove();
+        if (!wrap.children.length) title.hidden = true;
+        await refresh();
+      } else btn.disabled = false;
+    });
+    box.append(lab, input, btn);
+    wrap.append(box);
+  }
+}
+
 // ---- AI tab ----------------------------------------------------------------------------
 function currentProvider() {
   return document.querySelector('input[name="provider"]:checked').value;
@@ -282,7 +343,7 @@ function currentProvider() {
 
 function renderAi() {
   const cfg = local.config || {};
-  const provider = cfg.provider === 'openai' ? 'openai' : 'anthropic';
+  const provider = PROVIDER_NAMES[cfg.provider] ? cfg.provider : 'openrouter';
   $('prov-' + provider).checked = true;
   $('cap').value = String(cfg.daily_cap != null ? cfg.daily_cap : 30);
   $('fallback').setAttribute('aria-checked', String(!(local.prefs && local.prefs.fallback === false)));
@@ -296,12 +357,27 @@ function setModelOptions(sel, placeholder, ids, selected) {
   sel.value = ids.includes(selected) ? selected : '';
 }
 
+// Account providers: one line of dashboard usage (or why drafts are refused) under the model.
+async function loadUsage(provider, token) {
+  const line = $('usage-line');
+  show(line, false);
+  if (!ACCOUNT_CLI[provider]) return;
+  const res = await send({ type: 'USAGE', provider });
+  if (token !== modelsToken || !res || !res.line) return;
+  line.className = res.available ? 'src' : 'warnline';
+  setText(line, res.line);
+  show(line, true);
+}
+
 async function loadModels() {
   const provider = currentProvider();
   const token = ++modelsToken;
   const sel = $('model');
   const err = $('ai-error');
-  setText($('model-label'), `Model (from ${PROVIDER_NAMES[provider]}'s model list)`);
+  const cli = ACCOUNT_CLI[provider];
+  setText($('model-label'), provider === 'openrouter' ? 'Model (free models on OpenRouter, as in the dashboard)'
+    : cli ? `Model (${PROVIDER_NAMES[provider]} via ${cli} CLI)` : `Model (from ${PROVIDER_NAMES[provider]}'s model list)`);
+  loadUsage(provider, token).catch(() => {});
   sel.disabled = true;
   setModelOptions(sel, 'Loading models…', [], '');
   show(err, false);
@@ -313,7 +389,10 @@ async function loadModels() {
     const saved = ((local.config || {}).models || {})[provider] || '';
     setModelOptions(sel, '— pick a model —', res.models, saved);
     sel.disabled = false;
-    setText($('key-line'), `Key: saved in Keychain (job-autofill-${provider})`);
+    setText($('key-line'), provider === 'openrouter'
+      ? 'Key: shared with the dashboard and agents (OPENROUTER_API_KEY in dashboard-app/.env)'
+      : cli ? `No key: uses the account signed in to the ${cli} CLI`
+        : `Key: saved in Keychain (job-autofill-${provider})`);
     show($('key-line'), true);
     return;
   }
@@ -439,7 +518,8 @@ async function init() {
     if (open) $('resume-path').focus();
   });
   $('resume-set').addEventListener('click', onSetResume);
-  for (const p of ['anthropic', 'openai']) $('prov-' + p).addEventListener('change', onProviderChange);
+  $('resume-file').addEventListener('change', onPickResume);
+  for (const p of Object.keys(PROVIDER_NAMES)) $('prov-' + p).addEventListener('change', onProviderChange);
 
   tab = await resolveTab();
   await refresh();

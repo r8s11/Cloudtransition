@@ -1,0 +1,5 @@
+{
+  "status": "error",
+  "error": "invalid_input",
+  "message": "--supersedes: no memory with id 2026-01-01-nope"
+}

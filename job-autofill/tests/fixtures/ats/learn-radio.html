@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Apply — Northwind</title>
+  <style>
+    body { font: 14px Arial, sans-serif; margin: 24px; max-width: 600px; }
+    .field { margin-bottom: 12px; }
+    .label { font-weight: 700; margin-bottom: 4px; }
+    .opt { margin: 2px 0; }
+  </style>
+</head>
+<body>
+  <h1>IT Support Specialist</h1>
+  <form id="learn_form" action="learn-radio.html" method="get">
+    <!-- Question text sits outside per-option wrappers; option labels use for=id. -->
+    <div class="field">
+      <div class="label">Have you worked for Northwind previously?</div>
+      <div class="opt"><input type="radio" id="auth_y" name="auth" value="y"><label for="auth_y">Yes</label></div>
+      <div class="opt"><input type="radio" id="auth_n" name="auth" value="n"><label for="auth_n">No</label></div>
+    </div>
+    <div class="field">
+      <div class="label">Gender</div>
+      <div class="opt"><input type="radio" id="g_f" name="g" value="f"><label for="g_f">Female</label></div>
+      <div class="opt"><input type="radio" id="g_m" name="g" value="m"><label for="g_m">Male</label></div>
+    </div>
+    <button id="submit_app" type="submit">Submit</button>
+  </form>
+</body>
+</html>

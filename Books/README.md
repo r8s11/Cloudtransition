@@ -129,12 +129,12 @@
 
 | Book                         | Chapters       | Time      | Priority     |
 | ---------------------------- | -------------- | --------- | ------------ |
-| **Exam Ref AZ-204**          | Reference only | As needed | ⭐ Essential |
+| **Exam Ref AZ-104**          | Reference only | As needed | ⭐ Essential |
 | **The Pragmatic Programmer** | Start (Ch 1-4) | 4 hours   | High         |
 
 **Daily Schedule:**
 
-- Morning: AZ-204 exam prep
+- Morning: AZ-104 exam prep
 - Evening: Pragmatic Programmer (wisdom)
 
 **Key Takeaways to Note:**
@@ -413,11 +413,10 @@ Ch 13-17: Algorithms
 
 ---
 
-#### 12. "Exam Ref AZ-204" - Microsoft Press
+#### 12. "Exam Ref AZ-104 Microsoft Azure Administrator" - Harshul Patel, Microsoft Press
 
 **Type:** Certification guide
-**Pages:** 350
-**Best For:** AZ-204 exam prep
+**Best For:** AZ-104 exam prep (prerequisite for AZ-401; replaces Exam Ref AZ-204 — AZ-204 retired 2026-07-31)
 
 ---
 
@@ -474,7 +473,7 @@ Ch 13-17: Algorithms
 | 11-12  | 100        | Continue both                          |
 | 13-14  | 100        | Python for DevOps                      |
 | 15-16  | 100        | Docker Deep Dive                       |
-| 17-18  | 80         | AZ-204 reference, Pragmatic Programmer |
+| 17-18  | 80         | AZ-104 reference, Pragmatic Programmer |
 | 19-20  | 80         | Continue Pragmatic                     |
 | 21-28  | 60/week    | Cracking Interview, Accelerate         |
 
@@ -612,7 +611,7 @@ def example():
 ### Weeks 17-20
 
 - [ ] Pragmatic Programmer started
-- [ ] AZ-204 reference used
+- [ ] AZ-104 reference used
 - [ ] 900+ total pages
 
 ### Weeks 21-28

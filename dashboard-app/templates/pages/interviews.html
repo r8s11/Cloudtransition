@@ -1,7 +1,89 @@
 {# One application row + its inline editor. data-company/data-role are the
    tracker's key; app.js sends them with each write. #}
+{% macro interview_pipeline(a) %}
+    {% if a.agent and a.track != "gig" %}
+    <ol class="iv-pipeline" data-interview-pipeline="{{ a.company }}|{{ a.role }}" aria-label="Agent pipeline for {{ a.company }}">
+      <li class="iv-step" data-state="{% if a.agent.reading %}done{% elif a.agent.reader_input %}ready{% else %}blocked{% endif %}">
+        <span class="iv-step-name">Read posting</span>
+        <span class="iv-step-state">{% if a.agent.reading %}Read{% elif a.agent.reader_input %}Ready{% else %}Needs a posting URL{% endif %}</span>
+        {% if a.agent.reader_input and not a.agent.reading %}
+        <button class="action-btn action-btn-ghost" type="button" data-agent-fill="job-reader" data-agent-input="{{ a.agent.reader_input }}" aria-label="Read posting for {{ a.company }} with Job Reader">Read posting</button>
+        {% elif not a.agent.reading %}
+        <form class="iv-url-form" data-interview-url-form>
+          <label class="interview-field">
+            <span>Posting URL</span>
+            <input class="run-input" type="url" name="job_url" maxlength="500" placeholder="https://" value="{{ a.url }}" required>
+          </label>
+          <button class="action-btn action-btn-ghost" type="submit">Save URL</button>
+          <span class="run-status" data-interview-feedback role="status" aria-live="polite"></span>
+        </form>
+        {% endif %}
+      </li>
+      {# Advisory, never a gate: its own calm state, so the Tailor CV step stays the one call to action. #}
+      <li class="iv-step" data-state="{% if a.agent.reading %}advisory{% else %}blocked{% endif %}">
+        <span class="iv-step-name">Skill Gaps</span>
+        <span class="iv-step-state">{% if a.agent.reading %}Advisory · does not block tailoring{% else %}After the posting is read{% endif %}</span>
+        {% if a.agent.job_id %}
+        <a class="action-btn action-btn-ghost" href="/?skill_job={{ a.agent.job_id|urlencode }}#skills"
+           aria-label="Open role prep for {{ a.company }} · {{ a.role }}">Open role prep</a>
+        {% endif %}
+      </li>
+      {% set ex = a.agent.export %}
+      {% set cv_stale = ex.state in ("outdated", "unverified") %}
+      <li class="iv-step" data-state="{% if cv_stale %}stale{% elif a.agent.tailored %}done{% elif a.agent.reading %}ready{% else %}blocked{% endif %}">
+        <span class="iv-step-name">Tailor CV</span>
+        <span class="iv-step-state">{% if cv_stale %}Tailored · {{ ex.label }}{% elif a.agent.tailored %}Tailored{% elif a.agent.reading %}Ready{% else %}After the posting is read{% endif %}</span>
+        {% if a.agent.reading and (cv_stale or not a.agent.tailored) %}
+        <button class="action-btn action-btn-ghost" type="button" data-agent-fill="cv-tailor" data-agent-input="{{ a.agent.job_id }}" aria-label="{% if cv_stale %}Re-tailor{% else %}Tailor{% endif %} CV for {{ a.company }} with CV Adapter">{% if cv_stale %}Re-tailor CV{% else %}Tailor CV{% endif %}</button>
+        {% endif %}
+      </li>
+      <li class="iv-step" data-state="{% if cv_stale %}stale{% elif a.agent.tailored or ex.state == 'current' %}done{% else %}blocked{% endif %}" data-cv-freshness="{{ ex.state }}">
+        <span class="iv-step-name">Tailored CV</span>
+        <span class="iv-step-state">{% if ex.state != "none" %}{{ ex.label }}{% elif a.agent.tailored %}Ready to open{% else %}Not yet{% endif %}</span>
+        {% if cv_stale %}
+        <span class="iv-step-note" role="note">{{ ex.reasons|join(" ") }} Files still open; re-tailor to refresh.</span>
+        {% endif %}
+        {# One visible action (Preview, or Text when there is no HTML document); the rest sit under Files. #}
+        {% set docs = a.agent.documents %}
+        {% if docs.html %}
+        <button class="action-btn action-btn-ghost" type="button" data-cv-preview="{{ a.agent.job_id }}" data-cv-label="{{ a.company }} · {{ a.role }}" data-cv-state="{{ ex.label }}" aria-label="Preview tailored CV for {{ a.company }}{% if cv_stale %} ({{ ex.label }}){% endif %}">Preview</button>
+        {% elif a.agent.tailored %}
+        <button class="action-btn action-btn-ghost" type="button" data-output="{{ a.agent.tailored }}" data-output-label="Tailored CV · {{ a.company }}" aria-label="Open Tailored CV text for {{ a.company }}">Text</button>
+        {% endif %}
+        {% if docs.pdf or docs.docx or (docs.html and a.agent.tailored) %}
+        <details class="iv-files">
+          <summary aria-label="Other tailored CV files for {{ a.company }}">Files</summary>
+          <div class="iv-files-list">
+            {% if docs.html and a.agent.tailored %}
+            <button class="action-btn action-btn-ghost" type="button" data-output="{{ a.agent.tailored }}" data-output-label="Tailored CV · {{ a.company }}" aria-label="Open Tailored CV text for {{ a.company }}">Text</button>
+            {% endif %}
+            {% if docs.pdf %}
+            <a class="action-btn action-btn-ghost" href="/api/cv/document?job_id={{ a.agent.job_id|urlencode }}&amp;format=pdf" download aria-label="Download tailored CV PDF for {{ a.company }}{% if cv_stale %} ({{ ex.label }}){% endif %}">PDF</a>
+            {% endif %}
+            {% if docs.docx %}
+            <a class="action-btn action-btn-ghost" href="/api/cv/document?job_id={{ a.agent.job_id|urlencode }}&amp;format=docx" download aria-label="Download tailored CV Word file for {{ a.company }}{% if cv_stale %} ({{ ex.label }}){% endif %}">Word</a>
+            {% endif %}
+          </div>
+        </details>
+        {% endif %}
+        {% if a.agent.ats %}
+        <details class="iv-files">
+          <summary>{{ 'Fix ATS issues before you apply' if a.agent.ats.issues else 'ATS check: pass' }}</summary>
+          {% if a.agent.ats.issues %}
+          <ul>{% for issue in a.agent.ats.issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+          <p>You can still use Mark applied to override this advice.</p>
+          {% endif %}
+          {% if a.agent.ats.present %}<p>Present required keywords: {{ a.agent.ats.present|join(', ') }}</p>{% endif %}
+        </details>
+        {% endif %}
+      </li>
+    </ol>
+    {% endif %}
+{% endmacro %}
+
+{# One application row and its inline editor. #}
 {% macro interview_entry(a) %}
-<div class="interview-entry" data-interview data-company="{{ a.company }}" data-role="{{ a.role }}" data-key="{{ a.company }}|{{ a.role }}" tabindex="-1">
+<div class="interview-entry" data-interview data-company="{{ a.company }}" data-role="{{ a.role }}" data-track="{{ a.track }}" data-key="{{ a.company }}|{{ a.role }}" tabindex="-1"{% if a.archived %} data-archived{% endif %}>
   <article class="interview-row">
     <div class="interview-main">
       <div class="interview-heading">
@@ -48,52 +130,33 @@
       </div>
       {% endfor %}
     </div>
-    {% if a.agent %}
-    <ol class="iv-pipeline" aria-label="Agent pipeline for {{ a.company }}">
-      <li class="iv-step" data-state="{% if a.agent.reading %}done{% elif a.agent.reader_input %}ready{% else %}blocked{% endif %}">
-        <span class="iv-step-name">Read posting</span>
-        <span class="iv-step-state">{% if a.agent.reading %}Read{% elif a.agent.reader_input %}Ready{% else %}Needs a posting URL{% endif %}</span>
-        {% if a.agent.reader_input and not a.agent.reading %}
-        <button class="action-btn action-btn-ghost" type="button" data-agent-fill="job-reader" data-agent-input="{{ a.agent.reader_input }}" aria-label="Read posting for {{ a.company }} with Job Reader">Read posting</button>
-        {% endif %}
-      </li>
-      <li class="iv-step">
-        <span class="iv-step-name">Skill Gaps</span>
-        <span class="iv-step-state">{% if a.agent.reading %}Advisory · does not block tailoring{% else %}After the posting is read{% endif %}</span>
-        {% if a.agent.job_id %}
-        <a class="action-btn action-btn-ghost" href="/?skill_job={{ a.agent.job_id|urlencode }}#skills"
-           aria-label="Open role prep for {{ a.company }} · {{ a.role }}">Open role prep</a>
-        {% endif %}
-      </li>
-      <li class="iv-step" data-state="{% if a.agent.tailored %}done{% elif a.agent.reading %}ready{% else %}blocked{% endif %}">
-        <span class="iv-step-name">Tailor CV</span>
-        <span class="iv-step-state">{% if a.agent.tailored %}Tailored{% elif a.agent.reading %}Ready{% else %}After the posting is read{% endif %}</span>
-        {% if a.agent.reading and not a.agent.tailored %}
-        <button class="action-btn action-btn-ghost" type="button" data-agent-fill="cv-tailor" data-agent-input="{{ a.agent.job_id }}" aria-label="Tailor CV for {{ a.company }} with CV Adapter">Tailor CV</button>
-        {% endif %}
-      </li>
-      <li class="iv-step" data-state="{% if a.agent.tailored %}done{% else %}blocked{% endif %}">
-        <span class="iv-step-name">Tailored CV</span>
-        <span class="iv-step-state">{% if a.agent.tailored %}Ready to open{% else %}Not yet{% endif %}</span>
-        {% if a.agent.tailored %}
-        <button class="action-btn action-btn-ghost" type="button" data-output="{{ a.agent.tailored }}" data-output-label="Tailored CV · {{ a.company }}" aria-label="Open Tailored CV for {{ a.company }}">Tailored CV</button>
-        {% endif %}
-      </li>
-    </ol>
-    {% endif %}
+    {{ interview_pipeline(a) }}
     <div class="interview-actions">
-      {% if a.status == "new_lead" %}
-      <button class="action-btn" type="button" data-mark-applied="{{ a.company }}|{{ a.role }}" aria-label="Mark {{ a.company }} applied today">Mark applied</button>
-      {% endif %}
-      <button class="action-btn{% if a.status == 'new_lead' %} action-btn-ghost{% endif %}" type="button" data-interview-mode aria-label="Interview mode for {{ a.company }}">Interview mode</button>
+      <details class="iv-files interview-sent">
+        <summary aria-label="Sent résumé for {{ a.company }}">Sent résumé{% if a.sent_resume %} · recorded{% endif %}</summary>
+        <div class="iv-files-list">
+          {% if a.sent_resume %}
+          <a class="action-btn action-btn-ghost" href="/api/interviews/sent?company={{ a.company|urlencode }}&amp;role={{ a.role|urlencode }}" download aria-label="Download the sent résumé for {{ a.company }}">Download sent copy</a>
+          <span class="run-status">{{ a.sent_resume.split('/')[-1] }}</span>
+          {% else %}
+          <span class="run-status">Not recorded. A download is not evidence of submission.</span>
+          {% endif %}
+          <select class="run-select" data-sent-select aria-label="Choose the file sent for {{ a.company }}"><option value="">Choose the file you sent…</option></select>
+          <button class="action-btn action-btn-ghost" type="button" data-sent-record="{{ a.company }}|{{ a.role }}">Record</button>
+          <span class="run-status" data-sent-status role="status" aria-live="polite"></span>
+        </div>
+      </details>
+      <button class="action-btn" type="button" data-mark-applied="{{ a.company }}|{{ a.role }}" aria-label="Mark {{ a.company }} applied today" {% if a.status != "new_lead" %}hidden{% endif %}>Mark applied</button>
+      <span class="run-status" data-interview-apply-status role="status"></span>
+      <button class="action-btn{% if a.status not in interview_active_statuses %} action-btn-ghost{% endif %}" type="button" data-interview-mode aria-label="Interview mode for {{ a.company }}">Interview mode</button>
       {% if a.sheet_href %}
       <a class="action-btn action-btn-ghost" href="{{ a.sheet_href }}" target="_blank" rel="noopener" aria-label="Prep sheet for {{ a.company }}">Prep sheet</a>
       {% endif %}
       {% if is_local %}
-      <a class="action-btn action-btn-ghost" href="http://localhost:8787/#session-prepare?company={{ a.company|urlencode }}&amp;role={{ a.role|urlencode }}&amp;url={{ a.url|urlencode }}" aria-label="Mission for {{ a.company }}">Mission</a>
+      <a class="action-btn action-btn-ghost" href="http://localhost:8790/#session-prepare?company={{ a.company|urlencode }}&amp;role={{ a.role|urlencode }}&amp;url={{ a.url|urlencode }}" aria-label="Mission for {{ a.company }}">Mission</a>
       {% endif %}
       {% if a.url %}
-      <a class="action-btn action-btn-ghost" href="{{ a.url }}" target="_blank" rel="noopener noreferrer" aria-label="Posting for {{ a.company }}">Posting</a>
+      <a class="action-btn action-btn-ghost" href="{{ a.url }}" target="_blank" rel="noopener noreferrer" aria-label="Posting for {{ a.company }}" data-posting-link>Posting</a>
       {% endif %}
     </div>
   </article>
@@ -102,7 +165,7 @@
     <summary>Update application</summary>
 
     <fieldset class="interview-group interview-group-status">
-      <legend>Status and priority</legend>
+      <legend>Status</legend>
       <label class="interview-field">
         <span>Status</span>
         <select class="run-select" data-interview-select="status">
@@ -111,7 +174,7 @@
           {% endfor %}
         </select>
       </label>
-      <label class="interview-field">
+      <label class="interview-field" data-live-only>
         <span>Priority</span>
         <select class="run-select" data-interview-select="priority">
           {% for p in interview_priorities %}
@@ -120,6 +183,7 @@
         </select>
       </label>
       <span class="run-status" data-interview-field-status role="status" aria-live="polite"></span>
+      <p class="interview-note" data-archive-only>Archived. Change Status to reopen this job.</p>
     </fieldset>
 
     <form data-interview-next-form>
@@ -172,11 +236,16 @@
 </div>
 {% endmacro %}
 
+{# The page ships every editor inert; interviews.js materializes one when it is
+   first selected or updated (window.interviewEntries.get). #}
+{% macro lazy_entry(a) %}<template data-iv-entry="{{ a.company }}|{{ a.role }}">{{ interview_entry(a) }}</template>{% endmacro %}
+
 {# Compact row in the left list; data-key matches the entry it selects. #}
 {% macro interview_list_row(a, group) %}
 <li class="deck-row iv-row" role="option" aria-selected="false" tabindex="-1"
-    data-iv-row data-key="{{ a.company }}|{{ a.role }}" data-group="{{ group }}"
-    data-status="{{ a.status }}" data-overdue="{{ 'true' if a.overdue else 'false' }}"
+    data-iv-row data-key="{{ a.company }}|{{ a.role }}" data-group="{{ group }}" data-track="{{ a.track }}"
+    data-status="{{ a.status }}" data-overdue="{{ 'true' if a.overdue else 'false' }}" data-due="{{ 'true' if a.due else 'false' }}"
+    {% if a.pulled %}data-pulled="{{ 'new' if a.pulled.new else 'seen' }}"{% endif %}
     data-search="{{ (a.company ~ ' ' ~ a.role ~ ' ' ~ (a.location or '') ~ ' ' ~ (a.next_step.task if a.next_step else ''))|lower }}">
   <span class="deck-dot" data-iv-dot aria-hidden="true"></span>
   <span class="iv-row-text">
@@ -184,27 +253,96 @@
     <span class="deck-row-sub">{{ a.role }}</span>
   </span>
   <span class="deck-row-meta iv-row-meta">
+    {% if a.pulled %}<span class="iv-pulled{% if a.pulled.new %} is-new{% endif %}"
+      title="{{ a.status_label }} · {% if a.pulled.new %}first found today{% else %}first found in {{ a.pulled.since }}{% endif %}">{{ "New today" if a.pulled.new else "Today's scan" }}</span>{% endif %}
     {% if a.next_step and a.next_step.date %}<time datetime="{{ a.next_step.date }}">{{ a.next_step.date }}</time>{% endif %}
     <span class="iv-overdue" {% if not a.overdue %}hidden{% endif %}>overdue</span>
   </span>
 </li>
 {% endmacro %}
 
+{% macro interview_lead_count() %}
+<span class="badge badge-count" data-interview-lead-count {% if not interview_scout_leads %}hidden{% endif %}>{{ interview_scout_leads|length }} Scout lead{{ "s" if interview_scout_leads|length != 1 }}</span>
+{% endmacro %}
+
+{% macro interview_lead_lists() %}
+<div data-interview-lead-lists>
+    {% if interview_scout_leads %}
+    {% set new_leads = interview_scout_leads | selectattr("new") | list if scan_is_today else [] %}
+    <h3 class="interview-agents-subhead">Scout leads not in the tracker{% if agent_scan and agent_scan.scan_id %} <small>&middot; <code>{{ agent_scan.scan_id }}</code>{% if new_leads %} &middot; <span class="deck-num">{{ new_leads | length }}</span> new today{% endif %}</small>{% endif %}</h3>
+    <ul class="interview-agents-leads">
+      {% for lead in interview_scout_leads %}
+      <li>
+        <div>
+          <strong>{{ lead.company }}</strong> &middot;
+          {% if lead.url %}<a href="{{ lead.url }}" target="_blank" rel="noopener noreferrer">{{ lead.title }}</a>{% else %}{{ lead.title }}{% endif %}
+          {% if lead.score is not none %}<span class="badge badge-count">{{ lead.score }}</span>{% endif %}
+          {% if scan_is_today and lead.new %}<span class="iv-pulled is-new" title="First found in today's scan">New today</span>{% endif %}
+          <p class="interview-meta">{{ lead.location }}{% if lead.location and lead.salary %} &middot; {% endif %}{{ lead.salary }}</p>
+          {% if lead.rationale %}<p class="interview-meta">{{ lead.rationale }}</p>{% endif %}
+        </div>
+        <button class="action-btn action-btn-ghost" type="button" data-agent-lead
+                data-company="{{ lead.company }}" data-role="{{ lead.title }}" data-location="{{ lead.location }}"
+                data-salary="{{ lead.salary }}" data-url="{{ lead.url }}"
+                aria-label="Add {{ lead.title }} at {{ lead.company }} to the tracker">Add to tracker</button>
+      </li>
+      {% endfor %}
+    </ul>
+    {% elif agent_scan %}
+    <p class="ops-empty">Scout has nothing new: every job in the latest scan is already tracked.</p>
+    {% else %}
+    <p class="ops-empty">No Scout scan yet. Run one below.</p>
+    {% endif %}
+
+    <h3 class="interview-agents-subhead">Gig leads</h3>
+    {% if interview_gig_leads %}
+    <ul class="interview-agents-leads">
+      {% for lead in interview_gig_leads %}
+      <li>
+        <div>
+          <strong>{{ lead.company }}</strong> &middot;
+          {% if lead.url %}<a href="{{ lead.url }}" target="_blank" rel="noopener noreferrer">{{ lead.title }}</a>{% else %}{{ lead.title }}{% endif %}
+          {% if lead.score is not none %}<span class="badge badge-count">{{ lead.score }}</span>{% endif %}
+          {% if gig_scan_is_today and lead.new %}<span class="iv-pulled is-new" title="First found in today's gig scan">New today</span>{% endif %}
+          <p class="interview-meta">{{ [lead.shift, lead.location, lead.salary, lead.commute]|select|join(" · ") }}</p>
+          {% if lead.rationale %}<p class="interview-meta">{{ lead.rationale }}</p>{% endif %}
+        </div>
+        <button class="action-btn action-btn-ghost" type="button" data-agent-lead data-lead-track="gig"
+                data-company="{{ lead.company }}" data-role="{{ lead.title }}" data-location="{{ lead.location }}"
+                data-salary="{{ lead.salary }}" data-url="{{ lead.url }}"
+                aria-label="Add {{ lead.title }} at {{ lead.company }} to the night gig tracker">Add to tracker</button>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="ops-empty">{{ "All gig leads in the latest scan are already tracked." if gig_scan else gig_scan_error }}</p>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% if interview_fragment == "application" %}
+  {{ interview_list_row(new_application, "") }}
+  {{ interview_entry(new_application) }}
+{% elif interview_fragment == "pipeline" %}
+  {% for a in interview_rows %}{{ interview_pipeline(a) }}{% endfor %}
+{% elif interview_fragment == "leads" %}
+  {{ interview_lead_count() }}
+  {{ interview_lead_lists() }}
+{% else %}
 <!-- ════════════════════════════════════════════════════════════ -->
 <!-- INTERVIEWS PAGE                                             -->
 <!-- ════════════════════════════════════════════════════════════ -->
 <div class="page deck" id="page-interviews" role="tabpanel" aria-labelledby="tab-interviews"
      data-interview-active="{{ interview_active_statuses|join(',') }}"
      data-interview-waiting="{{ interview_waiting_statuses|join(',') }}"
-     data-interview-closed="rejected,withdrawn">
+     data-interview-closed="{{ interview_closed_statuses|join(',') }}">
   <div class="deck-hud">
   <div class="page-header">
     <h2>Interviews</h2>
     <p>Select an application and update it in place; edits are written to interviews/job-applications.yml.</p>
   </div>
 
-  {% if interview_rows %}
-  <div class="card iv-stats-card">
+  <div class="card iv-stats-card" data-interview-populated {% if not interview_rows %}hidden{% endif %}>
     <div class="card-title">Pipeline</div>
     <div class="grid-5 mb-12 job-stats deck-readout">
       {% for label, key, color in [
@@ -220,36 +358,29 @@
       </div>
       {% endfor %}
     </div>
-    <details class="iv-count-help">
-      <summary>How counts work</summary>
-      <p class="interview-note">
-        Counts come from the tracker's status field and cover live threads only.
-        A lead counts as &ldquo;new&rdquo; until the file records an application.
-        Waiting threads count as tracked but not as active work; rejected and
-        withdrawn applications sit under Closed threads and are not counted as work.
-      </p>
-    </details>
   </div>
-  {% endif %}
   </div>
 
   <div class="deck-toolbar iv-toolbar">
-    {% if interview_rows %}
-    <label class="iv-search">
-      <span class="sr-only">Filter applications</span>
-      <svg class="iv-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-      <input type="search" class="deck-search" data-iv-filter placeholder="Filter by company, role, location or next action" autocomplete="off">
-      <kbd aria-hidden="true">/</kbd>
-    </label>
-    <div class="deck-segments" role="group" aria-label="Show applications">
+    <div class="deck-segments" role="group" aria-label="Show applications" data-interview-populated {% if not interview_rows %}hidden{% endif %}>
       <button type="button" data-iv-segment="needs" aria-pressed="false">Needs action <span class="deck-num" data-iv-count="needs"></span></button>
+      <button type="button" data-iv-segment="review" aria-pressed="false" title="Open conversations with no dated next step">Weekly review <span class="deck-num" data-iv-count="review"></span></button>
+      <button type="button" data-iv-segment="all" aria-pressed="false">All open IT <span class="deck-num" data-iv-count="all"></span></button>
+      {% if interview_rows | selectattr("pulled") | first %}
+      <button type="button" data-iv-segment="today" aria-pressed="false" title="Tracked jobs that today's scan pulled, under their pipeline stage">Today's scan <span class="deck-num" data-iv-count="today"></span></button>
+      {% endif %}
       <button type="button" data-iv-segment="active" aria-pressed="false">In conversation <span class="deck-num" data-iv-count="active"></span></button>
       <button type="button" data-iv-segment="leads" aria-pressed="false">Leads <span class="deck-num" data-iv-count="leads"></span></button>
       <button type="button" data-iv-segment="waiting" aria-pressed="false">Waiting <span class="deck-num" data-iv-count="waiting"></span></button>
-      <button type="button" data-iv-segment="closed" aria-pressed="false">Closed <span class="deck-num" data-iv-count="closed"></span></button>
-      <button type="button" data-iv-segment="all" aria-pressed="false">All <span class="deck-num" data-iv-count="all"></span></button>
+      <button type="button" data-iv-segment="gigs" aria-pressed="false">Night gigs <span class="deck-num" data-iv-count="gigs"></span></button>
+      <button type="button" data-iv-segment="closed" aria-pressed="false">Archive <span class="deck-num" data-iv-count="closed"></span></button>
     </div>
-    {% endif %}
+    <label class="iv-search" data-interview-populated {% if not interview_rows %}hidden{% endif %}>
+      <span class="sr-only">Filter applications</span>
+      <svg class="iv-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <input type="search" class="deck-search" data-iv-filter placeholder="Search" aria-description="Filter by company, role, location or next action" autocomplete="off">
+      <kbd aria-hidden="true">/</kbd>
+    </label>
   <div class="card iv-add-card">
     <details class="interview-add">
       <summary class="card-title">Add application</summary>
@@ -276,6 +407,13 @@
             {% for p in interview_priorities %}
             <option value="{{ p.value }}" {% if p.value == "medium" %}selected{% endif %}>{{ p.label }}</option>
             {% endfor %}
+          </select>
+        </label>
+        <label class="interview-field">
+          <span>Track</span>
+          <select class="run-select" name="track">
+            <option value="it">IT</option>
+            <option value="gig">Night gig</option>
           </select>
         </label>
         <label class="interview-field">
@@ -307,12 +445,88 @@
   </div>
   </div>
 
-  {% if not interview_rows %}
-  <div class="card">
+  {# Explains the filter counts and the desktop Pipeline readout; shown at every width. #}
+  <details class="iv-count-help" data-interview-populated {% if not interview_rows %}hidden{% endif %}>
+    <summary>How counts work</summary>
+    <p class="interview-note">
+      Tracked is IT applications in conversation, new leads, or waiting. Night gigs are counted separately.
+      In conversation means a screen, assessment, interview, onsite or offer.
+      Waiting means applied, or parked while you wait to hear back.
+      Needs action counts live threads whose next step is dated today or earlier.
+      Weekly review lists in-conversation and waiting threads with no dated next step; leaving one undated is valid and sends no reminders.
+      Rejected, withdrawn, and manually archived applications sit in Archive and are not counted as work.
+    </p>
+  </details>
+
+  <div class="iv-workflows">
+    <details class="card iv-workflow" data-batch>
+      <summary class="card-title">Batch runs</summary>
+      <p class="interview-note">Select applications for one step. Choose the Job Reader model here or in Agents. Effort and CV tailoring settings come from Agents. Keep this tab open.</p>
+      {% for skill, label in [("job-reader", "Read postings"), ("cv-tailor", "Tailor CVs")] %}
+      <fieldset data-batch-step="{{ skill }}">
+        <legend>{{ label }}</legend>
+        <div data-batch-choices></div>
+        {% if skill == "job-reader" %}
+        <label class="run-field">
+          <span class="run-field-label">Model</span>
+          <select class="run-select" data-batch-model disabled>
+            <option value="">Loading models…</option>
+          </select>
+        </label>
+        {% endif %}
+        <button type="button" class="action-btn" data-batch-start disabled hidden>{{ label }}</button>
+        <p class="interview-note" data-batch-empty>{{ "No open IT applications need a posting read." if skill == "job-reader" else "No read postings are waiting for a tailored CV." }}</p>
+      </fieldset>
+      {% endfor %}
+      <div class="iv-workflow-actions">
+        <button type="button" class="action-btn action-btn-ghost" data-batch-stop hidden>Stop queue</button>
+        <button type="button" class="action-btn action-btn-ghost" data-batch-kill hidden>Kill batch run</button>
+        <span class="run-status" data-batch-summary role="status"></span>
+      </div>
+    </details>
+    <details class="card iv-workflow" data-email-updates>
+      <summary class="card-title">Email updates</summary>
+      <p class="interview-note">Review Gmail Reader's evidence before changing a tracked application. No mail is sent or changed.</p>
+      <div class="iv-workflow-actions">
+        <button type="button" class="action-btn action-btn-ghost" data-email-run>Check email</button>
+        <button type="button" class="action-btn" data-email-apply="selected" disabled>Apply selected</button>
+        <span class="run-status" data-email-status role="status"></span>
+      </div>
+      <ul class="iv-email-list" data-email-list></ul>
+    </details>
+
+  {# Collapsed by default: Read posting / Tailor CV open it at the matching runner. #}
+  <section class="card" id="interviewAgents" aria-labelledby="interview-agents-title">
+    <details class="iv-agents" data-iv-agents>
+    <summary class="card-title"><span class="run-card-heading" id="interview-agents-title">Agents</span> {{ interview_lead_count() }}</summary>
+    <p class="iv-agents-intro">Choose a model on each runner card. This browser remembers your choices, including for batch runs. Changing a model does not start a run.</p>
+    {{ interview_lead_lists() }}
+    <div class="iv-workflow-actions">
+      <button class="action-btn action-btn-ghost" type="button" data-interview-refresh hidden>Retry updating results</button>
+      <span class="run-status" data-interview-refresh-status role="status"></span>
+    </div>
+
+
+    <p class="run-status" id="interviewLeadStatus" role="status" aria-live="polite"></p>
+
+    <div class="run-grid" data-run-grid data-skills="{{ job_pipeline_runners|join(',') }}" aria-busy="true">
+      <p class="run-empty">Loading the agent runners&hellip;</p>
+    </div>
+    </details>
+  </section>
+  </div>
+
+  <dialog class="run-output-dialog iv-cv-dialog" id="cvPreviewDialog" aria-labelledby="cvPreviewTitle">
+    <div class="run-output-head">
+      <h2 id="cvPreviewTitle">Tailored CV preview</h2>
+      <form method="dialog"><button class="action-btn action-btn-ghost" autofocus>Close</button></form>
+    </div>
+  </dialog>
+
+  <div class="card" data-interview-empty-tracker {% if interview_rows %}hidden{% endif %}>
     <div class="card-title">Pipeline</div>
     <p class="run-empty">The tracker is an empty file. Open <strong>Add application</strong> above and the first lead lands in interviews/job-applications.yml.</p>
   </div>
-  {% else %}
 
   <div class="deck-split iv-split">
   <div class="iv-list-col">
@@ -321,10 +535,11 @@
         ("active", "In conversation", interview_active),
         ("leads", "New leads", interview_leads),
         ("waiting", "Waiting", interview_waiting),
-        ("closed", "Closed", interview_closed),
+        ("gigs", "Night gigs", interview_gigs),
+        ("closed", "Archive", interview_closed),
       ] %}
       <li class="deck-group" role="presentation" data-iv-group="{{ group }}" {% if not rows %}hidden{% endif %}>{{ label }}</li>
-      {% for a in rows %}{{ interview_list_row(a, group) }}{% endfor %}
+      {% for a in rows | sort(attribute="pulled_rank") %}{{ interview_list_row(a, group) }}{% endfor %}
       {% endfor %}
     </ul>
     <p class="deck-empty iv-empty" data-iv-empty hidden>
@@ -346,15 +561,13 @@
 
     {% if not interview_active %}
     <p class="run-empty">
-      No application is past the lead stage yet. Apply to a lead, set its
-      status to <code>applied</code>, and it is tracked here.
+      No conversation yet. When a screen or interview is booked, set the
+      application's status to <code>screening</code> or later and it shows here.
     </p>
     {% endif %}
 
     <div data-interview-list>
-      {% for a in interview_active %}
-        {{ interview_entry(a) }}
-      {% endfor %}
+      {% for a in interview_active %}{{ lazy_entry(a) }}{% endfor %}
     </div>
   </div>
 
@@ -369,46 +582,16 @@
     {% endif %}
 
     <div data-interview-list>
-      {% for a in interview_leads %}
-        {{ interview_entry(a) }}
-      {% endfor %}
+      {% for a in interview_leads %}{{ lazy_entry(a) }}{% endfor %}
     </div>
   </div>
 
-  <section class="card" id="interviewAgents" aria-labelledby="interview-agents-title">
-    <div class="card-title"><h3 class="run-card-heading" id="interview-agents-title">Agents</h3></div>
-    <p>Scout finds leads, Job Reader reads one posting, CV Adapter tailors the CV to it. <strong>Read posting</strong> and <strong>Tailor CV</strong> on a row fill the matching card below; nothing runs until you press its run button. All three use free OpenCode models.</p>
-
-    {% if interview_scout_leads %}
-    <h4 class="interview-agents-subhead">Scout leads not in the tracker{% if agent_scan and agent_scan.scan_id %} <small>&middot; <code>{{ agent_scan.scan_id }}</code></small>{% endif %}</h4>
-    <ul class="interview-agents-leads">
-      {% for lead in interview_scout_leads %}
-      <li>
-        <div>
-          <strong>{{ lead.company }}</strong> &middot;
-          {% if lead.url %}<a href="{{ lead.url }}" target="_blank" rel="noopener noreferrer">{{ lead.title }}</a>{% else %}{{ lead.title }}{% endif %}
-          {% if lead.score is not none %}<span class="badge badge-count">{{ lead.score }}</span>{% endif %}
-          <p class="interview-meta">{{ lead.location }}{% if lead.location and lead.salary %} &middot; {% endif %}{{ lead.salary }}</p>
-          {% if lead.rationale %}<p class="interview-meta">{{ lead.rationale }}</p>{% endif %}
-        </div>
-        <button class="action-btn action-btn-ghost" type="button" data-agent-lead
-                data-company="{{ lead.company }}" data-role="{{ lead.title }}" data-location="{{ lead.location }}"
-                data-salary="{{ lead.salary }}" data-url="{{ lead.url }}"
-                aria-label="Add {{ lead.title }} at {{ lead.company }} to the tracker">Add to tracker</button>
-      </li>
-      {% endfor %}
-    </ul>
-    <p class="run-status" id="interviewLeadStatus" role="status" aria-live="polite"></p>
-    {% elif agent_scan %}
-    <p class="ops-empty">Scout has nothing new: every job in the latest scan is already tracked.</p>
-    {% else %}
-    <p class="ops-empty">No Scout scan yet. Run one below.</p>
-    {% endif %}
-
-    <div class="run-grid" data-run-grid data-skills="scout-scan,job-reader,cv-base,cv-tailor" aria-busy="true">
-      <p class="run-empty">Loading the agent runners&hellip;</p>
+  <div class="card" data-interview-section="gigs">
+    <div class="card-title">Night gigs <span class="badge badge-count" data-interview-count="gigs">{{ interview_gigs|length }}</span></div>
+    <div data-interview-list>
+      {% for a in interview_gigs %}{{ lazy_entry(a) }}{% endfor %}
     </div>
-  </section>
+  </div>
 
   {% if interview_waiting %}
   <div class="card" data-interview-section="waiting">
@@ -421,9 +604,7 @@
       Change the status in the row to bring it back.
     </p>
     <div data-interview-list>
-      {% for a in interview_waiting %}
-        {{ interview_entry(a) }}
-      {% endfor %}
+      {% for a in interview_waiting %}{{ lazy_entry(a) }}{% endfor %}
     </div>
   </div>
   {% endif %}
@@ -432,17 +613,14 @@
   <div class="card">
     <details class="interview-closed">
       <summary class="card-title">
-        Closed threads
+        Archived applications
         <span class="badge badge-count" data-interview-count="closed">{{ interview_closed|length }}</span>
       </summary>
       <p class="interview-note">
-        Rejected or withdrawn &mdash; kept for history, never counted as live
-        work. Change a status in the row to reopen it.
+        Kept for history. Change the status to reopen a job.
       </p>
       <div data-interview-list-closed>
-        {% for a in interview_closed %}
-          {{ interview_entry(a) }}
-        {% endfor %}
+        {% for a in interview_closed %}{{ lazy_entry(a) }}{% endfor %}
       </div>
     </details>
   </div>
@@ -456,5 +634,5 @@
     <span class="deck-hint"><kbd>Enter</kbd> edit</span>
     <span class="deck-hint"><kbd>Esc</kbd> back</span>
   </p>
-  {% endif %}
 </div>
+{% endif %}

@@ -120,6 +120,35 @@ class ProfileStoreTest(StoreCase):
         self.assertEqual(digest, self.store.profile()['grounding_hash'])
 
 
+class LearnTest(StoreCase):
+    def test_learned_answers_fill_profile_gaps_and_questions(self):
+        self.store.learn({'key': 'zip', 'question': 'ZIP code', 'value': ' 02139 '})
+        self.store.learn({'key': 'website', 'question': 'Personal site', 'value': 'https://jordan.example'})
+        self.store.learn({'key': '', 'question': 'How  did you hear about us', 'value': 'LinkedIn'})
+        self.store.learn({'key': '', 'question': 'how did you hear about us', 'value': 'Referral'})
+        p = self.store.profile()
+        self.assertEqual(p['manual']['zip'], '02139')  # a manual key lands where the popup edits it
+        self.assertEqual(p['learned'], {'keys': {'website': 'https://jordan.example'},
+                                        'questions': {'how did you hear about us': 'Referral'}})
+        self.assertEqual(store_mod.Store(self.home, root=self.root, env={}).learned(), p['learned'])
+
+    def test_sensitive_eeo_long_and_malformed_entries_are_refused_and_nothing_is_written(self):
+        for bad in ({'key': '', 'question': 'Social Security Number', 'value': '123-45-6789'},
+                    {'key': '', 'question': 'Date of birth', 'value': '01/01/1990'},
+                    {'key': '', 'question': 'Are you Hispanic or Latino', 'value': 'No'},
+                    {'key': 'gender', 'question': 'Gender', 'value': 'Male'},
+                    {'key': 'resume', 'question': 'Resume', 'value': 'cv.pdf'},
+                    {'key': '', 'question': 'Notice period', 'value': 'x' * 2001},
+                    {'key': '', 'question': 'Notice period', 'value': '  '},
+                    {'key': '', 'question': '', 'value': 'Two weeks'},
+                    {'key': '', 'question': 'Notice period', 'value': 7},
+                    ['not', 'an', 'object']):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                self.store.learn(bad)
+        self.assertEqual(self.store.learned(), {'keys': {}, 'questions': {}})
+        self.assertEqual(self.store.profile()['manual']['gender'], '')
+
+
 class FilesAndPermissionsTest(StoreCase):
     def test_home_is_0700_and_files_are_0600(self):
         token, created = self.store.ensure()
@@ -160,7 +189,7 @@ class FilesAndPermissionsTest(StoreCase):
 
     def test_config_defaults_merge_and_validation(self):
         cfg = self.store.config()
-        self.assertEqual(cfg, {'port': 8766, 'provider': 'anthropic', 'models': {}, 'daily_cap': 30,
+        self.assertEqual(cfg, {'port': 8766, 'provider': 'openrouter', 'models': {}, 'daily_cap': 30,
                                'resume_pdf': '', 'resume_markdown': 'resume/master.md'})
         self.store.save_config({'models': {'anthropic': 'pick-a'}})
         self.store.save_config({'provider': 'openai', 'models': {'openai': 'pick-b'}})

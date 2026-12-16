@@ -1,0 +1,28 @@
+{
+  "status": "indexed",
+  "catalogue": "second-brain/catalogue.md",
+  "memory_index": "memory.md",
+  "catalogue_bytes": 2295,
+  "sources": 7,
+  "memories": 3,
+  "entries": 10,
+  "skipped": {
+    "archived": 1,
+    "brain_internal": 2,
+    "employer_work_log": 1,
+    "empty": 1,
+    "generated_memory_index": 1,
+    "instruction_file": 2,
+    "private_or_employer": 1,
+    "saved_web_page": 1,
+    "secret_content": 2,
+    "secret_file": 1,
+    "vendor_or_generated": 1
+  },
+  "excluded_secret_paths": [
+    "notes/appendix-public.md",
+    "notes/pem-notes.md"
+  ],
+  "recovered_tmp_files": 1,
+  [..]
+}

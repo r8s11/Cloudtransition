@@ -60,6 +60,18 @@ def test_row_maps_status_contact_timeline_and_next_step():
     assert row["last_event"]["stage"] == "hiring manager interview"
     assert row["next_step"] == {"task": "Follow up with Heather", "date": "2026-11-01"}
     assert row["overdue"] is True
+    assert row["due"] is True
+
+    # Due today counts as needing action without being overdue; a future date does neither.
+    today_row, later_row = build_interview_view(
+        {"active_applications": [
+            entry(company="Now", next_steps=[{"task": "Call", "date": "2026-11-06"}]),
+            entry(company="Later", next_steps=[{"task": "Call", "date": "2026-11-07"}]),
+        ]},
+        date(2026, 11, 6),
+    )["interview_rows"]
+    assert (today_row["due"], today_row["overdue"]) == (True, False)
+    assert (later_row["due"], later_row["overdue"]) == (False, False)
     assert view["interview_counts"] == {
         "tracked": 1,
         "active": 1,
@@ -67,6 +79,7 @@ def test_row_maps_status_contact_timeline_and_next_step():
         "waiting": 0,
         "high": 1,
         "closed": 0,
+        "gigs": 0,
     }
 
 
@@ -351,6 +364,7 @@ def test_closed_threads_are_split_out_of_live_cards_and_counts():
         "waiting": 0,
         "high": 1,
         "closed": 2,
+        "gigs": 0,
     }
 
 
@@ -378,13 +392,20 @@ def test_closed_threads_sort_newest_signal_first():
     ]
 
 
-def test_interviews_page_renders_a_collapsed_closed_card():
+
+
+def test_weekly_review_segment_lists_undated_open_conversations():
     page = (ROOT / "templates" / "pages" / "interviews.html").read_text()
-    script = (ROOT / "static" / "interviews.js").read_text()
-    assert "Closed threads" in page
-    assert 'data-interview-list-closed' in page
-    assert 'data-interview-closed="rejected,withdrawn"' in page
-    assert "<details class=\"interview-closed\">" in page
-    # A status change moves the row out of (or back into) the live cards.
-    assert "closedStatuses" in script
-    assert "data-interview-list-closed" in script
+    script = (ROOT / "static" / "deck-interviews.js").read_text()
+    index = (ROOT / "templates" / "index.html").read_text()
+    # The segment button and its live count sit beside Needs action.
+    assert 'data-iv-segment="review"' in page
+    assert 'data-iv-count="review"' in page
+    # Membership: in conversation or waiting, with no dated next step on the row.
+    assert "weeklyReview" in script
+    assert 'segment === "review"' in script
+    assert "review: all.filter(weeklyReview).length" in script
+    assert 'row.dataset.group === "active" || row.dataset.group === "waiting"' in script
+    assert '.iv-row-meta time' in script
+    # The filter ships with a fresh asset version.
+    assert "deck-interviews.js?v=weekly-review-1" in index

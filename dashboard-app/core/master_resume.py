@@ -191,9 +191,15 @@ def _text(value, label: str, *, limit: int = MAX_TEXT, allow_semicolon: bool = T
     if not isinstance(value, str):
         raise MasterEditError(f"{label} is required.")
     value = " ".join(value.split())
-    bad = "|" in value or "**" in value or (not allow_semicolon and (";" in value or value.count(",") and "(" not in value))
-    if not value or len(value) > limit or bad:
-        raise MasterEditError(f"{label} must be one line without “|”, “**”{', “;” or commas' if not allow_semicolon else ''}, up to {limit} characters.")
+    if not value:
+        raise MasterEditError(f"{label} is required.")
+    if len(value) > limit:
+        raise MasterEditError(f"{label} is {len(value)} characters; the limit is {limit}.")
+    for token in ("|", "**"):
+        if token in value:
+            raise MasterEditError(f"{label} cannot contain “{token}”. Remove it and try again.")
+    if not allow_semicolon and (";" in value or ("," in value and "(" not in value)):
+        raise MasterEditError(f"{label} cannot contain “;” or commas, because commas separate skills in master.md. Add one skill at a time, e.g. “Active Directory”, then “Entra ID”.")
     return value
 
 

@@ -89,7 +89,7 @@ A: Comfortable, not specialist. Production exposure across roles — managing Li
 
 **Q: "What about Azure?"**
 
-A: AZ-900 certified, AZ-204 currently in progress. Hands-on with Entra ID / Azure AD across multiple tenants — user lifecycle, conditional access, MFA. I've worked with Azure compute and networking at the admin level — not architect-level. Studying SC-900 next to deepen the security side.
+A: AZ-900 certified, and AZ-104 (Azure Administrator) is my next cert. Hands-on with Entra ID / Azure AD across multiple tenants — user lifecycle, conditional access, MFA. I've worked with Azure compute and networking at the admin level — not architect-level. Studying SC-900 to deepen the security side.
 
 ---
 
@@ -107,7 +107,7 @@ A: FortiGate at Jounce — VPN admin, troubleshooting, rule changes. Cisco Merak
 
 **Q: "Tell me about your scripting beyond PowerShell."**
 
-A: Bash for Linux admin — log parsing, automated checks, cron jobs. Currently building Python — the AZ-204 path I'm on overlaps with Python tooling, and I'm working on portfolio projects. Strong on the IT operations side; intentionally building toward more developer-style automation.
+A: Bash for Linux admin — log parsing, automated checks, cron jobs. Currently building Python — my AZ-104 labs are driven by Azure CLI and Python, and I'm working on portfolio projects. Strong on the IT operations side; intentionally building toward more developer-style automation.
 
 ---
 

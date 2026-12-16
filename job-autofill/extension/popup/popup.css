@@ -46,7 +46,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .field label, .field legend { font-size: 11.5px; font-weight: 600; color: var(--ink-muted); }
 .field input[type="text"], .field input[type="password"], .field select { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 5px; background: #fff; color: var(--sumi); width: 100%; min-width: 0; }
 .field input[readonly] { background: var(--paper-deep); color: var(--ink-muted); }
-.radios { display: flex; gap: 12px; font-size: 13px; }
+.radios { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
 .radios label { display: inline-flex; gap: 4px; align-items: center; font-weight: 500; color: var(--sumi); font-size: 13px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
 .src { font-size: 11px; color: var(--ink-muted); }

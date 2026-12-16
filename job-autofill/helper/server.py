@@ -5,10 +5,17 @@
     server.py pair             print the pairing token
     server.py set-key <name>   store an API key (anthropic | openai) in the macOS Keychain
 
+OpenRouter uses OPENROUTER_API_KEY from the environment or dashboard-app/.env, the key the
+dashboard and its agents use; it needs no set-key. claude-account and chatgpt-account need no key
+either: they run the signed-in `claude` / `codex` CLI after the dashboard's usage endpoint
+(JOB_AUTOFILL_USAGE_URL, default http://127.0.0.1:8000/api/ai/usage) says usage is left.
+
 Environment: JOB_AUTOFILL_HOME, JOB_AUTOFILL_PORT, JOB_AUTOFILL_KEYCHAIN (fake:<file>),
-JOB_AUTOFILL_RESUME_MD, JOB_AUTOFILL_ANTHROPIC_URL, JOB_AUTOFILL_OPENAI_URL.
+JOB_AUTOFILL_RESUME_MD, JOB_AUTOFILL_DASHBOARD_ENV, JOB_AUTOFILL_OPENROUTER_URL,
+JOB_AUTOFILL_ANTHROPIC_URL, JOB_AUTOFILL_OPENAI_URL, JOB_AUTOFILL_USAGE_URL, CODEX_HOME.
 """
 import getpass
+import base64
 import hmac
 import json
 import os
@@ -89,7 +96,7 @@ class Handler(BaseHTTPRequestHandler):
         sent = self.headers.get('X-Job-Autofill-Token', '')
         return hmac.compare_digest(sent.encode('utf-8'), self.server.token.encode('utf-8'))
 
-    def _body(self):
+    def _body(self, limit=MAX_BODY):
         try:
             length = int(self.headers.get('Content-Length') or 0)
         except ValueError:
@@ -97,7 +104,7 @@ class Handler(BaseHTTPRequestHandler):
         if length < 0:
             self.close_connection = True  # the body, if any, was not read
             raise ApiError(400, 'bad Content-Length')
-        if length > MAX_BODY:
+        if length > limit:
             self.close_connection = True
             raise ApiError(413, 'request body too large')
         raw = self.rfile.read(length) if length else b''
@@ -165,7 +172,12 @@ class Handler(BaseHTTPRequestHandler):
         ('PUT', '/config'): 'r_config_put',
         ('POST', '/runs'): 'r_runs',
         ('GET', '/models'): 'r_models',
+        ('GET', '/usage'): 'r_usage',
         ('POST', '/draft'): 'r_draft',
+        ('POST', '/learn'): 'r_learn',
+        ('POST', '/resume'): 'r_resume_post',
+        ('GET', '/questions'): 'r_questions_get',
+        ('POST', '/questions'): 'r_questions_post',
     }
 
     @property
@@ -227,8 +239,42 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {'error': e.message})
         self._json(200, {'models': models})
 
+    def r_usage(self):
+        provider = parse_qs(urlsplit(self.path).query).get('provider', [''])[0]
+        try:
+            self._json(200, ai.usage_status(provider, env=self.store.env))
+        except ValueError:
+            raise ApiError(400, 'provider must be one of: %s' % ', '.join(ai.ACCOUNT_IDS))
+
     def r_draft(self):
         self._json(200, ai.draft(self._body(), self.store))
+
+    def r_learn(self):
+        try:
+            self.store.learn(self._body())
+        except ValueError as e:
+            raise ApiError(400, str(e))
+        self._json(200, self.store.profile())
+
+    def r_resume_post(self):
+        body = self._body(16 * 1024 * 1024)  # base64 of a 10 MB resume
+        try:
+            data = base64.b64decode(body.get('b64') or '', validate=True)
+            path = self.store.save_upload(body.get('name') or '', data)
+            self.store.save_config({'resume_pdf': str(path)})
+        except (ValueError, TypeError) as e:
+            raise ApiError(400, str(e))
+        self._json(200, {'ok': True, 'name': path.name, 'size': len(data)})
+
+    def r_questions_get(self):
+        self._json(200, {'questions': self.store.questions()})
+
+    def r_questions_post(self):
+        try:
+            self.store.note_questions(self._body().get('entries'))
+        except ValueError as e:
+            raise ApiError(400, str(e))
+        self._json(200, {'ok': True})
 
 
 class HelperServer(ThreadingHTTPServer):
